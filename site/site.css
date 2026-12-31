@@ -1,0 +1,872 @@
+/* The website of DomusVigil, on top of tokens.css and web.css of @basis-app/ui. Colours from the logo: plum and amber. */
+:root {
+  --ba-accent: #8a2252;
+  --ba-accent-soft: #f3e4eb;
+  --ba-highlight: #8a2252;
+  --ba-deep: #2f0a1d;
+  --ba-deep-muted: #dcbccb;
+  --ba-ground: #f7f4f5;
+  --new: #1f4e79;
+  --new-soft: #e4eaef;
+  --plum: #8a2252;
+  --amber: #ffc14d;
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-ba-scheme="light"]) {
+    --ba-accent: #e39abb;
+    --ba-accent-ink: #1c0410;
+    --ba-accent-soft: #3a1a2a;
+    --ba-highlight: #e39abb;
+    --ba-deep: #1f0613;
+    --ba-ground: #150a10;
+    --ba-surface: #21121a;
+    --ba-sunken: #1a0d14;
+    --ba-line: #3b2430;
+    --ba-line-strong: #573848;
+    --ba-muted: #b9a5af;
+    --new: #8db8e0;
+    --new-soft: #1b2b3c;
+  }
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+.ba-site {
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ba-accent);
+  outline-offset: 2px;
+}
+
+code {
+  font-family: var(--ba-mono);
+  font-size: 0.9em;
+}
+
+pre {
+  margin: 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  color: #fbeef4;
+  line-height: 1.6;
+  background: #2f0a1d;
+  border-radius: 10px;
+}
+
+.tag {
+  justify-self: start;
+  padding: 1px 10px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border-radius: 999px;
+}
+
+.tag--bad {
+  color: var(--ba-bad);
+  background: var(--ba-bad-soft);
+}
+
+.tag--warn {
+  color: var(--ba-warn);
+  background: var(--ba-warn-soft);
+}
+
+.tag--good {
+  color: var(--ba-good);
+  background: var(--ba-good-soft);
+}
+
+.tag--muted {
+  color: var(--ba-muted);
+  background: var(--ba-ground);
+}
+
+.tag--new {
+  color: var(--new);
+  background: var(--new-soft);
+}
+
+.shot {
+  display: block;
+  height: auto;
+  border: 1px solid var(--ba-line);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px var(--ba-shadow-soft);
+}
+
+/* As in the web.css of newer versions of @basis-app/ui; goes once that is here. */
+.ba-site-language {
+  display: flex;
+  overflow: hidden;
+  font-size: 0.875rem;
+  border: 1px solid var(--ba-line-strong);
+  border-radius: 999px;
+}
+
+.ba-site .ba-site-language > * {
+  padding: 4px 11px;
+  color: var(--ba-muted);
+  text-decoration: none;
+}
+
+.ba-site .ba-site-language > [aria-current] {
+  color: var(--ba-accent-ink);
+  font-weight: 700;
+  background: var(--ba-accent);
+}
+
+.ba-site-language a:focus-visible {
+  outline-offset: -3px;
+  border-radius: 999px;
+}
+
+/* The night over the house. It is night in both colour schemes. */
+.night {
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(#2f0a1d, #6d1a41 62%, #a3375f);
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+}
+
+.night__in {
+  position: relative;
+  display: grid;
+  grid-template-areas: "head house" "play house";
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 28px clamp(24px, 5vw, 72px);
+  padding-top: clamp(28px, 4vw, 52px);
+}
+
+.night__head {
+  grid-area: head;
+}
+
+.night h1 {
+  margin: 0;
+  font-size: clamp(2.25rem, 4.6vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.night__head p {
+  max-width: 34em;
+  margin: 18px 0 22px;
+  color: #f6dfe9;
+  font-size: 1.125rem;
+}
+
+.ba-site .night .ba-site-button {
+  color: #fff;
+  background: transparent;
+  border-color: #dcbccb;
+}
+
+.ba-site .night .ba-site-button--primary {
+  color: #2f0a1d;
+  background: var(--amber);
+  border-color: var(--amber);
+}
+
+.night :focus-visible {
+  outline-color: var(--amber);
+}
+
+.night__house {
+  grid-area: house;
+  align-self: end;
+  margin-bottom: 26px;
+}
+
+.house {
+  display: block;
+  width: 100%;
+  max-height: 660px;
+}
+
+.night__play {
+  grid-area: play;
+  padding-bottom: 56px;
+}
+
+.night__play > p {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.switches button {
+  min-height: 44px;
+  padding: 0 16px;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  background: #4a1230;
+  border: 1px solid #c98aa8;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.switches button:hover {
+  border-color: #fff;
+}
+
+.switches button[aria-pressed="true"] {
+  color: #2f0a1d;
+  background: #fff;
+  border-color: #fff;
+}
+
+.switches button[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+
+.says {
+  min-height: 176px;
+  margin-top: 16px;
+  padding: 18px 20px;
+  color: var(--ba-ink);
+  background: var(--ba-surface);
+  border-radius: 14px;
+}
+
+.says > p {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.says ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.says li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: start;
+  margin-top: 12px;
+}
+
+.says li + li {
+  margin-top: 0;
+}
+
+.says li > :last-child {
+  grid-column: 1 / -1;
+  color: var(--ba-muted);
+}
+
+.night__play .night__note {
+  margin: 10px 0 0;
+  color: #f6dfe9;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+/* The owl. */
+.wall {
+  fill: #fff;
+  stroke: #fff;
+  stroke-width: 24;
+  stroke-linejoin: round;
+}
+
+.socket,
+.beak {
+  fill: var(--plum);
+}
+
+.beak {
+  stroke: var(--plum);
+  stroke-width: 14;
+  stroke-linejoin: round;
+}
+
+.iris {
+  fill: var(--amber);
+  transition: r 0.25s;
+}
+
+.lid {
+  fill: #e9c9d7;
+  transition: transform 0.35s ease-out;
+}
+
+.closed {
+  fill: none;
+  stroke: var(--plum);
+  stroke-width: 9;
+  stroke-linecap: round;
+  opacity: 0;
+}
+
+[data-mood="good"] .lid {
+  transform: translateY(54px);
+}
+
+[data-mood="warn"] .lid {
+  transform: translateY(20px);
+}
+
+[data-mood="bad"] .iris {
+  r: 30px;
+}
+
+[data-mood="muted"] .lid {
+  transform: translateY(116px);
+}
+
+[data-mood="muted"] .closed {
+  opacity: 1;
+}
+
+.pane {
+  fill: var(--amber);
+  stroke: var(--plum);
+  stroke-width: 5;
+  transition: fill 0.3s;
+}
+
+.thing,
+.lamp circle {
+  fill: var(--plum);
+}
+
+.line,
+.cut {
+  fill: none;
+  stroke: var(--plum);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.cut {
+  stroke: var(--amber);
+}
+
+.cut-fill {
+  fill: var(--amber);
+}
+
+.room:is([data-light="bad"], [data-light="muted"]) .pane {
+  fill: #3d0f27;
+}
+
+.room:is([data-light="bad"], [data-light="muted"]) .thing {
+  fill: #b9809a;
+}
+
+.room:is([data-light="bad"], [data-light="muted"]) .line {
+  stroke: #b9809a;
+}
+
+.room:is([data-light="bad"], [data-light="muted"]) .cut {
+  stroke: #3d0f27;
+}
+
+.room:is([data-light="bad"], [data-light="muted"]) .cut-fill {
+  fill: #3d0f27;
+}
+
+.name,
+.lamp text {
+  text-anchor: middle;
+  font-family: var(--ba-font);
+  font-weight: 700;
+}
+
+.name {
+  fill: #4a1230;
+  font-size: 16px;
+}
+
+.lamp text {
+  fill: #fff;
+  font-size: 19px;
+}
+
+.lamp circle {
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+.room[data-light="good"] .lamp {
+  display: none;
+}
+
+.room[data-light="bad"] .lamp circle {
+  fill: #c62a1c;
+}
+
+.room[data-light="warn"] .lamp circle {
+  fill: #9a6700;
+}
+
+.room[data-light="muted"] .lamp circle {
+  fill: #5a6475;
+}
+
+.room[data-light="new"] .lamp circle {
+  fill: #1f4e79;
+}
+
+/* Below the night. */
+.intro {
+  display: grid;
+  gap: 12px;
+}
+
+.screens {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 23%);
+  gap: 28px;
+  align-items: end;
+  margin-top: 36px;
+}
+
+.moods {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px;
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.moods .eyes {
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  margin-bottom: 18px;
+}
+
+.moods p {
+  margin: 10px 0 0;
+}
+
+.calm {
+  display: grid;
+  gap: 22px;
+  margin: 28px 0 0;
+}
+
+.calm dt {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.calm dd {
+  margin: 2px 0 0;
+  color: var(--ba-muted);
+}
+
+.way {
+  color: #fff;
+  background: var(--plum);
+}
+
+.ba-site .way a {
+  color: #fff;
+}
+
+.way ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px;
+  margin: 36px 0 28px;
+  padding: 0;
+  list-style: none;
+}
+
+.way li {
+  position: relative;
+  padding-top: 18px;
+  border-top: 4px solid var(--amber);
+}
+
+/* The arrow to the next one. */
+.way li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  right: -28px;
+  width: 0;
+  border: 9px solid transparent;
+  border-left: 14px solid var(--amber);
+}
+
+.way strong {
+  font-size: 1.125rem;
+}
+
+.way p {
+  margin: 4px 0 0;
+}
+
+.way__note {
+  max-width: 44em;
+}
+
+.begin {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 80px);
+  align-items: end;
+}
+
+.begin__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  font-weight: 600;
+}
+
+.begin aside {
+  padding: 22px 24px;
+  background: var(--ba-accent-soft);
+  border-radius: 14px;
+}
+
+.begin aside p {
+  margin: 8px 0 0;
+}
+
+.ba-site-footer p {
+  margin: 0 0 8px;
+}
+
+/* The manual. */
+.manual {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr) 190px;
+  gap: 48px;
+  align-items: start;
+  padding-block: 40px 72px;
+}
+
+.manual ol,
+.manual ul {
+  padding-left: 1.4em;
+}
+
+.manual__pages,
+.manual__inside {
+  position: sticky;
+  top: 96px;
+  font-size: 0.9375rem;
+}
+
+.manual__pages details {
+  display: none;
+}
+
+.manual__pages ol,
+.manual__inside ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-site .manual__pages a {
+  display: block;
+  padding: 8px 12px;
+  color: var(--ba-ink);
+  text-decoration: none;
+  border-radius: 8px;
+}
+
+.ba-site .manual__pages a:hover {
+  background: var(--ba-surface);
+}
+
+.ba-site .manual__pages a[aria-current] {
+  color: var(--ba-accent);
+  font-weight: 700;
+  background: var(--ba-accent-soft);
+}
+
+.ba-site .manual__inside a {
+  display: block;
+  padding: 5px 0;
+  color: var(--ba-muted);
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.ba-site .manual__inside a:hover {
+  color: var(--ba-accent);
+}
+
+article h1 {
+  margin: 0 0 16px;
+  font-size: clamp(2rem, 4vw, 2.6rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+article h2 {
+  margin: 44px 0 12px;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+article h3 {
+  margin: 28px 0 8px;
+  font-size: 1.15rem;
+}
+
+article > :is(p, ul, ol) {
+  max-width: 44em;
+}
+
+article li {
+  margin-block: 6px;
+}
+
+article .shot {
+  margin-block: 24px;
+}
+
+article .shot--phone {
+  width: 300px;
+}
+
+article :not(pre) > code {
+  padding: 1px 6px;
+  background: var(--ba-accent-soft);
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+}
+
+article pre {
+  margin-block: 14px;
+}
+
+article table {
+  width: 100%;
+  margin-block: 18px;
+  border-collapse: collapse;
+}
+
+article :is(th, td) {
+  padding: 10px 16px 10px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--ba-line);
+}
+
+article th {
+  color: var(--ba-muted);
+  font-size: 0.9375rem;
+}
+
+.manual__steps {
+  display: flex;
+  gap: 16px;
+  margin-top: 56px;
+}
+
+.ba-site .manual__steps a {
+  flex: 1;
+  padding: 14px 18px;
+  font-weight: 700;
+  text-decoration: none;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line-strong);
+  border-radius: 12px;
+}
+
+.ba-site .manual__steps a:hover {
+  border-color: var(--ba-accent);
+}
+
+.manual__steps small {
+  display: block;
+  color: var(--ba-muted);
+  font-weight: 400;
+}
+
+.manual__steps .after {
+  text-align: right;
+}
+
+.manual__edit {
+  margin-top: 24px;
+  font-size: 0.9375rem;
+}
+
+.lost {
+  padding-block: 72px 96px;
+}
+
+.lost .eyes {
+  width: 260px;
+}
+
+@media (max-width: 1100px) {
+  .manual {
+    grid-template-columns: 210px minmax(0, 1fr);
+  }
+
+  .manual__inside {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .night__in {
+    grid-template-areas: "head" "house" "play";
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .night__house {
+    margin: 0;
+  }
+
+  .house {
+    max-width: 440px;
+    margin-inline: auto;
+  }
+
+  .name {
+    font-size: 18px;
+  }
+
+  .says {
+    min-height: 210px;
+  }
+
+  .moods,
+  .way ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .begin,
+  .manual {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .manual {
+    gap: 24px;
+    padding-top: 20px;
+  }
+
+  .manual__pages {
+    position: static;
+  }
+
+  .manual__pages > ol {
+    display: none;
+  }
+
+  .manual__pages details {
+    display: block;
+    background: var(--ba-surface);
+    border: 1px solid var(--ba-line-strong);
+    border-radius: 10px;
+  }
+
+  .manual__pages summary {
+    padding: 11px 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .manual__pages details ol {
+    padding: 0 6px 8px;
+  }
+}
+
+@media (max-width: 600px) {
+  .screens {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .screens .shot--phone {
+    width: 62%;
+    margin-inline: auto;
+  }
+
+  .way ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .way li:not(:last-child)::after {
+    display: none;
+  }
+
+  /* A table becomes a list: each cell under the name of its column. */
+  article thead {
+    display: none;
+  }
+
+  article tr {
+    display: block;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--ba-line);
+  }
+
+  article td {
+    display: block;
+    padding: 2px 0;
+    border: 0;
+  }
+
+  article td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--ba-muted);
+    font-size: 0.8125rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+
+  .lid,
+  .iris,
+  .pane {
+    transition: none;
+  }
+}

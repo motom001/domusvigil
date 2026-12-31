@@ -1,0 +1,44 @@
+# Wenn DomusVigil selbst nicht mitspielt
+
+[English](problems.md) · **Deutsch**
+
+## „DomusVigil sieht gerade nicht, wie es zu Hause steht“
+
+Die Verbindung zu CustosHome klappt nicht. Deine Dienste können trotzdem laufen. Der Hinweis darunter nennt den Grund:
+
+| Hinweis                                                    | Was hilft                                                                                             |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| CustosHome antwortet nicht                                 | Prüfe, ob CustosHome läuft und vom Server von DomusVigil aus erreichbar ist                           |
+| CustosHome lehnt den API-Schlüssel ab                      | Lege in CustosHome einen neuen Schlüssel an und trage ihn unter **Werkbank → CustosHome** ein         |
+| CustosHome bietet die service-Werkzeuge nicht an           | Aktualisiere CustosHome und seine Pakete und erlaube dem Schlüssel die Werkzeuge der Gruppe `service` |
+| CustosHome antwortet so, dass DomusVigil es nicht versteht | Prüfe die Adresse: Führt sie wirklich zu CustosHome?                                                  |
+
+**Jetzt prüfen** unter **Werkbank → CustosHome** versucht es sofort noch einmal.
+
+## Ich sehe ein Zuhause, das nicht meins ist
+
+Dann ist `DOMUSVIGIL_DEMO` eingeschaltet und CustosHome noch nicht verbunden. Sobald die Verbindung gespeichert ist, zeigt DomusVigil dein eigenes.
+
+## Ein Eintrag lässt sich nicht prüfen
+
+„Unbekannt“ heißt: Von diesem System kam keine Antwort. Öffne es selbst und sieh nach. Läuft es, liegt es meist an seiner Verbindung in CustosHome.
+
+## Etwas ist kaputt, aber die Lage ist grün
+
+- **Gerade erst passiert?** Eine Störung zählt nach drei Prüfungen. „Zuletzt geprüft“ zeigt, wann die letzte war.
+- **Wird es überwacht?** Sieh unter **Werkbank → Überwachung** nach, ob dort das Häkchen fehlt oder „Darf aus sein“ gesetzt ist.
+- **Kennt CustosHome es?** DomusVigil sieht nur, was CustosHome ihm zeigt.
+
+## Ich habe das erste Passwort verpasst
+
+Es steht im Log des ersten Starts:
+
+```sh
+docker compose logs domusvigil
+```
+
+Ist das Log weg und noch nichts eingerichtet, fange neu an: Mit `docker compose down -v` löschst du den Container **und alle seine Daten**, der nächste Start legt ein neues Konto an.
+
+## Einen Fehler melden
+
+Unter **Werkbank → Versionen** kopierst du die Angaben für den Support, unter **Werkbank → Protokoll** steht, was zuletzt geschah. Schreib damit ein [Issue auf GitHub](https://github.com/motom001/domusvigil/issues). Es ist öffentlich: Entferne vorher Adressen, Namen und Schlüssel. Eine Sicherheitslücke melde bitte [vertraulich](../../SECURITY.de.md).

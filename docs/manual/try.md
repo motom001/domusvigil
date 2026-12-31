@@ -1,0 +1,40 @@
+# Try it
+
+**English** · [Deutsch](try.de.md)
+
+DomusVigil comes with a made-up home, faults included. You can look at everything and click anywhere, and it knows nothing about your own home.
+
+## With Docker
+
+```sh
+docker run --rm -p 3000:3000 -e DOMUSVIGIL_DEMO=1 ghcr.io/motom001/domusvigil:next
+```
+
+1. The terminal shows a line with the first account, `admin@example.org`, and its password. It is shown only this once.
+2. Open <http://localhost:3000> and sign in with it.
+3. When you stop the command with Ctrl+C, everything is gone again.
+
+## Without Docker
+
+You need Git and Node.js 22.18 or newer.
+
+```sh
+git clone https://github.com/motom001/domusvigil.git
+cd domusvigil
+npm install
+npm run dev
+```
+
+Here too, the terminal shows the address and the password. To start over, delete the folder `.data`.
+
+## A short tour
+
+In the made-up home the Omada controller has stopped, storage is running low, and two services have a new version.
+
+1. **Read the sentence at the top of the dashboard.** "One thing at home does not work: Omada." Nobody who just takes a quick look needs to know more.
+2. **Open the first message** under "What there is to do". You see what it means and what you can do.
+3. **Press "I know about it".** The sentence on the dashboard now adds that you know.
+4. **Unfold Garden on the left.** The container `import` is off, yet green: it may be off.
+5. **Open Workbench → Monitoring → Docker** and clear "May be off" for `import`. Once saved, the Status page reports it as broken.
+
+Do you like it? Then go on with [Run DomusVigil with Docker](../deploy.md).
