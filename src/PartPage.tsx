@@ -13,6 +13,7 @@ import {
   partName,
   partState,
   partTitle,
+  sinceText,
   stepsOf,
   valueText,
 } from "./parts.tsx";
@@ -53,7 +54,10 @@ export function SettledPage({
       <p className="app-tags">
         <SettledTag t={t} />
         <span className="app-quiet">
-          {t("settled.span", { from: times.at(part.since ?? to), to: times.at(to) })}
+          {t(part.atFirst ? "settled.span-at-first" : "settled.span", {
+            from: times.at(part.since ?? to),
+            to: times.at(to),
+          })}
         </span>
       </p>
       <Notice tone="good">{t(`settled.end.${end}`)}</Notice>
@@ -161,7 +165,7 @@ export function PartPage({
       <p className="app-tags">
         <LightTag part={part} t={t} />
         {part.since && (
-          <span className="app-quiet">{t("part.since", { when: times.at(part.since) })}</span>
+          <span className="app-quiet">{sinceText(part, texts, times.at(part.since))}</span>
         )}
       </p>
       {error && <Notice tone="bad">{t("part.failed")}</Notice>}

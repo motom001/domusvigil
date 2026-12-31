@@ -21,6 +21,8 @@ import type { Settings } from "./settings.ts";
 interface Case {
   readonly light: Extract<Light, "bad" | "warn">;
   readonly since: string;
+  readonly atFirst?: true;
+  readonly oneOfSeveral?: true;
   readonly place: Place;
   /** The entry it is about, or the one the value belongs to. */
   readonly item: Item;
@@ -46,7 +48,7 @@ const HOUR = 3_600_000;
 /** A value that goes back and forth around its limit is one case, not twenty. */
 const SAME_VALUE = HOUR;
 
-function openNow({ entries, isOff, causeOf }: Survey): Record<string, Case> {
+function openNow({ entries, isOff, causeOf, isOneOfSeveral }: Survey): Record<string, Case> {
   const open: Record<string, Case> = {};
   for (const entry of entries) {
     const { key, kept, place } = entry;
@@ -55,6 +57,8 @@ function openNow({ entries, isOff, causeOf }: Survey): Record<string, Case> {
     open[key] = {
       light: status === "down" ? "bad" : "warn",
       since,
+      ...(kept.atFirst ? { atFirst: true } : {}),
+      ...(isOneOfSeveral(item) ? { oneOfSeveral: true } : {}),
       place,
       item,
       reasons,
@@ -63,6 +67,12 @@ function openNow({ entries, isOff, causeOf }: Survey): Record<string, Case> {
   }
   return open;
 }
+
+const goesOn = ({ since, atFirst }: Case, { atFirst: _now, ...current }: Case): Case => ({
+  ...current,
+  since,
+  ...(atFirst ? { atFirst } : {}),
+});
 
 /** Why a case that is not seen any more is over; null while nobody can tell. */
 function endOf(key: string, one: Case, memory: Memory, seen: Survey): Ending | null {
@@ -119,10 +129,9 @@ export function follow(before: Cases, memory: Memory, settings: Settings, now: s
       // Worse is still the same case; from broken to noticeable the fault itself is over.
       if (one.light === "bad" && current.light === "warn")
         closed.push({ ...one, key, to: current.since, end: "eased" });
-      else if (one.light === "warn" && current.light === "bad")
-        open[key] = { ...current, since: one.since };
+      else if (one.light === "warn" && current.light === "bad") open[key] = goesOn(one, current);
       // In between nobody could look: the fault goes on.
-      else if (one.since < current.since) open[key] = { ...current, since: one.since };
+      else if (one.since < current.since) open[key] = goesOn(one, current);
       continue;
     }
     const end = endOf(key, one, memory, seen);
@@ -165,6 +174,8 @@ export function settledOf(
         since,
         troubles: reasons.map((r) => troubleOf(r, item.source.package, help, language)),
         source: item.source.name,
+        ...(one.atFirst ? { atFirst: true } : {}),
+        ...(one.oneOfSeveral ? { oneOfSeveral: true } : {}),
         ...(note ? { note } : {}),
         ...(!value && item.image?.name
           ? { image: item.image.name + (item.image.tag ? `:${item.image.tag}` : "") }

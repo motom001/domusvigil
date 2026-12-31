@@ -122,6 +122,14 @@ export function survey(memory: Memory, settings: Settings) {
       place: places.get(settings.items[key]?.service ?? "") ?? usual(kept.item),
     }));
 
+  const connections = new Map<string, Set<string>>();
+  for (const [, { item }] of everything) {
+    const same = connections.get(item.source.package) ?? new Set();
+    connections.set(item.source.package, same.add(sourceKey(item.source)));
+  }
+  /** Is its connection one of several of the same kind, such as two Home Assistants? */
+  const isOneOfSeveral = ({ source }: Item) => (connections.get(source.package)?.size ?? 0) > 1;
+
   const isOff = ({ key, kept }: Entry) =>
     settings.items[key]?.mayBeOff === true &&
     kept.status === "down" &&
@@ -182,13 +190,13 @@ export function survey(memory: Memory, settings: Settings) {
     const known = odd && isKnown(mark?.known, sensor, range);
     return [{ key, sensor, place, said, ...range, odd, known, mark }];
   });
-  return { entries, values, isOff, causeOf };
+  return { entries, values, isOff, causeOf, isOneOfSeveral };
 }
 export type Survey = ReturnType<typeof survey>;
 
 export function assess(known: Known): Pick<HomeState, "at" | "services" | "failure"> {
   const { memory, settings, help, looked, failure, language, now } = known;
-  const { entries, values, isOff, causeOf } = survey(memory, settings);
+  const { entries, values, isOff, causeOf, isOneOfSeveral } = survey(memory, settings);
   const isQuiet = ({ kept }: Entry) => kept.quietUntil !== undefined && kept.quietUntil > now;
 
   function partOf(entry: Entry): Part {
@@ -206,6 +214,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
       light,
       troubles: kept.reasons.map((r) => troubleOf(r, item.source.package, help, language)),
       since: kept.since,
+      ...(kept.atFirst ? { atFirst: true } : {}),
       ...(off ? { off } : {}),
       ...(kept.pending ? { checking: true } : {}),
       ...(cause
@@ -217,6 +226,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
       ...(isQuiet(entry) && kept.quietUntil ? { quietUntil: kept.quietUntil } : {}),
       ...(kept.gone ? { gone: true } : {}),
       source: item.source.name,
+      ...(isOneOfSeveral(item) ? { oneOfSeveral: true } : {}),
       ...(item.image?.name
         ? { image: item.image.name + (item.image.tag ? `:${item.image.tag}` : "") }
         : {}),

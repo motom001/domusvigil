@@ -75,6 +75,8 @@ export interface Part {
   readonly troubles: readonly Trouble[];
   /** When the state began, as far as DomusVigil has seen it. */
   readonly since?: string;
+  /** It was so at the first look, so nobody knows when it began. */
+  readonly atFirst?: true;
   /** Off, and allowed to be. */
   readonly off?: true;
   /** A state that was seen, but not often enough yet to count. */
@@ -88,6 +90,8 @@ export interface Part {
   readonly gone?: true;
   /** The connection in CustosHome that says so. */
   readonly source: string;
+  /** There are more connections of this kind, so the name of this one matters. */
+  readonly oneOfSeveral?: true;
   readonly image?: string;
   readonly note?: string;
   readonly earlier?: readonly {

@@ -30,6 +30,8 @@ export interface Kept {
   readonly status: Status;
   readonly reasons: readonly Reason[];
   readonly since: string;
+  /** It was so when first looked at, so it may have begun long before `since`. */
+  readonly atFirst?: true;
   /** Another state, not seen often enough yet. */
   readonly pending?: { readonly times: number; readonly since: string };
   readonly earlier: readonly Past[];
@@ -81,14 +83,22 @@ const STAND_IN = ":source";
 function follow(before: Kept | undefined, item: Item, now: string, gone = false): Kept {
   const { status, reasons } = item;
   if (!before)
-    return { item, status, reasons, since: now, earlier: [], ...(gone ? { gone: true } : {}) };
-  const { pending, known, gone: _gone, ...rest } = before;
+    return {
+      item,
+      status,
+      reasons,
+      since: now,
+      earlier: [],
+      ...(status === "ok" ? {} : { atFirst: true }),
+      ...(gone ? { gone: true } : {}),
+    };
+  const { pending, known, gone: _gone, atFirst, ...rest } = before;
   const kept = { ...rest, item, ...(gone ? { gone: true as const } : {}) };
-  if (status === before.status) return { ...kept, reasons, ...(known ? { known } : {}) };
+  const still = { ...(known ? { known } : {}), ...(atFirst ? { atFirst } : {}) };
+  if (status === before.status) return { ...kept, reasons, ...still };
 
   const seen = { times: (pending?.times ?? 0) + 1, since: pending?.since ?? now };
-  if (status !== "ok" && seen.times < TIMES)
-    return { ...kept, pending: seen, ...(known ? { known } : {}) };
+  if (status !== "ok" && seen.times < TIMES) return { ...kept, pending: seen, ...still };
   const since = status === "ok" ? now : seen.since;
   const past: Past = { status: before.status, from: before.since, to: since };
   return {

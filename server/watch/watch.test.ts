@@ -127,6 +127,25 @@ describe("the services", () => {
     expect(see(remember(EMPTY, answer(items), at(0))).services).toHaveLength(2);
   });
 
+  it("tell which of two connections a fault is about, and that it was there at the first look", () => {
+    const named = (id: string, name: string) => ({ ...source("home_assistant", id), name });
+    const old = thing(named("a", "Old"), "core", down("not_reachable"));
+    const memory = remember(EMPTY, answer([old, thing(named("b", "New"), "core")]), at(0));
+    expect(part(see(memory), old)).toMatchObject({
+      source: "Old",
+      oneOfSeveral: true,
+      atFirst: true,
+    });
+    const alone = remember(EMPTY, answer([thing(DOCKER, "app")]), at(0));
+    const later = part(
+      see(again(alone, answer([thing(DOCKER, "app", down("stopped"))]))),
+      thing(DOCKER, "app"),
+    );
+    expect(later?.light).toBe("bad");
+    expect(later).not.toHaveProperty("oneOfSeveral");
+    expect(later).not.toHaveProperty("atFirst");
+  });
+
   it("name one cause instead of its effects", () => {
     const omada = thing(source("omada"), "controller", down("not_reachable"));
     const container = thing(DOCKER, "net/omada", {
