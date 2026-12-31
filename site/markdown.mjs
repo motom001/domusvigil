@@ -15,15 +15,6 @@ export const escape = (text) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 
-const plain = (html) =>
-  html
-    .replace(/<[^>]*>/gu, "")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&quot;", '"')
-    .replaceAll("&#39;", "'")
-    .replaceAll("&amp;", "&");
-
 const anchorOf = (text) =>
   text
     .toLowerCase()
@@ -56,7 +47,7 @@ export function render(source, { root, file, pageAt, image, codeLabel }) {
     renderer: {
       heading({ tokens, depth }) {
         const inner = this.parser.parseInline(tokens);
-        const text = plain(inner);
+        const text = this.parser.parseInline(tokens, this.parser.textRenderer);
         if (depth === 1) {
           title = text;
           return "";
@@ -79,7 +70,7 @@ export function render(source, { root, file, pageAt, image, codeLabel }) {
       },
       table({ header, rows }) {
         const row = (cells, tag) =>
-          `<tr>${cells.map((c, i) => `<${tag}${tag === "td" ? ` data-label="${escape(plain(this.parser.parseInline(header[i].tokens)))}"` : ' scope="col"'}>${this.parser.parseInline(c.tokens)}</${tag}>`).join("")}</tr>`;
+          `<tr>${cells.map((c, i) => `<${tag}${tag === "td" ? ` data-label="${escape(this.parser.parseInline(header[i].tokens, this.parser.textRenderer))}"` : ' scope="col"'}>${this.parser.parseInline(c.tokens)}</${tag}>`).join("")}</tr>`;
         return `<table><thead>${row(header, "th")}</thead><tbody>${rows.map((r) => row(r, "td")).join("")}</tbody></table>\n`;
       },
     },
