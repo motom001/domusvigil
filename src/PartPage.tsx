@@ -1,0 +1,344 @@
+/** One part of a service: what is up, what it means, what to do and where. */
+import { useState, type ReactNode } from "react";
+import { Button, Facts, Markdown, Notice, Tag } from "@basis-app/ui";
+import { PageHead, type Texts } from "@basis-app/workbench";
+import { NOTE_MAX, QUIET_HOURS, type ValueRow, hasNewer } from "../shared/watch.ts";
+import { workHref } from "../shared/work.ts";
+import { type Times, changed, send } from "./home.ts";
+import {
+  type Found,
+  LightTag,
+  partName,
+  partState,
+  partTitle,
+  stepsOf,
+  valueText,
+} from "./parts.tsx";
+
+export function PartPage({
+  found,
+  all,
+  texts,
+  times,
+  at,
+  manages,
+  narrow,
+}: {
+  readonly found: Found;
+  readonly all: readonly Found[];
+  readonly texts: Texts;
+  readonly times: Times;
+  readonly at: string | null;
+  readonly manages: boolean;
+  readonly narrow: boolean;
+}) {
+  const { t } = texts;
+  const { service, part } = found;
+  const [error, setError] = useState(false);
+  const run = async (method: string, body?: unknown) => {
+    try {
+      await send(method, `parts/${part.id}`, body);
+      setError(false);
+    } catch {
+      setError(true);
+    }
+    changed();
+  };
+  const cause = part.cause && all.find((x) => x.part.id === part.cause?.part);
+  const steps = stepsOf(found, texts);
+  const [trouble, ...others] = part.troubles;
+  const upset = part.what === "item" && part.light !== "good";
+  const means = hasNewer(part)
+    ? t("version.means")
+    : part.values && part.light === "warn"
+      ? t("value.odd-means")
+      : trouble?.help?.means;
+
+  return (
+    <div className="app-part">
+      <PageHead
+        title={partTitle(found, texts)}
+        over={`${service.name} · ${partName(found, texts)}`}
+        narrow={narrow}
+        texts={texts}
+        help={false}
+      />
+      <p className="app-tags">
+        <LightTag part={part} t={t} />
+        {part.since && (
+          <span className="app-quiet">{t("part.since", { when: times.at(part.since) })}</span>
+        )}
+      </p>
+      {error && <Notice tone="bad">{t("part.failed")}</Notice>}
+      {part.known && (
+        <Notice tone="info">
+          {t("part.known-by", { by: part.known.by, when: times.at(part.known.at) })}
+        </Notice>
+      )}
+      {part.quietUntil && (
+        <Notice tone="info">{t("part.muted-until", { when: times.at(part.quietUntil) })}</Notice>
+      )}
+      {part.checking && <Notice tone="info">{t("part.checking-lead")}</Notice>}
+      {part.cause && (
+        <p>
+          <a href={workHref(part.cause.service, part.cause.part)}>
+            {t("part.cause", {
+              name: cause ? `${cause.service.name}, ${partName(cause, texts)}` : part.cause.name,
+            })}
+          </a>
+        </p>
+      )}
+      {part.versions && <Versions found={found} texts={texts} />}
+      {part.values && <Values rows={part.values} texts={texts} />}
+
+      {means && (
+        <Block title={t("part.means")}>
+          <p>{means}</p>
+          {trouble?.detail && <p>{t("part.said", { detail: trouble.detail })}</p>}
+        </Block>
+      )}
+      {steps.length > 0 && (
+        <Block title={t("part.steps")}>
+          <ol>
+            {steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </Block>
+      )}
+      {upset && trouble && !trouble.help && (
+        <p>{t("part.no-help", { reason: trouble.detail ?? trouble.reason })}</p>
+      )}
+      {others.map(({ reason, detail, help }) => (
+        <Block key={reason} title={help?.name ?? reason}>
+          {(help?.means ?? detail) && <p>{help?.means ?? detail}</p>}
+          {help?.means && detail && <p>{t("part.said", { detail })}</p>}
+          {help && (
+            <ol>
+              {help.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          )}
+        </Block>
+      ))}
+      {upset && (
+        <Block title={t("part.where")}>
+          <p>
+            {t(part.kind === "container" ? "part.where-container" : "part.where-other", {
+              name: part.name,
+              source: part.source,
+            })}
+          </p>
+          {trouble?.help?.link && (
+            <p>
+              <a href={trouble.help.link} target="_blank" rel="noreferrer">
+                {t("part.more")}
+              </a>
+            </p>
+          )}
+        </Block>
+      )}
+      {part.what === "item" && !upset && <p>{t(part.off ? "part.off-lead" : "part.good-lead")}</p>}
+
+      {manages && part.what === "item" && (upset || part.quietUntil) && (
+        <div className="app-actions">
+          <Button onClick={() => void run("PUT", { known: !part.known })}>
+            {t(part.known ? "part.not-know" : "part.know")}
+          </Button>
+          {part.quietUntil ? (
+            <Button onClick={() => void run("PUT", { quietHours: 0 })}>{t("part.unmute")}</Button>
+          ) : (
+            <span className="app-actions__group">
+              <span className="app-quiet">{t("part.mute")}</span>
+              {QUIET_HOURS.map((hours) => (
+                <Button
+                  key={hours}
+                  small
+                  aria-label={`${t("part.mute")} ${t(`part.hours-${String(hours)}`)}`}
+                  onClick={() => void run("PUT", { quietHours: hours })}
+                >
+                  {t(`part.hours-${String(hours)}`)}
+                </Button>
+              ))}
+            </span>
+          )}
+          {part.gone && (
+            <Button kind="danger" onClick={() => void run("DELETE")}>
+              {t("part.forget")}
+            </Button>
+          )}
+        </div>
+      )}
+
+      <Facts
+        rows={[
+          {
+            label: t("part.state"),
+            value: part.what === "item" ? partState(found, texts) : undefined,
+          },
+          { label: t("part.image"), value: part.image },
+          { label: t("part.source"), value: t("part.source-value", { name: part.source }) },
+          { label: t("part.checked"), value: at ? times.ago(at) : t("status.never") },
+        ]}
+      />
+      {part.what === "item" && (manages || part.note) && (
+        <Note
+          key={part.note ?? ""}
+          note={part.note ?? ""}
+          manages={manages}
+          texts={texts}
+          save={(note) => run("PUT", { note })}
+        />
+      )}
+      {part.earlier && (
+        <Block title={t("part.earlier")}>
+          <ul>
+            {part.earlier.map((past) => (
+              <li key={past.from}>
+                {t("part.earlier-row", {
+                  state: t(`light.${past.light}`),
+                  from: times.at(past.from),
+                  to: times.at(past.to),
+                })}
+              </li>
+            ))}
+          </ul>
+        </Block>
+      )}
+    </div>
+  );
+}
+
+const Block = ({ title, children }: { readonly title: string; readonly children: ReactNode }) => (
+  <section>
+    <h2 className="app-title">{title}</h2>
+    {children}
+  </section>
+);
+
+function Note({
+  note,
+  manages,
+  texts: { t },
+  save,
+}: {
+  readonly note: string;
+  readonly manages: boolean;
+  readonly texts: Texts;
+  readonly save: (note: string) => Promise<void>;
+}) {
+  const [text, setText] = useState(note);
+  if (!manages)
+    return (
+      <Block title={t("part.note")}>
+        <Markdown source={note} headingLevel={3} />
+      </Block>
+    );
+  return (
+    <form
+      className="app-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save(text);
+      }}
+    >
+      <label className="app-field">
+        <span>{t("part.note")}</span>
+        <textarea
+          rows={3}
+          maxLength={NOTE_MAX}
+          placeholder={t("part.note-hint")}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+      </label>
+      {text !== note && (
+        <p>
+          <Button type="submit" kind="primary">
+            {t("part.note-save")}
+          </Button>
+        </p>
+      )}
+    </form>
+  );
+}
+
+function Versions({ found, texts: { t } }: { readonly found: Found; readonly texts: Texts }) {
+  return (
+    <div className="app-scroll">
+      <table className="app-table">
+        <thead>
+          <tr>
+            <th scope="col">{t("version.service")}</th>
+            <th scope="col">{t("version.running")}</th>
+            <th scope="col">{t("version.newest")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {found.part.versions?.map((row) => (
+            <tr key={row.id}>
+              <th scope="row">{row.name}</th>
+              <td>{row.running ?? t("value.unknown")}</td>
+              <td>
+                {row.newer === null ? (
+                  t(row.from === "nobody" ? "version.not-looked" : "version.up-to-date")
+                ) : (
+                  <Tag tone="info">{row.newer || t("version.new-unnamed")}</Tag>
+                )}{" "}
+                {row.newer !== null && row.link && (
+                  <a href={row.link} target="_blank" rel="noreferrer">
+                    {t("version.read")}
+                  </a>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function normalText({ min, max }: ValueRow, { t, language }: Texts): string {
+  const [from, to] = [min?.toLocaleString(language) ?? "", max?.toLocaleString(language) ?? ""];
+  if (from && to) return t("value.between", { min: from, max: to });
+  return from ? t("value.from", { min: from }) : to ? t("value.to", { max: to }) : "";
+}
+
+function Values({ rows, texts }: { readonly rows: readonly ValueRow[]; readonly texts: Texts }) {
+  const { t } = texts;
+  return (
+    <div className="app-scroll">
+      <table className="app-table">
+        <thead>
+          <tr>
+            <th scope="col">{t("value.name")}</th>
+            <th scope="col">{t("value.now")}</th>
+            <th scope="col">{t("value.normal")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const now = valueText(row.value, row.unit, texts);
+            return (
+              <tr key={row.id}>
+                <th scope="row">{row.name}</th>
+                <td>
+                  {row.odd ? (
+                    <Tag tone="warn" dot>
+                      {now}
+                    </Tag>
+                  ) : (
+                    now
+                  )}
+                </td>
+                <td>{normalText(row, texts)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

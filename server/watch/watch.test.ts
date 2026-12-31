@@ -1,0 +1,332 @@
+import type { HomeState } from "../../shared/watch.ts";
+import { type Known, assess, selectionOf } from "./assess.ts";
+import { HomeError, custosHome } from "./custoshome.ts";
+import { DEMO_SETTINGS, demoHome, demoMemory, demoNewest } from "./demo.ts";
+import { type Answer, type Item, type Source, fromSlug, keyOf, toSlug } from "./home.ts";
+import { EMPTY, OWN, TIMES, type Memory, remember } from "./memory.ts";
+import { findOnline, higherTag, isFixed, lookupKey, newerThan } from "./newest.ts";
+import { USUAL, choose, readChoice } from "./settings.ts";
+
+const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 12, minute)).toISOString();
+const source = (id: string, connection: string | null = null): Source => ({
+  package: id,
+  connection,
+  name: id,
+});
+const DOCKER = source("docker");
+const thing = (from: Source, id: string, more: Partial<Item> = {}): Item => ({
+  id: `${from.package}:${id}`,
+  name: id.split("/").at(-1) ?? id,
+  kind: from.package === "docker" && id !== "engine" ? "container" : "app",
+  status: "ok",
+  reasons: [],
+  version: null,
+  source: from,
+  ...more,
+});
+const down = (reason: string): Partial<Item> => ({ status: "down", reasons: [{ id: reason }] });
+const image = (name: string, tag = "latest"): Partial<Item> => ({
+  image: { name, tag, digest: "sha256:0a" },
+});
+const answer = (items: Item[], more: Partial<Answer> = {}): Answer => ({
+  items,
+  sensors: [],
+  sources: [...new Map(items.map((i) => [i.source.package, i.source])).values()],
+  failed: [],
+  ...more,
+});
+/** The same answer as often as it takes to count. */
+const again = (memory: Memory, said: Answer, times = TIMES, from = 10) =>
+  Array.from({ length: times }).reduce<Memory>(
+    (m, _, i) => remember(m, said, at(from + i)),
+    memory,
+  );
+const see = (memory: Memory, more: Partial<Known> = {}) =>
+  assess({ memory, settings: USUAL, help: [], looked: {}, language: "en", now: at(59), ...more });
+const parts = (state: Pick<HomeState, "services">) => state.services.flatMap((s) => s.parts);
+const part = (state: Pick<HomeState, "services">, item: Item) =>
+  parts(state).find((p) => p.id === toSlug(keyOf(item)));
+
+describe("what is remembered", () => {
+  const app = thing(DOCKER, "garden/app");
+  const broken = { ...app, ...down("stopped") };
+  const start = remember(EMPTY, answer([app]), at(0));
+
+  it("counts a fault once it was seen three times in a row, from its first sight", () => {
+    const twice = again(start, answer([broken]), TIMES - 1);
+    expect(twice.items[keyOf(app)]).toMatchObject({ status: "ok", pending: { times: 2 } });
+    const thrice = again(start, answer([broken]));
+    expect(thrice.items[keyOf(app)]).toMatchObject({ status: "down", since: at(10) });
+    expect(thrice.items[keyOf(app)]?.pending).toBeUndefined();
+  });
+
+  it("forgets a hiccup, and ends a fault at once with its history", () => {
+    const hiccup = remember(again(start, answer([broken]), 2), answer([app]), at(20));
+    expect(hiccup.items[keyOf(app)]).toMatchObject({ status: "ok", since: at(0), earlier: [] });
+    const fixed = remember(again(start, answer([broken])), answer([app]), at(20));
+    expect(fixed.items[keyOf(app)]).toMatchObject({
+      status: "ok",
+      earlier: [{ status: "down", from: at(10), to: at(20) }],
+    });
+  });
+
+  it("tells a container that is gone from a source that does not answer", () => {
+    const other = thing(DOCKER, "other");
+    const both = remember(EMPTY, answer([app, other]), at(0));
+    expect(again(both, answer([other])).items[keyOf(app)]).toMatchObject({
+      status: "down",
+      gone: true,
+      reasons: [{ id: OWN.missing }],
+    });
+    const silent = again(both, answer([], { failed: [{ ...DOCKER, reason: "too slow" }] }));
+    expect(silent.items[keyOf(app)]).toMatchObject({
+      status: "unknown",
+      reasons: [{ id: OWN.notAnswered, detail: "too slow" }],
+    });
+    // A source that never answered is shown too, until it does.
+    const never = remember(EMPTY, answer([], { failed: [{ ...DOCKER, reason: "" }] }), at(0));
+    expect(Object.values(never.items).map((k) => k.status)).toEqual(["unknown"]);
+    expect(Object.keys(remember(never, answer([app]), at(1)).items)).toEqual([keyOf(app)]);
+  });
+});
+
+describe("the services", () => {
+  it("bring an app, its container and the rest of its compose project together", () => {
+    const state = see(
+      remember(
+        EMPTY,
+        answer([
+          thing(source("home_assistant"), "core"),
+          thing(DOCKER, "smart/ha", image("ghcr.io/home-assistant/home-assistant")),
+          thing(DOCKER, "smart/db", image("postgres")),
+          thing(DOCKER, "garden/app", image("ghcr.io/example/garden")),
+          thing(DOCKER, "garden/db", image("postgres")),
+          thing(DOCKER, "alone", image("ghcr.io/example/alone")),
+        ]),
+        at(0),
+      ),
+    );
+    const count = Object.fromEntries(
+      state.services.map((s) => [s.name, s.parts.filter((p) => p.what === "item").length]),
+    );
+    expect(count).toEqual({ "Home Assistant": 3, Garden: 2, Alone: 1 });
+  });
+
+  it("keep two connections of one package apart", () => {
+    const [a, b] = [source("omada", "a"), source("omada", "b")];
+    const items = [thing(a, "controller"), thing(b, "controller")];
+    expect(see(remember(EMPTY, answer(items), at(0))).services).toHaveLength(2);
+  });
+
+  it("name one cause instead of its effects", () => {
+    const omada = thing(source("omada"), "controller", down("not_reachable"));
+    const container = thing(DOCKER, "net/omada", {
+      ...image("mbentley/omada-controller"),
+      ...down("stopped"),
+    });
+    const state = see(remember(EMPTY, answer([omada, container]), at(0)));
+    expect(part(state, container)?.light).toBe("bad");
+    expect(part(state, omada)).toMatchObject({
+      light: "muted",
+      cause: { part: toSlug(keyOf(container)) },
+    });
+  });
+
+  it("blame Docker for containers it cannot name", () => {
+    const [engine, app] = [thing(DOCKER, "engine"), thing(DOCKER, "garden/app")];
+    const before = remember(EMPTY, answer([engine, app]), at(0));
+    const state = see(again(before, answer([{ ...engine, ...down("not_reachable") }])));
+    expect(part(state, app)).toMatchObject({
+      light: "muted",
+      cause: { part: toSlug(keyOf(engine)) },
+    });
+  });
+
+  it("do not worry about what may be off, is muted or not watched", () => {
+    const app = thing(DOCKER, "garden/app", down("stopped"));
+    const memory = remember(EMPTY, answer([app]), at(0));
+    const set = (more: object) => ({ settings: { ...USUAL, items: { [keyOf(app)]: more } } });
+    expect(part(see(memory), app)?.light).toBe("bad");
+    expect(part(see(memory, set({ mayBeOff: true })), app)).toMatchObject({
+      light: "good",
+      off: true,
+    });
+    expect(see(memory, set({ ignore: true })).services).toEqual([]);
+    const kept = memory.items[keyOf(app)];
+    const quiet = { ...memory, items: { [keyOf(app)]: { ...kept!, quietUntil: at(99) } } };
+    expect(part(see(quiet), app)?.light).toBe("muted");
+  });
+
+  it("claim nothing while CustosHome does not answer", () => {
+    const memory = remember(EMPTY, answer([thing(DOCKER, "garden/app")]), at(0));
+    const state = see(memory, { failure: { why: "unreachable", since: at(5) } });
+    expect(state.services.map((s) => s.light)).toEqual(["muted"]);
+  });
+
+  it("mark a value outside its limits, a person's limits first", () => {
+    const nas = source("ugreen");
+    const sensor = {
+      id: "ugreen:storage",
+      item: "ugreen:system",
+      name: "Storage",
+      name_de: "Speicher",
+      value: 91,
+      unit: "%",
+      normal: { max: 90 },
+      source: nas,
+    };
+    const memory = remember(EMPTY, answer([thing(nas, "system")], { sensors: [sensor] }), at(0));
+    expect(see(memory).services[0]?.light).toBe("warn");
+    const settings = { ...USUAL, sensors: { [keyOf(sensor)]: { max: 95 } } };
+    expect(see(memory, { settings }).services[0]?.light).toBe("good");
+  });
+});
+
+describe("the made-up home", () => {
+  it("shows one broken container, its effect, a full disk and new versions", async () => {
+    const said = await demoHome.ask();
+    const looked = Object.fromEntries(
+      await Promise.all(
+        said.items.flatMap((item) =>
+          item.lookup
+            ? [
+                demoNewest(item).then((found) => [
+                  lookupKey(item.lookup!),
+                  { at: at(0), digests: ["sha256:0a"], found },
+                ]),
+              ]
+            : [],
+        ),
+      ),
+    );
+    const memory = remember(demoMemory(Date.parse(at(0))), said, at(0));
+    const state = see(memory, {
+      settings: DEMO_SETTINGS,
+      help: await demoHome.help(),
+      looked,
+      language: "de",
+    });
+    expect(parts(state).filter((p) => p.light === "bad")).toHaveLength(1);
+    expect(parts(state).filter((p) => p.light === "warn")).toHaveLength(1);
+    expect(parts(state).filter((p) => p.cause)).toHaveLength(1);
+    expect(state.services.filter((s) => s.newer).map((s) => s.name)).toEqual([
+      "Home Assistant",
+      "Jellyfin",
+    ]);
+    // Every trouble there comes with a way out.
+    for (const { light, troubles } of parts(state))
+      if (light === "bad") expect(troubles.every((t) => t.help?.steps.length)).toBe(true);
+  });
+});
+
+describe("the choice in the Workbench", () => {
+  it("keeps what differs from the usual, only for its own connection", () => {
+    const app = thing(DOCKER, "garden/app");
+    const memory = remember(EMPTY, answer([app]), at(0));
+    const [system] = selectionOf({ memory, settings: USUAL, language: "en" }).systems;
+    expect(system).toMatchObject({ watch: true, items: [{ usual: "Garden", watch: true }] });
+    const key = keyOf(app);
+    const choice = readChoice({
+      watch: true,
+      items: [
+        { key, watch: true, mayBeOff: true, service: "" },
+        { key: "omada||omada:x", watch: false, mayBeOff: false, service: "" },
+      ],
+      values: [],
+    });
+    const settings = choose(USUAL, "docker|", choice!);
+    expect(settings.items).toEqual({ [key]: { mayBeOff: true } });
+    expect(readChoice({ watch: true, items: [{ key }], values: [] })).toBeNull();
+  });
+});
+
+describe("newer versions", () => {
+  it("tell a fixed version from a tag that moves", () => {
+    expect(["2026.12.2", "v4.8.3", "1.2.3-alpine"].every(isFixed)).toBe(true);
+    expect(["latest", "next", "17", "4.8", null].some(isFixed)).toBe(false);
+  });
+
+  it("find the highest tag of the same shape", () => {
+    const tags = ["2026.12.10", "2026.12.4", "2027.1.0b1", "latest", "2026.12", "v2028.1.1"];
+    expect(higherTag("2026.12.2", tags)).toBe("2026.12.10");
+    expect(higherTag("2026.12.10", tags)).toBeNull();
+  });
+
+  it("compare the image behind a tag that moves, and believe what a system says itself", () => {
+    const app = thing(DOCKER, "app", {
+      ...image("ghcr.io/example/app", "next"),
+      lookup: { from: "image", image: "ghcr.io/example/app", tag: "next" },
+    });
+    expect(newerThan(app, { digest: "sha256:0a" })).toBeNull();
+    expect(newerThan(app, { digest: "sha256:0b", version: "2.0.0" })).toBe("2.0.0");
+    expect(newerThan(app, { digest: "sha256:0b" })).toBe("");
+    expect(newerThan({ ...app, reported: { update: true, version: "3" } }, undefined)).toBe("3");
+  });
+
+  it("ask a registry with the free token it hands out, page by page", async () => {
+    const asked: string[] = [];
+    const find = findOnline(async (input, init) => {
+      const url = String(input);
+      asked.push(url);
+      if (url.startsWith("https://auth.example.org/")) return Response.json({ token: "free" });
+      if (new Headers(init?.headers).get("authorization") !== "Bearer free")
+        return new Response(null, {
+          status: 401,
+          headers: { "www-authenticate": 'Bearer realm="https://auth.example.org/token"' },
+        });
+      return url.includes("last=")
+        ? Response.json({ tags: ["1.10.0"] })
+        : Response.json(
+            { tags: ["1.2.0"] },
+            { headers: { link: '</v2/example/app/tags/list?last=1.2.0&n=1000>; rel="next"' } },
+          );
+    });
+    const item = thing(DOCKER, "app", {
+      lookup: { from: "image", image: "ghcr.io/example/app", tag: "1.2.0" },
+    });
+    expect(await find(item)).toEqual({ version: "1.10.0" });
+    expect(asked.at(-1)).toBe("https://ghcr.io/v2/example/app/tags/list?last=1.2.0&n=1000");
+  });
+});
+
+describe("the answer of CustosHome", () => {
+  const home = (fetcher: typeof fetch) =>
+    custosHome({ url: "https://home.example.org", key: "made-up", fetch: fetcher });
+
+  it("is read tolerantly: what does not fit is left out", async () => {
+    const said = await home(async (input) =>
+      String(input).endsWith("/sensors/list")
+        ? new Response(null, { status: 404 })
+        : Response.json({
+            data: {
+              items: [thing(DOCKER, "app"), { id: "docker:x" }, "nonsense"],
+              sources: [DOCKER],
+              failed: [{ ...source("omada"), reason: "no answer in time" }],
+            },
+          }),
+    ).ask();
+    expect(said.items.map((i) => i.id)).toEqual(["docker:app"]);
+    expect(said.sensors).toEqual([]);
+    expect(said.failed[0]).toMatchObject({ package: "omada", reason: "no answer in time" });
+  });
+
+  it.each([
+    [401, "refused"],
+    [404, "no-service"],
+    [502, "unreachable"],
+    [200, "unusable"],
+  ])("with status %i says why: %s", async (status, why) => {
+    const failed = await home(async () => new Response("{}", { status }))
+      .ask()
+      .catch((e: unknown) => e);
+    expect(failed).toBeInstanceOf(HomeError);
+    expect((failed as HomeError).why).toBe(why);
+  });
+});
+
+it("puts any key into an address and back", () => {
+  const key = "docker|nas|docker:garden/app~1%2F ü";
+  expect(toSlug(key)).toMatch(/^[\w.~!'()*-]+$/u);
+  expect(fromSlug(toSlug(key))).toBe(key);
+  expect(fromSlug("~zz")).toBe("");
+});

@@ -1,0 +1,389 @@
+/** Workbench: what is watched, by connection, because connections are what is set up there. */
+import { useState, type FormEvent } from "react";
+import {
+  EntryList,
+  ListEntry,
+  ListHead,
+  Notice,
+  SAVE_BAR_TEXTS_DE,
+  SAVE_BAR_TEXTS_EN,
+  SaveBar,
+  useDraft,
+} from "@basis-app/ui";
+import { PageHead, type Texts } from "@basis-app/workbench";
+import {
+  MINUTES,
+  type Options,
+  type Selection,
+  type System,
+  type SystemChoice,
+} from "../shared/watch.ts";
+import { changed, send, useWatch } from "./home.ts";
+import { valueText } from "./parts.tsx";
+
+const OPTIONS = "options";
+const barTexts = ({ language }: Texts) =>
+  language.startsWith("de") ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN;
+
+export function SystemList({
+  texts: { t },
+  current,
+  hrefOf,
+}: {
+  readonly texts: Texts;
+  readonly current?: string;
+  readonly hrefOf: (id: string) => string;
+}) {
+  const { data, failed } = useWatch<Selection>("systems");
+  return (
+    <>
+      <ListHead title={t("workbench.area.monitoring.name")} lead={t("monitoring.lead")} />
+      {failed && <Notice tone="bad">{t("status.failed")}</Notice>}
+      {data && (
+        <EntryList label={t("workbench.area.monitoring.name")}>
+          <ListEntry
+            title={t("monitoring.options")}
+            sub={t("monitoring.options-sub", { minutes: data.options.minutes })}
+            current={current === OPTIONS}
+            href={hrefOf(OPTIONS)}
+          />
+          {data.systems.map((system) => (
+            <ListEntry
+              key={system.id}
+              title={system.name}
+              sub={
+                system.watch
+                  ? t("monitoring.watched", {
+                      on: system.items.filter((i) => i.watch).length,
+                      all: system.items.length,
+                    })
+                  : t("monitoring.off")
+              }
+              current={current === system.id}
+              href={hrefOf(system.id)}
+            />
+          ))}
+        </EntryList>
+      )}
+    </>
+  );
+}
+
+export function MonitoringPage({
+  texts,
+  id,
+  narrow,
+}: {
+  readonly texts: Texts;
+  readonly id?: string;
+  readonly narrow: boolean;
+}) {
+  const { t } = texts;
+  const { data } = useWatch<Selection>("systems");
+  if (!data) return <p className="app-quiet">{t("status.loading")}</p>;
+  if (id === OPTIONS) return <OptionsForm texts={texts} narrow={narrow} saved={data.options} />;
+  const system = data.systems.find((s) => s.id === id);
+  if (system)
+    return (
+      <SystemForm key={id} texts={texts} narrow={narrow} system={system} services={data.services} />
+    );
+  if (id) return <Notice tone="warn">{t("status.gone")}</Notice>;
+  return (
+    <p className="app-quiet">{t(data.systems.length ? "monitoring.pick" : "monitoring.empty")}</p>
+  );
+}
+
+/** Saves a form, says so when it fails. */
+function useSaving(path: string) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  return {
+    busy,
+    error,
+    async save(body: unknown) {
+      setBusy(true);
+      try {
+        await send("PUT", path, body);
+        setError(false);
+        changed();
+        return true;
+      } catch {
+        setError(true);
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+  };
+}
+
+function OptionsForm({
+  texts,
+  narrow,
+  saved: loaded,
+}: {
+  readonly texts: Texts;
+  readonly narrow: boolean;
+  readonly saved: Options;
+}) {
+  const { t } = texts;
+  const [saved, setSaved] = useState(loaded);
+  const [form, setForm] = useState(loaded);
+  const { busy, error, save } = useSaving("options");
+  const draft = useDraft(saved, form, { isNew: false, reset: () => setForm(saved) });
+  const fits =
+    Number.isInteger(form.minutes) && form.minutes >= MINUTES.min && form.minutes <= MINUTES.max;
+  return (
+    <form
+      className="app-form"
+      onKeyDown={draft.onKeyDown}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save(form).then((ok) => ok && setSaved(form));
+      }}
+    >
+      <PageHead
+        title={t("monitoring.options")}
+        over={t("workbench.area.monitoring.name")}
+        narrow={narrow}
+        texts={texts}
+        help={false}
+      />
+      {error && <Notice tone="bad">{t("monitoring.wrong")}</Notice>}
+      <label className="app-field">
+        <span>{t("monitoring.minutes")}</span>
+        <input
+          type="number"
+          min={MINUTES.min}
+          max={MINUTES.max}
+          required
+          value={Number.isNaN(form.minutes) ? "" : form.minutes}
+          onChange={(event) => setForm({ ...form, minutes: event.target.valueAsNumber })}
+        />
+        <small className="app-quiet">{t("monitoring.minutes-hint")}</small>
+      </label>
+      <div>
+        <Check
+          label={t("monitoring.look-up")}
+          checked={form.lookUp}
+          onChange={(lookUp) => setForm({ ...form, lookUp })}
+        />
+        <small className="app-quiet">{t("monitoring.look-up-hint")}</small>
+      </div>
+      <SaveBar
+        draft={draft}
+        item={t("monitoring.options")}
+        texts={barTexts(texts)}
+        busy={busy}
+        invalid={!fits}
+      />
+    </form>
+  );
+}
+
+function Check({
+  label,
+  hidden = false,
+  checked,
+  disabled = false,
+  onChange,
+}: {
+  readonly label: string;
+  /** The label is for screen readers only: the column says it. */
+  readonly hidden?: boolean;
+  readonly checked: boolean;
+  readonly disabled?: boolean;
+  readonly onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="app-check">
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+        {...(hidden ? { "aria-label": label } : {})}
+      />
+      {!hidden && <span>{label}</span>}
+    </label>
+  );
+}
+
+const choiceOf = ({ watch, items, values }: System): SystemChoice => ({
+  watch,
+  items: items.map(({ key, watch: on, mayBeOff, service }) => ({
+    key,
+    watch: on,
+    mayBeOff,
+    service,
+  })),
+  values: values.map(({ key, watch: on, min, max }) => ({ key, watch: on, min, max })),
+});
+
+function SystemForm({
+  texts,
+  narrow,
+  system,
+  services,
+}: {
+  readonly texts: Texts;
+  readonly narrow: boolean;
+  readonly system: System;
+  readonly services: Selection["services"];
+}) {
+  const { t } = texts;
+  const [saved, setSaved] = useState(() => choiceOf(system));
+  const [form, setForm] = useState(saved);
+  const { busy, error, save } = useSaving(`systems/${system.id}`);
+  const draft = useDraft(saved, form, { isNew: false, reset: () => setForm(saved) });
+  const items = new Map(form.items.map((item) => [item.key, item]));
+  const values = new Map(form.values.map((value) => [value.key, value]));
+  const setItem = (key: string, change: Partial<SystemChoice["items"][number]>) =>
+    setForm({ ...form, items: form.items.map((i) => (i.key === key ? { ...i, ...change } : i)) });
+  const setValue = (key: string, change: Partial<SystemChoice["values"][number]>) =>
+    setForm({ ...form, values: form.values.map((v) => (v.key === key ? { ...v, ...change } : v)) });
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void save(form).then((ok) => ok && setSaved(form));
+  };
+  const containers = system.items.some((item) => item.kind === "container");
+  const off = !form.watch;
+
+  return (
+    <form onSubmit={submit} onKeyDown={draft.onKeyDown}>
+      <PageHead
+        title={system.name}
+        over={t("workbench.area.monitoring.name")}
+        narrow={narrow}
+        texts={texts}
+        help={false}
+      />
+      {error && <Notice tone="bad">{t("monitoring.wrong")}</Notice>}
+      <Check
+        label={t("monitoring.watch-system")}
+        checked={form.watch}
+        onChange={(watch) => setForm({ ...form, watch })}
+      />
+      <h2 className="app-title">{t("monitoring.entries")}</h2>
+      <div className="app-scroll">
+        <table className="app-table">
+          <thead>
+            <tr>
+              <th scope="col">{t("monitoring.entry")}</th>
+              <th scope="col">{t("monitoring.watch")}</th>
+              {containers && <th scope="col">{t("monitoring.may-be-off")}</th>}
+              <th scope="col">{t("monitoring.service")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {system.items.map(({ key, name, kind, usual }) => {
+              const own = items.get(key);
+              // New since the form was opened.
+              if (!own) return null;
+              return (
+                <tr key={key}>
+                  <th scope="row">{name}</th>
+                  <td>
+                    <Check
+                      hidden
+                      label={`${name}: ${t("monitoring.watch")}`}
+                      checked={own.watch}
+                      disabled={off}
+                      onChange={(watch) => setItem(key, { watch })}
+                    />
+                  </td>
+                  {containers && (
+                    <td>
+                      {kind === "container" && (
+                        <Check
+                          hidden
+                          label={`${name}: ${t("monitoring.may-be-off")}`}
+                          checked={own.mayBeOff}
+                          disabled={off || !own.watch}
+                          onChange={(mayBeOff) => setItem(key, { mayBeOff })}
+                        />
+                      )}
+                    </td>
+                  )}
+                  <td>
+                    <select
+                      aria-label={`${name}: ${t("monitoring.service")}`}
+                      value={own.service}
+                      disabled={off || !own.watch}
+                      onChange={(event) => setItem(key, { service: event.target.value })}
+                    >
+                      <option value="">{t("monitoring.usual", { name: usual })}</option>
+                      {services.map((service) => (
+                        <option key={service.id} value={service.id}>
+                          {service.name}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {system.values.length > 0 && (
+        <>
+          <h2 className="app-title">{t("monitoring.values")}</h2>
+          <div className="app-scroll">
+            <table className="app-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t("value.name")}</th>
+                  <th scope="col">{t("value.now")}</th>
+                  <th scope="col">{t("monitoring.watch")}</th>
+                  <th scope="col">{t("monitoring.min")}</th>
+                  <th scope="col">{t("monitoring.max")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {system.values.map((row) => {
+                  const own = values.get(row.key);
+                  if (!own) return null;
+                  const limit = (which: "min" | "max", usual: number | null) =>
+                    typeof row.value === "number" && (
+                      <input
+                        type="number"
+                        step="any"
+                        aria-label={`${row.name}: ${t(`monitoring.${which}`)}`}
+                        placeholder={usual?.toLocaleString(texts.language) ?? ""}
+                        disabled={off || !own.watch}
+                        value={own[which] ?? ""}
+                        onChange={(event) =>
+                          setValue(row.key, {
+                            [which]: event.target.value === "" ? null : event.target.valueAsNumber,
+                          })
+                        }
+                      />
+                    );
+                  return (
+                    <tr key={row.key}>
+                      <th scope="row">{row.name}</th>
+                      <td>{valueText(row.value, row.unit, texts)}</td>
+                      <td>
+                        <Check
+                          hidden
+                          label={`${row.name}: ${t("monitoring.watch")}`}
+                          checked={own.watch}
+                          disabled={off}
+                          onChange={(watch) => setValue(row.key, { watch })}
+                        />
+                      </td>
+                      <td>{limit("min", row.usualMin)}</td>
+                      <td>{limit("max", row.usualMax)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      <SaveBar draft={draft} item={system.name} texts={barTexts(texts)} busy={busy} />
+    </form>
+  );
+}

@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { memoryStore, setPasswordTestParameters } from "@basis-app/server";
 import { APP } from "../shared/app.ts";
+import type { HomeState } from "../shared/watch.ts";
 import { WORK } from "../shared/work.ts";
 import { createApp } from "./app.ts";
 
@@ -10,6 +11,9 @@ const PASSWORD = "a made-up password 42";
 describe("the server", () => {
   let app: ReturnType<typeof createApp>;
   let cookie = "";
+  let asked: string[] = [];
+  let store: ReturnType<typeof memoryStore>;
+  const settings = () => store.settings.get("watch.connection");
 
   const call = (path: string, init: RequestInit = {}) =>
     app.handler(
@@ -41,11 +45,17 @@ describe("the server", () => {
   afterAll(() => setPasswordTestParameters(null));
   beforeEach(async () => {
     cookie = "";
+    asked = [];
+    store = memoryStore();
     app = createApp({
-      store: memoryStore(),
+      store,
       key: randomBytes(32),
       publicUrl: ORIGIN,
       demo: true,
+      fetch: async (input) => {
+        asked.push(String(input));
+        return Response.json({ data: { items: [], sources: [], failed: [] } });
+      },
       out: () => {},
     });
     await app.firstAccount("admin@example.org", PASSWORD);
@@ -55,7 +65,7 @@ describe("the server", () => {
     const page = await call("/workbench/log");
     expect(page?.status).toBe(303);
     expect(page?.headers.get("location")).toBe("/signin?next=%2Fworkbench%2Flog");
-    expect((await call("/api/notes"))?.status).toBe(401);
+    expect((await call("/api/watch/state"))?.status).toBe(401);
     expect(await (await call("/signin"))?.text()).toContain(APP.name);
   });
 
@@ -98,15 +108,34 @@ describe("the server", () => {
     expect(await (await call(brand.logo))?.text()).toContain("<svg");
   });
 
-  it("adds, changes and removes notes", async () => {
+  it("shows the made-up home, and takes what a person says about it", async () => {
     await signIn();
-    expect((await send("/api/notes", "POST", { title: " " }))?.status).toBe(422);
-    const added = await json<{ id: string }>(send("/api/notes", "POST", { title: "Tea" }));
-    expect((await send(`/api/notes/${added.id}`, "PUT", { title: "Green tea" }))?.status).toBe(200);
-    const { notes } = await json<{ notes: { title: string }[] }>(call("/api/notes"));
-    expect(notes.map((n) => n.title)).toContain("Green tea");
-    expect((await call(`/api/notes/${added.id}`, { method: "DELETE" }))?.status).toBe(204);
-    expect((await call(`/api/notes/${added.id}`, { method: "DELETE" }))?.status).toBe(404);
+    await app.monitor.check();
+    const parts = async () =>
+      (await json<HomeState>(call("/api/watch/state"))).services.flatMap((s) => s.parts);
+    const broken = (await parts()).find((p) => p.light === "bad");
+    expect(broken).toBeDefined();
+    const path = `/api/watch/parts/${broken?.id ?? ""}`;
+    expect((await send(path, "PUT", { known: true }))?.status).toBe(204);
+    expect((await send(path, "PUT", { note: "Restart helped." }))?.status).toBe(204);
+    expect((await send(path, "PUT", { quietHours: 5 }))?.status).toBe(422);
+    expect((await parts()).find((p) => p.id === broken?.id)).toMatchObject({
+      known: { by: "Admin" },
+      note: "Restart helped.",
+    });
+    expect((await send("/api/watch/parts/nothing", "PUT", { known: true }))?.status).toBe(404);
+  });
+
+  it("never gives the API key back, and asks for it again when the address changes", async () => {
+    await signIn();
+    const connect = (body: unknown) => send("/api/watch/connection", "PUT", body);
+    expect((await connect({ url: "nowhere", key: "made-up" }))?.status).toBe(422);
+    const kept = await connect({ url: "https://home.example.org/", key: "made-up-key" });
+    expect(await kept?.json()).toEqual({ url: "https://home.example.org", hasKey: true });
+    expect(asked).toContain("https://home.example.org/rest/v1/service/items/list");
+    expect(JSON.stringify(await settings())).not.toContain("made-up-key");
+    expect((await connect({ url: "https://other.example.org", key: "" }))?.status).toBe(422);
+    expect((await connect({ url: "https://home.example.org/base", key: "" }))?.status).toBe(200);
   });
 
   it("gives everyone the work area, and the Workbench only to those who manage something", async () => {
@@ -122,8 +151,14 @@ describe("the server", () => {
       body: new URLSearchParams({ password: PASSWORD, repeat: PASSWORD }).toString(),
     });
     await signIn("lea@example.org");
-    expect((await call("/api/notes"))?.status).toBe(200);
+    expect((await call("/api/watch/state"))?.status).toBe(200);
     expect(await json(call("/api/workbench/frame"))).toMatchObject({ managed: [] });
+    for (const path of ["connection", "systems"])
+      expect((await call(`/api/watch/${path}`))?.status, path).toBe(403);
+    for (const path of ["check", "parts/x", "options", "systems/x"])
+      expect(
+        (await send(`/api/watch/${path}`, path === "check" ? "POST" : "PUT", {}))?.status,
+      ).toBe(403);
     for (const path of ["log", "errors", "versions", "designs"])
       expect((await call(`/api/workbench/${path}`))?.status, path).toBe(403);
   });

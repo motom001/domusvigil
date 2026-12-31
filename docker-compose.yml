@@ -1,0 +1,32 @@
+# DomusVigil with Docker: one container, nothing has to be set. Made-up example values only.
+#
+#   docker compose up -d
+#   docker compose logs domusvigil     # the first account and its password, shown only on the first start
+#
+# How to run it safely, and every setting: docs/deploy.md
+
+services:
+  domusvigil:
+    image: ghcr.io/motom001/domusvigil:next
+    restart: unless-stopped
+    ports:
+      # Only on this host: your reverse proxy forwards to it.
+      - "127.0.0.1:3000:3000"
+    environment:
+      # The address people open, as your reverse proxy serves it.
+      DOMUSVIGIL_PUBLIC_URL: https://domusvigil.example.org
+      # DOMUSVIGIL_ADMIN_EMAIL: admin@example.org
+      # A made-up home until CustosHome is connected:
+      # DOMUSVIGIL_DEMO: "1"
+    volumes:
+      - domusvigil-data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    # The start hands the data folder to its user (chown), then drops root (setuid, setgid); the app itself runs as an
+    # unprivileged user without capabilities.
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, CHOWN]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  domusvigil-data:

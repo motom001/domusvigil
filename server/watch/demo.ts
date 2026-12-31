@@ -1,0 +1,219 @@
+/**
+ * A made-up home, faults included, in the same form as CustosHome answers. It goes through the same code as
+ * a real one, so Dana sees a broken home without breaking hers.
+ */
+import type { Answer, Help, Home, Item, Kind, Reason, Sensor, Source, Status } from "./home.ts";
+import { keyOf } from "./home.ts";
+import { EMPTY, type Memory } from "./memory.ts";
+import type { FindNewest, Found } from "./newest.ts";
+import { type Settings, USUAL } from "./settings.ts";
+
+const from = (id: string, name: string): Source => ({ package: id, connection: null, name });
+const DOCKER = from("docker", "Docker");
+const FRITZBOX = from("fritzbox", "FRITZ!Box");
+const OMADA = from("omada", "Omada");
+const HOME_ASSISTANT = from("home_assistant", "Home Assistant");
+const ADGUARD = from("adguard_home", "AdGuard Home");
+const NAS = from("ugreen", "NAS");
+
+type State = readonly [Status, ...Reason[]];
+const OK: State = ["ok"];
+
+const item = (
+  source: Source,
+  id: string,
+  name: string,
+  kind: Kind,
+  [status, ...reasons]: State,
+  more: Partial<Item> = {},
+): Item => ({
+  id: `${source.package}:${id}`,
+  name,
+  kind,
+  status,
+  reasons,
+  version: null,
+  source,
+  ...more,
+});
+
+/** `project/service`, image and tag; its digest is made up from the name. */
+function container(id: string, image: string, tag: string, state = OK, version?: string): Item {
+  const full = /^[^/]+\.[^/]+\//u.test(image)
+    ? image
+    : `docker.io/${image.includes("/") ? "" : "library/"}${image}`;
+  return item(DOCKER, id, id.split("/")[1] ?? id, "container", state, {
+    version: version ?? (/^v?\d/u.test(tag) ? tag : null),
+    lookup: { from: "image", image: full, tag },
+    image: { name: image, tag, digest: "sha256:0a" },
+  });
+}
+
+const ITEMS: readonly Item[] = [
+  item(FRITZBOX, "box", "FRITZ!Box", "device", OK, {
+    version: "8.02",
+    reported: { update: false, version: null },
+  }),
+  item(FRITZBOX, "internet", "Internet", "other", OK),
+  item(FRITZBOX, "telephony", "Telephony", "other", OK),
+  item(OMADA, "controller", "Omada Controller", "app", ["down", { id: "not_reachable" }]),
+  item(HOME_ASSISTANT, "core", "Home Assistant", "app", OK, {
+    version: "2026.12.2",
+    reported: { update: true, version: "2026.12.4" },
+  }),
+  item(ADGUARD, "server", "AdGuard Home", "app", OK, {
+    version: "0.107.70",
+    reported: { update: false, version: null },
+  }),
+  item(NAS, "system", "NAS", "device", OK),
+  item(DOCKER, "engine", "Docker", "app", OK, { version: "29.0.0" }),
+  container("network/omada", "mbentley/omada-controller", "6.0", [
+    "down",
+    { id: "stopped", detail: "Exited (137) 3 hours ago" },
+  ]),
+  container("network/adguard", "adguard/adguardhome", "v0.107.70"),
+  container("smarthome/homeassistant", "ghcr.io/home-assistant/home-assistant", "2026.12.2"),
+  container("smarthome/zigbee2mqtt", "ghcr.io/koenkk/zigbee2mqtt", "2.7.1"),
+  container("smarthome/mosquitto", "eclipse-mosquitto", "2"),
+  container("media/jellyfin", "jellyfin/jellyfin", "latest", OK, "10.11.4"),
+  container("garden/app", "ghcr.io/example/garden", "next", OK, "3.4.1"),
+  container("garden/db", "postgres", "17"),
+  container("garden/import", "ghcr.io/example/garden-import", "next", [
+    "down",
+    { id: "stopped", detail: "Exited (0) 2 days ago" },
+  ]),
+  container("domusvigil/app", "ghcr.io/motom001/domusvigil", "next"),
+];
+
+const sensor = (
+  source: Source,
+  id: string,
+  of: string,
+  name: string,
+  name_de: string,
+  value: Sensor["value"],
+  unit: string | null = null,
+  normal?: Sensor["normal"],
+): Sensor => ({
+  id: `${source.package}:${id}`,
+  item: `${source.package}:${of}`,
+  name,
+  name_de,
+  value,
+  unit,
+  source,
+  ...(normal ? { normal } : {}),
+});
+
+const SENSORS: readonly Sensor[] = [
+  sensor(FRITZBOX, "internet/connected", "internet", "Connected", "Verbunden", true, null, {
+    is: true,
+  }),
+  sensor(FRITZBOX, "internet/download", "internet", "Download", "Download", 250, "Mbit/s"),
+  sensor(FRITZBOX, "internet/upload", "internet", "Upload", "Upload", 40, "Mbit/s"),
+  sensor(FRITZBOX, "devices_online", "box", "Devices online", "Geräte online", 31),
+  sensor(NAS, "storage", "system", "Storage used", "Speicher belegt", 91, "%", { max: 90 }),
+  sensor(NAS, "temperature", "system", "Temperature", "Temperatur", 41, "°C", { max: 60 }),
+  sensor(HOME_ASSISTANT, "devices", "core", "Devices", "Geräte", 84),
+  sensor(HOME_ASSISTANT, "unreachable", "core", "Not reachable", "Nicht erreichbar", 2),
+  sensor(ADGUARD, "blocked", "server", "Queries blocked", "Anfragen geblockt", 14.2, "%"),
+  sensor(DOCKER, "running", "engine", "Running containers", "Laufende Container", 8),
+];
+
+const help = (
+  id: string,
+  reason: string,
+  en: readonly [string, string, ...string[]],
+  de: readonly [string, string, ...string[]],
+): Help => {
+  const words = ([name, means, ...steps]: readonly [string, string, ...string[]]) => ({
+    name,
+    means,
+    steps,
+  });
+  return { package: id, reason, link: null, ...words(en), de: words(de) };
+};
+
+const HELP: readonly Help[] = [
+  help(
+    "omada",
+    "not_reachable",
+    [
+      "The Omada controller does not answer",
+      "Wi-Fi keeps running, but the network cannot be managed or checked.",
+      "Check that the controller runs.",
+      "Restart the controller.",
+    ],
+    [
+      "Der Omada-Controller antwortet nicht",
+      "Das WLAN läuft weiter, aber das Netzwerk lässt sich nicht verwalten und nicht prüfen.",
+      "Prüfen, ob der Controller läuft.",
+      "Den Controller neu starten.",
+    ],
+  ),
+  help(
+    "docker",
+    "stopped",
+    [
+      "Container does not run",
+      "The container is stopped. Exit code 0 means that it ended by itself or was stopped, any other one an error.",
+      "Look for the last error in the log of the container.",
+      "Start the container.",
+    ],
+    [
+      "Container läuft nicht",
+      "Der Container ist gestoppt. Exit-Code 0 heißt, er hat sich selbst beendet oder wurde gestoppt, jeder andere steht für einen Fehler.",
+      "Im Log des Containers nach dem letzten Fehler sehen.",
+      "Den Container starten.",
+    ],
+  ),
+];
+
+const NEWEST: Readonly<Record<string, Found>> = {
+  "docker.io/jellyfin/jellyfin": { digest: "sha256:0b", version: "10.11.5" },
+  "ghcr.io/home-assistant/home-assistant": { version: "2026.12.4" },
+  "ghcr.io/koenkk/zigbee2mqtt": { version: null },
+  "docker.io/adguard/adguardhome": { version: null },
+};
+
+export const demoHome: Home = {
+  ask: async (): Promise<Answer> => ({
+    items: ITEMS,
+    sensors: SENSORS,
+    sources: [DOCKER, FRITZBOX, OMADA, HOME_ASSISTANT, ADGUARD, NAS],
+    failed: [],
+  }),
+  help: async () => HELP,
+};
+
+export const demoNewest: FindNewest = async ({ lookup }) =>
+  (lookup?.from === "image" ? NEWEST[lookup.image] : undefined) ?? { digest: "sha256:0a" };
+
+/** What the home was like before the first look, so that not everything began just now. */
+export function demoMemory(now: number): Memory {
+  const ago = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
+  return {
+    ...EMPTY,
+    items: Object.fromEntries(
+      ITEMS.map((one) => [
+        keyOf(one),
+        {
+          item: one,
+          status: one.status,
+          reasons: one.reasons,
+          since: ago(one.status === "ok" ? 264 : 3),
+          earlier:
+            one.id === "fritzbox:internet"
+              ? [{ status: "down" as const, from: ago(265), to: ago(264) }]
+              : [],
+        },
+      ]),
+    ),
+  };
+}
+
+/** The import runs once a night and may be off. */
+export const DEMO_SETTINGS: Settings = {
+  ...USUAL,
+  items: { "docker||docker:garden/import": { mayBeOff: true } },
+};

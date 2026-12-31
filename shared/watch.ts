@@ -1,0 +1,176 @@
+/** What the server tells the page about the home; browser and server read the same types. */
+
+/** The traffic light: broken, noticeable, in order, cannot be checked. A newer version never changes it. */
+export type Light = "bad" | "warn" | "good" | "muted";
+
+export const GROUPS = [
+  "network",
+  "smart_home",
+  "server",
+  "media",
+  "own",
+  "development",
+  "other",
+] as const;
+export type Group = (typeof GROUPS)[number];
+
+/** Why something is not in order, and the way out. */
+export interface Trouble {
+  readonly reason: string;
+  /** From the system itself, such as "2 of 5". */
+  readonly detail?: string;
+  /** Missing when neither the package nor DomusVigil knows help for this reason. */
+  readonly help?: {
+    readonly name: string;
+    readonly means: string;
+    readonly steps: readonly string[];
+    readonly link?: string;
+  };
+}
+
+/** One thing of a service that has a version. */
+export interface VersionRow {
+  readonly id: string;
+  readonly name: string;
+  readonly running: string | null;
+  /** The newer one: its number, "" when only known that there is one, null for none. */
+  readonly newer: string | null;
+  /** Who says so: the system itself, DomusVigil on the internet, or nobody (yet). */
+  readonly from: "system" | "internet" | "nobody";
+  /** What is new, or where the image comes from. */
+  readonly link?: string;
+}
+
+/** One value a system offers. */
+export interface ValueRow {
+  readonly id: string;
+  readonly name: string;
+  readonly value: number | string | boolean | null;
+  readonly unit: string | null;
+  readonly min?: number;
+  readonly max?: number;
+  readonly odd: boolean;
+}
+
+/** An entry below a service. */
+export interface Part {
+  /** Fit for an address. */
+  readonly id: string;
+  readonly what: "item" | "versions" | "values";
+  readonly kind?: "container" | "device" | "app" | "repository" | "other";
+  /** As the system calls it; empty for versions and values, the page names those. */
+  readonly name: string;
+  readonly light: Light;
+  readonly troubles: readonly Trouble[];
+  /** When the state began, as far as DomusVigil has seen it. */
+  readonly since?: string;
+  /** Off, and allowed to be. */
+  readonly off?: true;
+  /** A state that was seen, but not often enough yet to count. */
+  readonly checking?: true;
+  /** Something else is to blame, so this is no message of its own. */
+  readonly cause?: { readonly service: string; readonly part: string; readonly name: string };
+  /** Somebody knows about it. */
+  readonly known?: { readonly by: string; readonly at: string };
+  readonly quietUntil?: string;
+  /** Not reported any more: it can be forgotten. */
+  readonly gone?: true;
+  /** The connection in CustosHome that says so. */
+  readonly source: string;
+  readonly image?: string;
+  readonly note?: string;
+  readonly earlier?: readonly {
+    readonly light: Light;
+    readonly from: string;
+    readonly to: string;
+  }[];
+  readonly versions?: readonly VersionRow[];
+  readonly values?: readonly ValueRow[];
+}
+
+export interface Service {
+  readonly id: string;
+  readonly name: string;
+  readonly group: Group;
+  readonly light: Light;
+  /** At least one part has a newer version. */
+  readonly newer: boolean;
+  readonly parts: readonly Part[];
+}
+
+export type Failure = "unreachable" | "refused" | "no-service" | "unusable";
+
+export interface HomeState {
+  /** Where the data comes from: a made-up home, CustosHome, or nowhere yet. */
+  readonly from: "demo" | "custoshome" | "nowhere";
+  /** The last answer. */
+  readonly at: string | null;
+  /** CustosHome does not answer, so nothing here is current. */
+  readonly failure?: { readonly why: Failure; readonly since: string };
+  readonly services: readonly Service[];
+}
+
+/** Something waits for a person: broken or noticeable, by itself, and nobody knows about it yet. */
+export const waits = (part: Part) =>
+  (part.light === "bad" || part.light === "warn") && !part.known && !part.quietUntil;
+
+export const hasNewer = (part: Part) =>
+  part.versions?.some((version) => version.newer !== null) === true;
+
+/** The Workbench: what is watched, per connection of CustosHome. */
+export interface SystemItem {
+  readonly key: string;
+  readonly name: string;
+  readonly kind: string;
+  readonly watch: boolean;
+  readonly mayBeOff: boolean;
+  /** Chosen by a person; "" leaves it to DomusVigil. */
+  readonly service: string;
+  /** Where DomusVigil would put it. */
+  readonly usual: string;
+}
+export interface SystemValue {
+  readonly key: string;
+  readonly name: string;
+  readonly value: number | string | boolean | null;
+  readonly unit: string | null;
+  readonly watch: boolean;
+  /** Set by a person; null keeps what the package calls normal. */
+  readonly min: number | null;
+  readonly max: number | null;
+  readonly usualMin: number | null;
+  readonly usualMax: number | null;
+}
+export interface System {
+  readonly id: string;
+  readonly name: string;
+  readonly watch: boolean;
+  readonly items: readonly SystemItem[];
+  readonly values: readonly SystemValue[];
+}
+export interface Options {
+  /** Minutes between two checks. */
+  readonly minutes: number;
+  /** Look up newer versions on the internet. */
+  readonly lookUp: boolean;
+}
+export interface Selection {
+  readonly systems: readonly System[];
+  readonly options: Options;
+  /** Every service there is, to move an item to. */
+  readonly services: readonly { readonly id: string; readonly name: string }[];
+}
+export type SystemChoice = Pick<System, "watch"> & {
+  readonly items: readonly Pick<SystemItem, "key" | "watch" | "mayBeOff" | "service">[];
+  readonly values: readonly Pick<SystemValue, "key" | "watch" | "min" | "max">[];
+};
+
+export interface Connection {
+  readonly url: string;
+  /** The key itself never leaves the server. */
+  readonly hasKey: boolean;
+}
+
+export const MINUTES = { min: 1, max: 60, usual: 5 } as const;
+export const QUIET_HOURS = [1, 8, 24, 168] as const;
+export const NOTE_MAX = 2000;

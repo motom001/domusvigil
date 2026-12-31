@@ -9,7 +9,9 @@
 
 DomusVigil wacht über die Technik eines Zuhauses: Läuft jeder Dienst, funktioniert er richtig, gibt es Störungen, ist er aktuell? Es ist für Menschen gedacht, die ihr Heimnetz und ihre Dienste selbst betreiben, und läuft lokal.
 
-**Stand:** gerade begonnen. Bisher steht nur das Grundgerüst mit ausgedachten Notizen als Platzhalter; überwacht wird noch nichts.
+**Stand:** erste Fassung. Die Seite **Lage** zeigt jeden Dienst des Zuhauses mit seiner Ampel, seiner Version und dem nächsten Schritt; in der Werkbank steht, was überwacht wird. DomusVigil liest alles über [CustosHome](https://github.com/motom001/custoshome) und ändert nichts. Bis CustosHome verbunden ist, kann es ein ausgedachtes Zuhause zeigen.
+
+![Das Dashboard mit einem ausgedachten Zuhause](docs/screenshots/dashboard-de.png)
 
 ## Ausprobieren
 
@@ -18,9 +20,16 @@ npm install
 npm run dev
 ```
 
-Im Terminal stehen die Adresse und das erste Konto (`admin@example.org` mit einem Passwort, das nur einmal gezeigt wird). Die Notizen sind ausgedacht. Um neu anzufangen, lösche den Ordner `.data`.
+Im Terminal stehen die Adresse und das erste Konto (`admin@example.org` mit einem Passwort, das nur einmal gezeigt wird). Das gezeigte Zuhause ist ausgedacht. Um neu anzufangen, lösche den Ordner `.data`.
 
-## Für den Betrieb
+## Betreiben
+
+```sh
+docker compose up -d
+docker compose logs domusvigil
+```
+
+Im Log steht einmal das erste Konto mit seinem Passwort. Danach verbindest du CustosHome in der Werkbank. Alle Schritte und der sichere Betrieb: [DomusVigil mit Docker betreiben](docs/deploy.de.md). Ohne Docker:
 
 ```sh
 npm run build
@@ -29,40 +38,24 @@ npm start
 
 Jede Einstellung ist freiwillig und kommt aus der Umgebung, mit `DOMUSVIGIL_` davor (`DOMUSVIGIL_PORT=8080 npm start`):
 
-| Einstellung   | Vorgabe                 | Was es ist                                                  |
-| ------------- | ----------------------- | ----------------------------------------------------------- |
-| `PORT`        | `3000`                  | Der Port                                                    |
-| `DATA_DIR`    | `.data`                 | Datenbank und Server-Schlüssel; beide zusammen sichern      |
-| `PUBLIC_URL`  | `http://localhost:PORT` | Die Adresse für die Menschen, etwa die deines Reverse Proxy |
-| `ADMIN_EMAIL` | `admin@example.org`     | Das erste Konto, beim ersten Start angelegt                 |
-| `TRUST_PROXY` | `auto`                  | Wessen `X-Forwarded-For` zählt                              |
-| `DEMO`        | aus                     | `1` beginnt mit ausgedachten Notizen                        |
+| Einstellung   | Vorgabe                 | Was es ist                                                       |
+| ------------- | ----------------------- | ---------------------------------------------------------------- |
+| `PORT`        | `3000`                  | Der Port                                                         |
+| `DATA_DIR`    | `.data`                 | Datenbank und Server-Schlüssel; beide zusammen sichern           |
+| `PUBLIC_URL`  | `http://localhost:PORT` | Die Adresse für die Menschen, etwa die deines Reverse Proxy      |
+| `ADMIN_EMAIL` | `admin@example.org`     | Das erste Konto, beim ersten Start angelegt                      |
+| `TRUST_PROXY` | `auto`                  | Wessen `X-Forwarded-For` zählt                                   |
+| `DEMO`        | aus                     | `1` zeigt ein ausgedachtes Zuhause, bis CustosHome verbunden ist |
 
 ## Was ist wo
 
-| Ordner    | Inhalt                                                             |
-| --------- | ------------------------------------------------------------------ |
-| `shared/` | Name, Bereiche, Texte auf Deutsch und Englisch, was eine Notiz ist |
-| `server/` | Konten, Werkbank und die Notizen, zusammengesetzt in `app.ts`      |
-| `src/`    | Die Seite im Browser                                               |
-| `public/` | Das Logo und seine Bilder                                          |
-| `docs/`   | [Personas](docs/personas.de.md)                                    |
-
-Die Notizen sind ein Beispiel für den **Arbeitsbereich**, den Ort neben der Werkbank, an dem man jeden Tag arbeitet. Nenne ihn, wie es passt (`shared/work.ts`, `"app.work"` in `shared/texts.ts`), und ersetze `shared/notes.ts`, `server/notes.ts` und `src/Notes.tsx` durch das, worum es in deiner App geht; die [Anleitung von basis-app](https://github.com/motom001/basis-app/blob/main/docs/guides/build-an-app.de.md) führt von dort weiter.
-
-## Erste Schritte auf GitHub
-
-1. Lege das Repository `motom001/domusvigil` an und lade den ersten Commit hoch.
-2. Geh die [Checkliste für ein neues Repository](https://github.com/motom001/basis-app/blob/main/docs/new-repository.de.md) durch: Einstellungen, Schutz von `main`, Sicherheit.
-3. Lege die Labels an: Actions → Labels → Run workflow.
-4. Lege den ersten Meilenstein an:
-
-   ```sh
-   gh api repos/motom001/domusvigil/milestones -f title="First version" -f description="The smallest version somebody can use every day."
-   ```
-
-5. Lass die Versionen von selbst zählen (`.github/workflows/release.yml`, [Regeln](https://github.com/motom001/basis-app/blob/main/AGENTS.de.md#releases)). GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token: nur dieses Repository, Berechtigungen Contents und Pull requests **Read and write**. Speichere es unter Settings → Secrets and variables → Actions als `RELEASE_TOKEN` und schalte Settings → General → „Allow auto-merge“ ein. Ab dann erhöht jeden Montag ein Pull Request die Version aus den Commits seit dem letzten Release; Actions → Release → Run workflow macht es sofort.
-6. Fülle die [Personas](docs/personas.de.md) aus und schreibe das erste Issue.
+| Ordner    | Inhalt                                                                           |
+| --------- | -------------------------------------------------------------------------------- |
+| `shared/` | Name, Bereiche, Texte auf Deutsch und Englisch, was Seite und Server austauschen |
+| `server/` | Konten und Werkbank, zusammengesetzt in `app.ts`; die Überwachung in `watch/`    |
+| `src/`    | Die Seite im Browser                                                             |
+| `public/` | Das Logo und seine Bilder                                                        |
+| `docs/`   | [Betreiben](docs/deploy.de.md), [Personas](docs/personas.de.md)                  |
 
 ## Lizenz
 

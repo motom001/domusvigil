@@ -1,0 +1,101 @@
+/**
+ * What CustosHome says about a home, in its shared language `service` 1
+ * (https://github.com/motom001/custoshome-registry/blob/main/schema/service/README.md), and the port the
+ * monitor asks: CustosHome itself or a made-up home.
+ */
+export type Status = "ok" | "degraded" | "down" | "unknown";
+export type Kind = "container" | "device" | "app" | "repository" | "other";
+
+export interface Source {
+  readonly package: string;
+  /** null for a package with one connection. */
+  readonly connection: string | null;
+  readonly name: string;
+}
+
+export interface Reason {
+  readonly id: string;
+  readonly detail?: string;
+}
+
+export type Lookup =
+  | { readonly from: "image"; readonly image: string; readonly tag: string | null }
+  | { readonly from: "github"; readonly repo: string };
+
+export interface Item {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: Kind;
+  readonly status: Status;
+  readonly reasons: readonly Reason[];
+  readonly version: string | null;
+  readonly reported?: { readonly update: boolean; readonly version: string | null };
+  readonly lookup?: Lookup;
+  readonly image?: {
+    readonly name: string | null;
+    readonly tag: string | null;
+    readonly digest: string | null;
+  };
+  readonly source: Source;
+}
+
+export interface Sensor {
+  readonly id: string;
+  readonly item: string;
+  readonly name: string;
+  readonly name_de: string;
+  readonly value: number | string | boolean | null;
+  readonly unit: string | null;
+  readonly normal?: {
+    readonly min?: number;
+    readonly max?: number;
+    readonly is?: number | string | boolean;
+  };
+  readonly source: Source;
+}
+
+interface HelpText {
+  readonly name: string;
+  readonly means: string;
+  readonly steps: readonly string[];
+}
+export interface Help extends HelpText {
+  readonly package: string;
+  readonly reason: string;
+  readonly link: string | null;
+  readonly de: HelpText;
+}
+
+export interface Answer {
+  readonly items: readonly Item[];
+  readonly sensors: readonly Sensor[];
+  /** Who answered. */
+  readonly sources: readonly Source[];
+  readonly failed: readonly (Source & { readonly reason: string })[];
+}
+
+/** The port: one question for the state, one for the help. Both throw `HomeError`. */
+export interface Home {
+  ask(): Promise<Answer>;
+  help(): Promise<readonly Help[]>;
+}
+
+export const sourceKey = (s: Pick<Source, "package" | "connection">) =>
+  `${s.package}|${s.connection ?? ""}`;
+/** Ids are unique only within a connection. */
+export const keyOf = (x: { readonly id: string; readonly source: Source }) =>
+  `${sourceKey(x.source)}|${x.id}`;
+
+/**
+ * A key as one step of an address. "%2F" in an address does not survive every reverse proxy, so "~" takes
+ * the place of "%".
+ */
+export const toSlug = (key: string) =>
+  encodeURIComponent(key).replaceAll("~", "%7E").replaceAll("%", "~");
+export function fromSlug(slug: string): string {
+  try {
+    return decodeURIComponent(slug.replaceAll("~", "%"));
+  } catch {
+    return "";
+  }
+}

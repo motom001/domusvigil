@@ -1,0 +1,353 @@
+/**
+ * From what is remembered to what a person sees: entries become the parts of services, each with its light,
+ * its trouble and the way out. Pure, so a whole home can be tested as data.
+ */
+import {
+  GROUPS,
+  type HomeState,
+  type Light,
+  type Part,
+  type Service,
+  type System,
+  type Selection,
+  type ValueRow,
+  type VersionRow,
+} from "../../shared/watch.ts";
+import { type Place, placesOf } from "./catalogue.ts";
+import { isGerman, troubleOf } from "./help.ts";
+import {
+  type Help,
+  type Item,
+  type Sensor,
+  type Status,
+  keyOf,
+  sourceKey,
+  toSlug,
+} from "./home.ts";
+import { type Kept, type Memory, OWN } from "./memory.ts";
+import { type Found, lookupKey, newerThan, newsLink } from "./newest.ts";
+import type { Settings } from "./settings.ts";
+
+/** The answer to one lookup, and which images ran then: after an update the question is a new one. */
+export interface Looked {
+  readonly at: string;
+  readonly digests: readonly string[];
+  readonly found?: Found;
+}
+
+export interface Known {
+  readonly memory: Memory;
+  readonly settings: Settings;
+  readonly help: readonly Help[];
+  readonly looked: Readonly<Record<string, Looked>>;
+  readonly failure?: HomeState["failure"];
+  readonly language: string;
+  readonly now: string;
+}
+
+const LIGHT: Readonly<Record<Status, Light>> = {
+  ok: "good",
+  degraded: "warn",
+  down: "bad",
+  unknown: "muted",
+};
+const RANK: Readonly<Record<Light, number>> = { bad: 3, warn: 2, muted: 1, good: 0 };
+const worst = (lights: readonly Light[]) =>
+  lights.reduce<Light>((a, b) => (RANK[b] > RANK[a] ? b : a), "good");
+
+export const foundFor = (item: Item, looked: Known["looked"]): Found | undefined => {
+  const last = item.lookup && looked[lookupKey(item.lookup)];
+  if (!last) return undefined;
+  const running = item.image?.digest;
+  return running && !last.digests.includes(running) ? undefined : last.found;
+};
+
+/** What counts as normal: a person's own limits before those of the package. */
+function limits(sensor: Sensor, settings: Settings) {
+  const own = settings.sensors[keyOf(sensor)];
+  const min = own?.min ?? sensor.normal?.min;
+  const max = own?.max ?? sensor.normal?.max;
+  return { ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }) };
+}
+
+const isOutside = (sensor: Sensor, { min, max }: { min?: number; max?: number }) => {
+  const { value, normal } = sensor;
+  if (value === null) return false;
+  if (typeof value === "number")
+    return (min !== undefined && value < min) || (max !== undefined && value > max);
+  return normal?.is !== undefined && value !== normal.is;
+};
+
+/** Counts of things that are entries themselves: the entry is the message, not its number. */
+const COUNTS = new Set(["docker", "omada"]);
+
+interface Entry {
+  readonly key: string;
+  readonly kept: Kept;
+  readonly place: Place;
+}
+
+export function assess(known: Known): Pick<HomeState, "at" | "services" | "failure"> {
+  const { memory, settings, help, looked, failure, language, now } = known;
+  const watchedSource = (key: string) => !settings.sources[key]?.ignore;
+  const everything = Object.entries(memory.items);
+  const usual = placesOf(everything.map(([, kept]) => kept.item));
+  const places = new Map(everything.map(([, { item }]) => [usual(item).id, usual(item)]));
+  const entries: Entry[] = everything
+    .filter(
+      ([key, { item }]) => watchedSource(sourceKey(item.source)) && !settings.items[key]?.ignore,
+    )
+    .map(([key, kept]) => ({
+      key,
+      kept,
+      place: places.get(settings.items[key]?.service ?? "") ?? usual(kept.item),
+    }));
+
+  const isOff = ({ key, kept }: Entry) =>
+    settings.items[key]?.mayBeOff === true &&
+    kept.status === "down" &&
+    kept.reasons.every((r) => r.id === "stopped");
+  const isQuiet = ({ kept }: Entry) => kept.quietUntil !== undefined && kept.quietUntil > now;
+  const has = ({ kept }: Entry, ...ids: string[]) => kept.reasons.some((r) => ids.includes(r.id));
+  const isDown = (entry: Entry) => entry.kept.status === "down" && !isOff(entry);
+
+  /** What is to blame for an entry, when that is known: one message instead of ten. */
+  const internet = entries.find((e) => e.kept.item.id === "fritzbox:internet" && isDown(e));
+  function causeOf(entry: Entry): Entry | undefined {
+    const { kept, place } = entry;
+    if (kept.status === "ok") return undefined;
+    const from = sourceKey(kept.item.source);
+    if (has(entry, OWN.noView))
+      return entries.find(
+        (e) =>
+          e !== entry &&
+          sourceKey(e.kept.item.source) === from &&
+          e.kept.status !== "ok" &&
+          !has(e, OWN.noView, OWN.missing),
+      );
+    if (kept.item.kind !== "container" && has(entry, "not_reachable", OWN.notAnswered)) {
+      const container = entries.find(
+        (e) => e.place.id === place.id && e.kept.item.kind === "container" && isDown(e),
+      );
+      if (container) return container;
+    }
+    if (
+      internet &&
+      entry !== internet &&
+      (has(entry, "internet_down") ||
+        (kept.item.source.package === "github" && has(entry, "not_reachable", OWN.notAnswered)))
+    )
+      return internet;
+    return undefined;
+  }
+
+  function partOf(entry: Entry): Part {
+    const { key, kept, place } = entry;
+    const { item } = kept;
+    const off = isOff(entry);
+    const cause = causeOf(entry);
+    const light: Light =
+      failure || cause ? "muted" : off ? "good" : isQuiet(entry) ? "muted" : LIGHT[kept.status];
+    return {
+      id: toSlug(key),
+      what: "item",
+      kind: item.kind,
+      name: item.name || place.name,
+      light,
+      troubles: kept.reasons.map((r) => troubleOf(r, item.source.package, help, language)),
+      since: kept.since,
+      ...(off ? { off } : {}),
+      ...(kept.pending ? { checking: true } : {}),
+      ...(cause
+        ? {
+            cause: { service: cause.place.id, part: toSlug(cause.key), name: cause.kept.item.name },
+          }
+        : {}),
+      ...(kept.known ? { known: kept.known } : {}),
+      ...(isQuiet(entry) && kept.quietUntil ? { quietUntil: kept.quietUntil } : {}),
+      ...(kept.gone ? { gone: true } : {}),
+      source: item.source.name,
+      ...(item.image?.name
+        ? { image: item.image.name + (item.image.tag ? `:${item.image.tag}` : "") }
+        : {}),
+      ...(kept.note ? { note: kept.note } : {}),
+      ...(kept.earlier.length
+        ? {
+            earlier: kept.earlier.map((p) => ({ light: LIGHT[p.status], from: p.from, to: p.to })),
+          }
+        : {}),
+    };
+  }
+
+  function versionsOf(id: string, own: readonly Entry[]): Part[] {
+    const rows = own
+      .filter(
+        ({ kept }) => !kept.gone && (kept.item.version ?? kept.item.lookup ?? kept.item.reported),
+      )
+      .map(({ key, kept: { item } }): VersionRow => {
+        const found = settings.lookUp ? foundFor(item, looked) : undefined;
+        const link = newsLink(item);
+        return {
+          id: toSlug(key),
+          name: item.name,
+          running: item.version,
+          newer: newerThan(item, found),
+          from: item.reported ? "system" : found ? "internet" : "nobody",
+          ...(link ? { link } : {}),
+        };
+      });
+    if (!rows.length) return [];
+    const sources = [...new Set(own.map(({ kept }) => kept.item.source.name))];
+    return [
+      {
+        id: `v.${id}`,
+        what: "versions",
+        name: "",
+        light: "good",
+        troubles: [],
+        source: sources.join(", "),
+        versions: rows,
+      },
+    ];
+  }
+
+  /** The numbers stand where their entry stands. */
+  const placeOfItem = new Map(entries.map((e) => [e.key, e.place.id]));
+  const raw = (sensor: Sensor) => memory.items[`${sourceKey(sensor.source)}|${sensor.item}`];
+  const troubled = new Set(
+    everything
+      .filter(([, { item }]) => item.status !== "ok")
+      .map(([, { item }]) => sourceKey(item.source)),
+  );
+  function valuesOf(id: string): Part[] {
+    const own = memory.sensors.filter(
+      (s) =>
+        placeOfItem.get(`${sourceKey(s.source)}|${s.item}`) === id &&
+        !settings.sensors[keyOf(s)]?.ignore,
+    );
+    if (!own.length) return [];
+    const rows = own.map((sensor): ValueRow => {
+      const range = limits(sensor, settings);
+      // The state of the entry says it already, a newer version changes no light.
+      const said =
+        raw(sensor)?.item.status !== "ok" ||
+        sensor.id.endsWith(":updates") ||
+        (COUNTS.has(sensor.source.package) && troubled.has(sourceKey(sensor.source)));
+      return {
+        id: toSlug(keyOf(sensor)),
+        name: isGerman(language) ? sensor.name_de : sensor.name,
+        value: sensor.value,
+        unit: sensor.unit,
+        ...range,
+        odd: !said && isOutside(sensor, range),
+      };
+    });
+    return [
+      {
+        id: `n.${id}`,
+        what: "values",
+        name: "",
+        light: failure ? "muted" : rows.some((r) => r.odd) ? "warn" : "good",
+        troubles: [],
+        source: [...new Set(own.map((s) => s.source.name))].join(", "),
+        values: rows,
+      },
+    ];
+  }
+
+  const byName = new Intl.Collator(language, { numeric: true, sensitivity: "base" }).compare;
+  const services = [...new Map(entries.map((e) => [e.place.id, e.place])).values()].map(
+    (place): Service => {
+      const own = entries
+        .filter((e) => e.place.id === place.id)
+        // The service itself first, then what it runs in.
+        .sort(
+          (a, b) =>
+            Number(a.kept.item.kind === "container") - Number(b.kept.item.kind === "container") ||
+            byName(a.kept.item.name, b.kept.item.name),
+        );
+      const parts = [...own.map(partOf), ...versionsOf(place.id, own), ...valuesOf(place.id)];
+      return {
+        ...place,
+        parts,
+        light: worst(parts.map((p) => p.light)),
+        newer: parts.some((p) => p.versions?.some((v) => v.newer !== null)),
+      };
+    },
+  );
+  return {
+    at: memory.at,
+    ...(failure ? { failure } : {}),
+    services: services.sort(
+      (a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || byName(a.name, b.name),
+    ),
+  };
+}
+
+/** For the Workbench: everything CustosHome names, watched or not, by connection. */
+export function selectionOf(known: Pick<Known, "memory" | "settings" | "language">): Selection {
+  const { memory, settings, language } = known;
+  const entries = Object.entries(memory.items);
+  const placeOf = placesOf(entries.map(([, { item }]) => item));
+  const byName = new Intl.Collator(language, { numeric: true, sensitivity: "base" }).compare;
+  const systems = new Map<string, System>();
+  const add = (source: Item["source"], more: Pick<System, "items"> | Pick<System, "values">) => {
+    const key = sourceKey(source);
+    const system = systems.get(key) ?? {
+      id: toSlug(key),
+      name: source.name,
+      watch: !settings.sources[key]?.ignore,
+      items: [],
+      values: [],
+    };
+    systems.set(key, {
+      ...system,
+      items: "items" in more ? [...system.items, ...more.items] : system.items,
+      values: "values" in more ? [...system.values, ...more.values] : system.values,
+    });
+  };
+  for (const [key, { item }] of entries) {
+    const own = settings.items[key];
+    add(item.source, {
+      items: [
+        {
+          key,
+          name: item.name,
+          kind: item.kind,
+          watch: !own?.ignore,
+          mayBeOff: own?.mayBeOff === true,
+          service: own?.service ?? "",
+          usual: placeOf(item).name,
+        },
+      ],
+    });
+  }
+  for (const sensor of memory.sensors) {
+    const own = settings.sensors[keyOf(sensor)];
+    add(sensor.source, {
+      values: [
+        {
+          key: keyOf(sensor),
+          name: isGerman(language) ? sensor.name_de : sensor.name,
+          value: sensor.value,
+          unit: sensor.unit,
+          watch: !own?.ignore,
+          min: own?.min ?? null,
+          max: own?.max ?? null,
+          usualMin: sensor.normal?.min ?? null,
+          usualMax: sensor.normal?.max ?? null,
+        },
+      ],
+    });
+  }
+  const services = new Map(entries.map(([, { item }]) => [placeOf(item).id, placeOf(item).name]));
+  return {
+    systems: [...systems.values()]
+      .map((s) => ({ ...s, items: [...s.items].sort((a, b) => byName(a.name, b.name)) }))
+      .sort((a, b) => byName(a.name, b.name)),
+    options: { minutes: settings.minutes, lookUp: settings.lookUp },
+    services: [...services]
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => byName(a.name, b.name)),
+  };
+}

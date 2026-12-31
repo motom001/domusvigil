@@ -30,7 +30,6 @@ import {
   UserList,
   UsersLead,
   VersionsPage,
-  WorkArea,
   Workbench,
   brandTitle,
   createTexts,
@@ -67,9 +66,11 @@ import { isAccountPage } from "../shared/account.ts";
 import { APP, STORAGE_PREFIX } from "../shared/app.ts";
 import { areas } from "../shared/areas.ts";
 import { TEXTS } from "../shared/texts.ts";
-import { isWorkPage, WORK, workEntry, workHref } from "../shared/work.ts";
+import { isWorkPage, WORK, workPlace } from "../shared/work.ts";
 import { AccountWindow } from "./Account.tsx";
-import { NoteList, NotePage } from "./Notes.tsx";
+import { ConnectionPage } from "./Connection.tsx";
+import { MonitoringPage, SystemList } from "./Monitoring.tsx";
+import { StatusPage } from "./Status.tsx";
 import { version } from "./version.ts";
 
 /** What `GET /api/account` says about the signed-in person. */
@@ -158,7 +159,7 @@ export function App({
             : []),
         ]}
         current={working ? "work" : "workbench"}
-        // Give the work area a search of its own as soon as there is enough to look for.
+        // The work area has its search above the services.
         {...(working ? {} : { search })}
         account={{
           name: me.account.name,
@@ -172,11 +173,11 @@ export function App({
       />
       <main className="app-main">
         {working ? (
-          <WorkPage
-            router={router}
+          <StatusPage
             texts={texts}
-            entry={workEntry(below.pathname)}
+            {...workPlace(below.pathname)}
             person={me.account.id}
+            manages={me.adminAreas === null || me.adminAreas.includes("monitoring")}
           />
         ) : (
           <WorkbenchPage
@@ -203,40 +204,6 @@ export function App({
         />
       )}
     </div>
-  );
-}
-
-/** The work area in two columns: the notes and the chosen one. `views` adds a third on the left. */
-function WorkPage({
-  router,
-  texts,
-  entry,
-  person,
-}: {
-  readonly router: Router;
-  readonly texts: Texts;
-  readonly entry: string | undefined;
-  readonly person: string;
-}) {
-  const narrow = useNarrow(PHONE_UP_TO);
-  return (
-    <WorkArea
-      name={texts.t("app.work")}
-      texts={texts}
-      open={entry}
-      home={WORK}
-      list={<NoteList texts={texts} {...current(entry)} hrefOf={workHref} />}
-      page={
-        <NotePage
-          texts={texts}
-          {...idOf(entry)}
-          narrow={narrow}
-          go={(id) => router.go(workHref(id ?? undefined))}
-        />
-      }
-      person={person}
-      storagePrefix={STORAGE_PREFIX}
-    />
   );
 }
 
@@ -287,6 +254,15 @@ function WorkbenchPage({
             <CustomisePage view={view} areas={areas} texts={texts} managed={frame.managed ?? []} />
           ),
         };
+      case "monitoring":
+        return {
+          list: (
+            <SystemList texts={texts} {...current(entry)} hrefOf={(id) => href("monitoring", id)} />
+          ),
+          page: <MonitoringPage texts={texts} {...idOf(entry)} narrow={narrow} />,
+        };
+      case "connection":
+        return { page: <ConnectionPage texts={texts} narrow={narrow} /> };
       case "users":
         return {
           list: (
