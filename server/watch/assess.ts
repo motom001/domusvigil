@@ -87,8 +87,8 @@ interface Entry {
   readonly place: Place;
 }
 
-export function assess(known: Known): Pick<HomeState, "at" | "services" | "failure"> {
-  const { memory, settings, help, looked, failure, language, now } = known;
+/** What is watched, and what is wrong with it: the same for the page and for the list of faults. */
+export function survey(memory: Memory, settings: Settings) {
   const watchedSource = (key: string) => !settings.sources[key]?.ignore;
   const everything = Object.entries(memory.items);
   const usual = placesOf(everything.map(([, kept]) => kept.item));
@@ -107,7 +107,6 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     settings.items[key]?.mayBeOff === true &&
     kept.status === "down" &&
     kept.reasons.every((r) => r.id === "stopped");
-  const isQuiet = ({ kept }: Entry) => kept.quietUntil !== undefined && kept.quietUntil > now;
   const has = ({ kept }: Entry, ...ids: string[]) => kept.reasons.some((r) => ids.includes(r.id));
   const isDown = (entry: Entry) => entry.kept.status === "down" && !isOff(entry);
 
@@ -140,6 +139,35 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
       return internet;
     return undefined;
   }
+
+  /** The numbers stand where their entry stands. */
+  const placeOfItem = new Map(entries.map((e) => [e.key, e.place]));
+  const troubled = new Set(
+    everything
+      .filter(([, { item }]) => item.status !== "ok")
+      .map(([, { item }]) => sourceKey(item.source)),
+  );
+  const values = memory.sensors.flatMap((sensor) => {
+    const key = keyOf(sensor);
+    const from = sourceKey(sensor.source);
+    const place = placeOfItem.get(`${from}|${sensor.item}`);
+    if (!place || settings.sensors[key]?.ignore) return [];
+    const range = limits(sensor, settings);
+    // The state of the entry says it already, a newer version changes no light.
+    const said =
+      memory.items[`${from}|${sensor.item}`]?.item.status !== "ok" ||
+      sensor.id.endsWith(":updates") ||
+      (COUNTS.has(sensor.source.package) && troubled.has(from));
+    return [{ key, sensor, place, said, ...range, odd: !said && isOutside(sensor, range) }];
+  });
+  return { entries, values, isOff, causeOf };
+}
+export type Survey = ReturnType<typeof survey>;
+
+export function assess(known: Known): Pick<HomeState, "at" | "services" | "failure"> {
+  const { memory, settings, help, looked, failure, language, now } = known;
+  const { entries, values, isOff, causeOf } = survey(memory, settings);
+  const isQuiet = ({ kept }: Entry) => kept.quietUntil !== undefined && kept.quietUntil > now;
 
   function partOf(entry: Entry): Part {
     const { key, kept, place } = entry;
@@ -211,37 +239,18 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     ];
   }
 
-  /** The numbers stand where their entry stands. */
-  const placeOfItem = new Map(entries.map((e) => [e.key, e.place.id]));
-  const raw = (sensor: Sensor) => memory.items[`${sourceKey(sensor.source)}|${sensor.item}`];
-  const troubled = new Set(
-    everything
-      .filter(([, { item }]) => item.status !== "ok")
-      .map(([, { item }]) => sourceKey(item.source)),
-  );
   function valuesOf(id: string): Part[] {
-    const own = memory.sensors.filter(
-      (s) =>
-        placeOfItem.get(`${sourceKey(s.source)}|${s.item}`) === id &&
-        !settings.sensors[keyOf(s)]?.ignore,
-    );
+    const own = values.filter((v) => v.place.id === id);
     if (!own.length) return [];
-    const rows = own.map((sensor): ValueRow => {
-      const range = limits(sensor, settings);
-      // The state of the entry says it already, a newer version changes no light.
-      const said =
-        raw(sensor)?.item.status !== "ok" ||
-        sensor.id.endsWith(":updates") ||
-        (COUNTS.has(sensor.source.package) && troubled.has(sourceKey(sensor.source)));
-      return {
-        id: toSlug(keyOf(sensor)),
-        name: isGerman(language) ? sensor.name_de : sensor.name,
-        value: sensor.value,
-        unit: sensor.unit,
-        ...range,
-        odd: !said && isOutside(sensor, range),
-      };
-    });
+    const rows = own.map(({ key, sensor, min, max, odd }): ValueRow => ({
+      id: toSlug(key),
+      name: isGerman(language) ? sensor.name_de : sensor.name,
+      value: sensor.value,
+      unit: sensor.unit,
+      ...(min === undefined ? {} : { min }),
+      ...(max === undefined ? {} : { max }),
+      odd,
+    }));
     return [
       {
         id: `n.${id}`,
@@ -249,7 +258,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         name: "",
         light: failure ? "muted" : rows.some((r) => r.odd) ? "warn" : "good",
         troubles: [],
-        source: [...new Set(own.map((s) => s.source.name))].join(", "),
+        source: [...new Set(own.map((v) => v.sensor.source.name))].join(", "),
         values: rows,
       },
     ];

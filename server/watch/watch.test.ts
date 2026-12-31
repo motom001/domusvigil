@@ -1,5 +1,6 @@
 import type { HomeState } from "../../shared/watch.ts";
 import { type Known, assess, selectionOf } from "./assess.ts";
+import { type Cases, NO_CASES, follow, settledOf } from "./cases.ts";
 import { HomeError, custosHome } from "./custoshome.ts";
 import { DEMO_SETTINGS, demoHome, demoMemory, demoNewest } from "./demo.ts";
 import { type Answer, type Item, type Source, fromSlug, keyOf, toSlug } from "./home.ts";
@@ -179,6 +180,83 @@ describe("the services", () => {
     expect(see(memory).services[0]?.light).toBe("warn");
     const settings = { ...USUAL, sensors: { [keyOf(sensor)]: { max: 95 } } };
     expect(see(memory, { settings }).services[0]?.light).toBe("good");
+  });
+});
+
+describe("the list of faults", () => {
+  const app = thing(DOCKER, "garden/app");
+  const broken = { ...app, ...down("stopped") };
+  const key = keyOf(app);
+  const start = remember(EMPTY, answer([app]), at(0));
+  const bad = again(start, answer([broken]));
+  const open = follow(NO_CASES, bad, USUAL, at(12));
+  const ends = (cases: Cases) => cases.settled.map((c) => [c.end, c.since, c.to]);
+
+  it("settles a fault with its beginning, its end and its note", () => {
+    expect(Object.keys(open.open)).toEqual([key]);
+    const noted = { ...bad, items: { [key]: { ...bad.items[key]!, note: "Disk was full." } } };
+    const fine = remember(noted, answer([app]), at(20));
+    const after = follow(open, fine, USUAL, at(20));
+    expect(after.open).toEqual({});
+    expect(ends(after)).toEqual([["good", at(10), at(20)]]);
+    const [settled] = settledOf(after, { memory: fine, help: [], language: "en" });
+    expect(settled).toMatchObject({
+      service: { name: "Garden" },
+      part: { id: toSlug(key), light: "bad", note: "Disk was full." },
+    });
+    // Nothing is settled twice, and it outlives the entry.
+    expect(ends(follow(after, EMPTY, USUAL, at(30)))).toHaveLength(1);
+  });
+
+  it("does not call a fault settled while nobody can look", () => {
+    const failed = answer([], { failed: [{ ...DOCKER, reason: "too slow" }] });
+    const blind = again(bad, failed, TIMES, 20);
+    const waiting = follow(open, blind, USUAL, at(22));
+    expect(ends(waiting)).toEqual([]);
+    const back = again(blind, answer([broken]), TIMES, 30);
+    expect(follow(waiting, back, USUAL, at(32)).open[key]?.since).toBe(at(10));
+  });
+
+  it("says when the connection is gone, the entry is not watched, or may be off", () => {
+    const other = thing(source("omada"), "controller");
+    const gone = again(bad, answer([other]), TIMES, 20);
+    expect(ends(follow(open, gone, USUAL, at(22)))).toEqual([["gone", at(10), at(22)]]);
+    const set = (more: object) => ({ ...USUAL, items: { [key]: more } });
+    expect(ends(follow(open, bad, set({ ignore: true }), at(22)))[0]?.[0]).toBe("unwatched");
+    expect(ends(follow(open, bad, set({ mayBeOff: true }), at(22)))[0]?.[0]).toBe("allowed");
+  });
+
+  it("counts no effect of another fault, and a value around its limit once", () => {
+    const nas = source("ugreen");
+    const value = (now: number) => ({
+      ...start,
+      items: remember(EMPTY, answer([thing(nas, "system")]), at(0)).items,
+      sensors: [
+        {
+          id: "ugreen:storage",
+          item: "ugreen:system",
+          name: "Storage",
+          name_de: "Speicher",
+          value: now,
+          unit: "%",
+          normal: { max: 90 },
+          source: nas,
+        },
+      ],
+    });
+    let cases = NO_CASES;
+    [91, 89, 92, 88].forEach((now, i) => {
+      cases = follow(cases, value(now), USUAL, at(i * 5));
+    });
+    expect(ends(cases)).toEqual([["good", at(0), at(15)]]);
+
+    const omada = thing(source("omada"), "controller", down("not_reachable"));
+    const container = thing(DOCKER, "net/omada", {
+      ...image("mbentley/omada-controller"),
+      ...down("stopped"),
+    });
+    const both = remember(EMPTY, answer([omada, container]), at(0));
+    expect(Object.keys(follow(NO_CASES, both, USUAL, at(0)).open)).toEqual([keyOf(container)]);
   });
 });
 

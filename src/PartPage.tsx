@@ -2,18 +2,113 @@
 import { useState, type ReactNode } from "react";
 import { Button, Facts, Markdown, Notice, Tag } from "@basis-app/ui";
 import { PageHead, type Texts } from "@basis-app/workbench";
-import { NOTE_MAX, QUIET_HOURS, type ValueRow, hasNewer } from "../shared/watch.ts";
+import { NOTE_MAX, QUIET_HOURS, type Settled, type ValueRow, hasNewer } from "../shared/watch.ts";
 import { workHref } from "../shared/work.ts";
 import { type Times, changed, send } from "./home.ts";
 import {
   type Found,
   LightTag,
+  SettledTag,
+  foundOf,
   partName,
   partState,
   partTitle,
   stepsOf,
   valueText,
 } from "./parts.tsx";
+
+/** A fault that is over: what it was, how it ended, and what helped. */
+export function SettledPage({
+  settled,
+  all,
+  texts,
+  times,
+  manages,
+  narrow,
+}: {
+  readonly settled: Settled;
+  readonly all: readonly Found[];
+  readonly texts: Texts;
+  readonly times: Times;
+  readonly manages: boolean;
+  readonly narrow: boolean;
+}) {
+  const { t } = texts;
+  const { part, to, end } = settled;
+  const found = foundOf(settled, all);
+  const [error, setError] = useState(false);
+  const now = all.find((x) => x.part.id === part.id);
+  const steps = stepsOf(found, texts);
+  const [trouble] = part.troubles;
+  const means = part.values ? t("value.odd-means") : trouble?.help?.means;
+  return (
+    <div className="app-part">
+      <PageHead
+        title={partTitle(found, texts)}
+        over={`${found.service.name} · ${partName(found, texts)}`}
+        narrow={narrow}
+        texts={texts}
+        help={false}
+      />
+      <p className="app-tags">
+        <SettledTag t={t} />
+        <span className="app-quiet">
+          {t("settled.span", { from: times.at(part.since ?? to), to: times.at(to) })}
+        </span>
+      </p>
+      <Notice tone="good">{t(`settled.end.${end}`)}</Notice>
+      {now && (
+        <p>
+          <a href={workHref(now.service.id, now.part.id)}>{t("settled.now")}</a>
+        </p>
+      )}
+      {error && <Notice tone="bad">{t("part.failed")}</Notice>}
+      {part.values && <Values rows={part.values} texts={texts} then />}
+      {(means || trouble?.detail) && (
+        <Block title={t("part.means")}>
+          {means && <p>{means}</p>}
+          {trouble?.detail && <p>{t("part.said", { detail: trouble.detail })}</p>}
+        </Block>
+      )}
+      {steps.length > 0 && (
+        <Block title={t("part.steps")}>
+          <ol>
+            {steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </Block>
+      )}
+      <Facts
+        rows={[
+          {
+            label: t("settled.then"),
+            value: part.what === "item" ? partState(found, texts) : undefined,
+          },
+          { label: t("part.image"), value: part.image },
+          { label: t("part.source"), value: t("part.source-value", { name: part.source }) },
+        ]}
+      />
+      {part.what === "item" && ((manages && now) || part.note) && (
+        <Note
+          key={part.note ?? ""}
+          note={part.note ?? ""}
+          manages={manages && now !== undefined}
+          texts={texts}
+          save={async (note) => {
+            try {
+              await send("PUT", `parts/${part.id}`, { note });
+              setError(false);
+            } catch {
+              setError(true);
+            }
+            changed();
+          }}
+        />
+      )}
+    </div>
+  );
+}
 
 export function PartPage({
   found,
@@ -306,7 +401,16 @@ function normalText({ min, max }: ValueRow, { t, language }: Texts): string {
   return from ? t("value.from", { min: from }) : to ? t("value.to", { max: to }) : "";
 }
 
-function Values({ rows, texts }: { readonly rows: readonly ValueRow[]; readonly texts: Texts }) {
+function Values({
+  rows,
+  texts,
+  then = false,
+}: {
+  readonly rows: readonly ValueRow[];
+  readonly texts: Texts;
+  /** As they were, not as they are. */
+  readonly then?: boolean;
+}) {
   const { t } = texts;
   return (
     <div className="app-scroll">
@@ -314,7 +418,7 @@ function Values({ rows, texts }: { readonly rows: readonly ValueRow[]; readonly 
         <thead>
           <tr>
             <th scope="col">{t("value.name")}</th>
-            <th scope="col">{t("value.now")}</th>
+            <th scope="col">{t(then ? "value.then" : "value.now")}</th>
             <th scope="col">{t("value.normal")}</th>
           </tr>
         </thead>

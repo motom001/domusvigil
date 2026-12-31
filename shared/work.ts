@@ -11,6 +11,15 @@ export type Filter = (typeof FILTERS)[number];
 export const isFilter = (view: string | undefined): view is Filter =>
   FILTERS.some((filter) => filter === view);
 
+/** What was up and is over, beside the filters it belongs to. */
+const SETTLED = "-settled";
+export const settledView = (filter: Filter) => filter + SETTLED;
+/** The filter whose settled faults this view shows. */
+export function settledOf(view: string | undefined): Filter | undefined {
+  const filter = view?.endsWith(SETTLED) ? view.slice(0, -SETTLED.length) : undefined;
+  return isFilter(filter) && filter !== "is-new" ? filter : undefined;
+}
+
 /** On a phone: the navigation by itself, the dashboard's way back. */
 export const ALL = "is-all";
 

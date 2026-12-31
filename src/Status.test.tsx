@@ -33,9 +33,13 @@ const state = (more: Partial<Part> = {}, home: Partial<HomeState> = {}): HomeSta
       parts: [{ ...part, ...more }],
     },
   ],
+  settled: [],
   ...home,
 });
-const show = (home: HomeState | null, props: { view?: string; manages?: boolean } = {}) => {
+const show = (
+  home: HomeState | null,
+  props: { view?: string; part?: string; manages?: boolean } = {},
+) => {
   vi.stubGlobal("fetch", async () =>
     home ? Response.json(home) : new Response("{}", { status: 500 }),
   );
@@ -74,6 +78,33 @@ describe("the work area", () => {
     show(state(), { view: "garden", manages: false });
     expect(await screen.findByText("Er ist gestoppt.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Ist bekannt" })).toBeNull();
+  });
+
+  it("keeps a fault in reach after it is over, beside the open ones", async () => {
+    const over: HomeState["settled"] = [
+      {
+        id: "app-1",
+        service: { id: "garden", name: "Garden" },
+        part: { ...part, note: "Der Speicher war voll." },
+        to: "2026-01-01T13:00:00Z",
+        end: "good",
+      },
+    ];
+    const fine = state({ light: "good", troubles: [] }, { settled: over });
+    // The address of the open fault, still in the browser when it ends.
+    show(fine, { view: "is-broken", part: "app", manages: false });
+    expect(await screen.findByText(/wieder in Ordnung/u)).toBeTruthy();
+    expect(screen.getByText("Er ist gestoppt.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Offen 0" }).getAttribute("aria-current")).toBe("page");
+    const settled = screen.getByRole("link", { name: "Erledigt 1" });
+    expect(settled.getAttribute("href")).toBe("/status/is-broken-settled");
+    cleanup();
+    // The same when the entry itself is gone.
+    show({ ...fine, services: [] }, { view: "is-broken-settled", manages: false });
+    expect(await screen.findByText("Der Speicher war voll.")).toBeTruthy();
+    cleanup();
+    show(fine, { view: "is-noticeable-settled" });
+    expect((await screen.findAllByText("Noch ist nichts erledigt.")).length).toBeGreaterThan(0);
   });
 
   it("does not claim that all is well without an answer", async () => {

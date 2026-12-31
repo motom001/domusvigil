@@ -1,7 +1,7 @@
 /** The parts of a service in words: their names, their state, and the next steps. */
 import { Tag } from "@basis-app/ui";
 import type { Texts } from "@basis-app/workbench";
-import { type Part, type Service, hasNewer } from "../shared/watch.ts";
+import { type Part, type Settled, type Service, hasNewer } from "../shared/watch.ts";
 
 export interface Found {
   readonly service: Service;
@@ -86,6 +86,24 @@ export function LightTag({ part, t }: { readonly part: Part; readonly t: Texts["
     </>
   );
 }
+
+/** A fault that is over, in the same form as one that lasts. */
+export const foundOf = ({ service, part }: Settled, all: readonly Found[]): Found => ({
+  part,
+  service: all.find((x) => x.service.id === service.id)?.service ?? {
+    ...service,
+    group: "other",
+    light: "good",
+    newer: false,
+    parts: [part],
+  },
+});
+
+export const SettledTag = ({ t }: { readonly t: Texts["t"] }) => (
+  <Tag tone="good" dot small>
+    {t("status.settled-one")}
+  </Tag>
+);
 
 export const partTitle = (found: Found, texts: Texts): string => {
   const { service, part } = found;
