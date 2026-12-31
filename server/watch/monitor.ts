@@ -14,8 +14,9 @@ import {
   type SystemChoice,
 } from "../../shared/watch.ts";
 import { type Looked, assess, foundFor, selectionOf } from "./assess.ts";
+import { type Cases, NO_CASES, follow, settledOf } from "./cases.ts";
 import { HomeError, custosHome } from "./custoshome.ts";
-import { DEMO_SETTINGS, demoHome, demoMemory, demoNewest } from "./demo.ts";
+import { DEMO_SETTINGS, demoCases, demoHome, demoMemory, demoNewest } from "./demo.ts";
 import { type Help, type Home, type Item, fromSlug, sourceKey } from "./home.ts";
 import { EMPTY, type Kept, type Memory, TIMES, inDoubt, remember } from "./memory.ts";
 import { type FindNewest, findOnline, lookupKey } from "./newest.ts";
@@ -90,6 +91,14 @@ export function createMonitor(options: MonitorOptions) {
   });
   const lookedOf = async ({ name }: Place) =>
     (await store.get<Record<string, Looked>>(name("looked"))) ?? {};
+  const casesOf = async ({ from, name }: Place) =>
+    (await store.get<Cases>(name("cases"))) ?? (from === "demo" ? demoCases(clock()) : NO_CASES);
+  /** Keeps the list of faults in step, after every change of the memory or the settings; only in turn. */
+  const followUp = async (where: Place) =>
+    store.set(
+      where.name("cases"),
+      follow(await casesOf(where), await memoryOf(where), await settingsOf(where), iso()),
+    );
   const troubleOf = ({ name }: Place) => store.get<Trouble>(name("trouble"));
 
   function homeOf({ real, from }: Place): Home | null {
@@ -188,6 +197,7 @@ export function createMonitor(options: MonitorOptions) {
       const after = remember(before, answer, iso());
       tell(before, after);
       await store.set(where.name("memory"), after);
+      await followUp(where);
       await store.set(where.name("trouble"), null);
       return after;
     });
@@ -238,8 +248,9 @@ export function createMonitor(options: MonitorOptions) {
 
   async function known(language: string) {
     const where = await place();
-    const [memory, settings, looked, trouble] = await Promise.all([
+    const [memory, cases, settings, looked, trouble] = await Promise.all([
       memoryOf(where),
+      casesOf(where),
       settingsOf(where),
       lookedOf(where),
       troubleOf(where),
@@ -248,6 +259,7 @@ export function createMonitor(options: MonitorOptions) {
     return {
       from: where.from,
       memory,
+      cases,
       settings,
       looked,
       help,
@@ -272,6 +284,7 @@ export function createMonitor(options: MonitorOptions) {
         ...memory,
         items: next ? { ...memory.items, [name]: next } : others,
       });
+      await followUp(where);
       return true;
     });
 
@@ -281,6 +294,7 @@ export function createMonitor(options: MonitorOptions) {
       const next = edit(await settingsOf(where), await memoryOf(where));
       if (!next) return false;
       await store.set(where.name("settings"), next);
+      await followUp(where);
       return true;
     });
 
@@ -297,7 +311,7 @@ export function createMonitor(options: MonitorOptions) {
 
     async state(language: string): Promise<HomeState> {
       const all = await known(language);
-      return { from: all.from, ...assess(all) };
+      return { from: all.from, ...assess(all), settled: settledOf(all.cases, all) };
     },
     async selection(language: string): Promise<Selection> {
       return selectionOf(await known(language));
@@ -347,7 +361,7 @@ export function createMonitor(options: MonitorOptions) {
         await store.set("watch.trouble", null);
         // Another CustosHome is another home; without this everything of the old one would be missing.
         if (before?.url !== url)
-          for (const what of ["memory", "looked"]) await store.set(`watch.${what}`, null);
+          for (const what of ["memory", "cases", "looked"]) await store.set(`watch.${what}`, null);
         return "ok" as const;
       });
       if (done === "ok") {
@@ -361,7 +375,7 @@ export function createMonitor(options: MonitorOptions) {
     },
     async disconnect() {
       await inTurn(async () => {
-        for (const what of ["connection", "memory", "looked", "trouble"])
+        for (const what of ["connection", "memory", "cases", "looked", "trouble"])
           await store.set(`watch.${what}`, null);
       });
       helpAt = 0;

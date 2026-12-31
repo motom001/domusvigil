@@ -88,6 +88,22 @@ export interface Part {
   readonly values?: readonly ValueRow[];
 }
 
+/**
+ * How a fault ended: in order again, only noticeable now, not named any more, not watched any more, or off
+ * and allowed to be.
+ */
+export type Ending = "good" | "eased" | "gone" | "unwatched" | "allowed";
+
+/** A fault that is over, as it was; its entry may be long gone. */
+export interface Settled {
+  readonly id: string;
+  readonly service: Pick<Service, "id" | "name">;
+  /** The entry in its last bad state; `since` is when it began, its id that of the entry today. */
+  readonly part: Part;
+  readonly to: string;
+  readonly end: Ending;
+}
+
 export interface Service {
   readonly id: string;
   readonly name: string;
@@ -108,6 +124,8 @@ export interface HomeState {
   /** CustosHome does not answer, so nothing here is current. */
   readonly failure?: { readonly why: Failure; readonly since: string };
   readonly services: readonly Service[];
+  /** What was up and is over, the last one first. */
+  readonly settled: readonly Settled[];
 }
 
 /** Something waits for a person: broken or noticeable, by itself, and nobody knows about it yet. */

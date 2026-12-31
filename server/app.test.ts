@@ -126,6 +126,21 @@ describe("the server", () => {
     expect((await send("/api/watch/parts/nothing", "PUT", { known: true }))?.status).toBe(404);
   });
 
+  it("moves a fault to the settled ones when its entry is not watched any more", async () => {
+    await signIn();
+    await app.monitor.check();
+    const state = () => json<HomeState>(call("/api/watch/state"));
+    const before = await state();
+    const broken = before.services.flatMap((s) => s.parts).find((p) => p.light === "bad");
+    expect(before.settled.map((s) => s.part.id)).not.toContain(broken?.id);
+    const off = { watch: false, items: [], values: [] };
+    expect((await send("/api/watch/systems/docker~7C", "PUT", off))?.status).toBe(204);
+    expect((await state()).settled[0]).toMatchObject({
+      end: "unwatched",
+      part: { id: broken?.id },
+    });
+  });
+
   it("never gives the API key back, and asks for it again when the address changes", async () => {
     await signIn();
     const connect = (body: unknown) => send("/api/watch/connection", "PUT", body);

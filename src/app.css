@@ -158,6 +158,34 @@ body {
   margin-top: 20px;
 }
 
+.app-switch {
+  display: flex;
+  margin: 0 0 12px;
+  border-bottom: 1px solid var(--ba-line);
+}
+
+.app-switch a {
+  margin-bottom: -1px;
+  padding: 8px 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--ba-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-switch a:hover {
+  color: var(--ba-ink);
+}
+
+.app-switch a[aria-current] {
+  border-bottom-color: var(--ba-accent);
+  color: var(--ba-accent);
+}
+
+.app-switch span {
+  font-weight: 400;
+}
+
 .app-scroll {
   overflow-x: auto;
   margin: 12px 0;

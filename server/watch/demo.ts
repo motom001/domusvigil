@@ -2,6 +2,7 @@
  * A made-up home, faults included, in the same form as CustosHome answers. It goes through the same code as
  * a real one, so Dana sees a broken home without breaking hers.
  */
+import { type Cases, NO_CASES } from "./cases.ts";
 import type { Answer, Help, Home, Item, Kind, Reason, Sensor, Source, Status } from "./home.ts";
 import { keyOf } from "./home.ts";
 import { EMPTY, type Memory } from "./memory.ts";
@@ -209,6 +210,28 @@ export function demoMemory(now: number): Memory {
         },
       ]),
     ),
+  };
+}
+
+/** One fault that is over, so the made-up home shows those too. */
+export function demoCases(now: number): Cases {
+  const ago = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
+  const jellyfin = ITEMS.find((one) => one.id === "docker:media/jellyfin");
+  if (!jellyfin) return NO_CASES;
+  return {
+    open: {},
+    settled: [
+      {
+        key: keyOf(jellyfin),
+        light: "bad",
+        since: ago(28),
+        to: ago(26),
+        end: "good",
+        place: { id: "jellyfin", name: "Jellyfin", group: "media" },
+        item: jellyfin,
+        reasons: [{ id: "stopped", detail: "Exited (1) 2 hours ago" }],
+      },
+    ],
   };
 }
 

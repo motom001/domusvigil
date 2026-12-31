@@ -6,11 +6,37 @@ import { useMemo, useState } from "react";
 import { EntryList, ListEntry, ListHead, Notice, SideNav } from "@basis-app/ui";
 import { PHONE_UP_TO, PageHead, WorkArea, useNarrow, type Texts } from "@basis-app/workbench";
 import { STORAGE_PREFIX } from "../shared/app.ts";
-import { GROUPS, type HomeState, type Light, type Part, hasNewer, waits } from "../shared/watch.ts";
-import { ALL, FILTERS, type Filter, WORK, isFilter, workHref } from "../shared/work.ts";
+import {
+  GROUPS,
+  type HomeState,
+  type Light,
+  type Part,
+  type Settled,
+  hasNewer,
+  waits,
+} from "../shared/watch.ts";
+import {
+  ALL,
+  FILTERS,
+  type Filter,
+  WORK,
+  isFilter,
+  settledOf,
+  settledView,
+  workHref,
+} from "../shared/work.ts";
 import { type Times, useTimes, useWatch } from "./home.ts";
-import { type Found, LightTag, partName, partState, partTitle, stepsOf } from "./parts.tsx";
-import { PartPage } from "./PartPage.tsx";
+import {
+  type Found,
+  LightTag,
+  SettledTag,
+  foundOf,
+  partName,
+  partState,
+  partTitle,
+  stepsOf,
+} from "./parts.tsx";
+import { PartPage, SettledPage } from "./PartPage.tsx";
 
 const FITS: Readonly<Record<Filter, (part: Part) => boolean>> = {
   "is-broken": (part) => part.light === "bad",
@@ -91,14 +117,86 @@ export function StatusPage({
       />
     );
 
+  const back = narrow && (
+    <p className="ba-wb-phonehead">
+      <a href={workHref(ALL)}>‹ {t("status.all")}</a>
+    </p>
+  );
+  const settledPage = (settled: Settled) => (
+    <SettledPage
+      key={settled.id}
+      settled={settled}
+      all={all}
+      texts={texts}
+      times={times}
+      manages={manages}
+      narrow={narrow}
+    />
+  );
+
+  const settledFilter = settledOf(view);
+  if (settledFilter) {
+    const over = state.settled.filter(({ part }) => FITS[settledFilter](part));
+    const one = over.find((x) => x.id === chosen) ?? (chosen || narrow ? undefined : over[0]);
+    const list = (
+      <>
+        {back}
+        <ListHead title={t(`status.${settledFilter}`)} />
+        <OpenOrSettled filter={settledFilter} settled state={state} all={all} t={t} />
+        {over.length === 0 && <p className="app-quiet">{t("status.nothing-settled")}</p>}
+        <EntryList label={t("status.entries")}>
+          {over.map((x) => {
+            const found = foundOf(x, all);
+            return (
+              <ListEntry
+                key={x.id}
+                title={found.service.name}
+                {...(x.part.what === "item" ? { id: partName(found, texts) } : {})}
+                sub={`${partState(found, texts)}, ${times.at(x.to)}`}
+                tag={<SettledTag t={t} />}
+                current={x === one}
+                href={workHref(view, x.id)}
+              />
+            );
+          })}
+        </EntryList>
+      </>
+    );
+    const own = {
+      ...common,
+      name: t(`status.${settledFilter}`),
+      home: workHref(view),
+      open: chosen,
+      list,
+      page: one ? (
+        settledPage(one)
+      ) : chosen ? (
+        <Notice tone="warn">{t("status.gone")}</Notice>
+      ) : (
+        <p className="app-quiet">{t(over.length ? "status.pick" : "status.nothing-settled")}</p>
+      ),
+    };
+    return narrow ? <WorkArea {...own} /> : <WorkArea {...own} views={nav} />;
+  }
+
   const service = state.services.find((s) => s.id === view);
   const filter = isFilter(view) ? view : undefined;
   const found = all.filter((x) => (filter ? FITS[filter](x.part) : x.service === service));
   if (filter) found.sort((a, b) => urgency(a) - urgency(b));
   const title = filter ? t(`status.${filter}`) : (service?.name ?? t("status.gone"));
   // On a computer the most urgent part is open at once; on a phone the list comes first.
+  const listed = found.find((x) => x.part.id === chosen);
+  // What was open when the person came stays readable, also after it has left the list.
+  const elsewhere = listed ? undefined : all.find((x) => x.part.id === chosen);
+  const over =
+    listed || (elsewhere && elsewhere.part.light !== "good")
+      ? undefined
+      : state.settled.find(
+          (x) => x.part.id === chosen && (!filter || filter === "is-new" || FITS[filter](x.part)),
+        );
   const shown =
-    found.find((x) => x.part.id === chosen) ??
+    listed ??
+    elsewhere ??
     (chosen || narrow
       ? undefined
       : [...found].sort(
@@ -106,12 +204,11 @@ export function StatusPage({
         )[0]);
   const list = (
     <>
-      {narrow && (
-        <p className="ba-wb-phonehead">
-          <a href={workHref(ALL)}>‹ {t("status.all")}</a>
-        </p>
-      )}
+      {back}
       <ListHead title={title} />
+      {filter && filter !== "is-new" && (
+        <OpenOrSettled filter={filter} settled={false} state={state} all={all} t={t} />
+      )}
       {found.length === 0 && (
         <p className="app-quiet">{t(filter ? "status.nothing-up" : "status.gone")}</p>
       )}
@@ -130,7 +227,9 @@ export function StatusPage({
       </EntryList>
     </>
   );
-  const page = shown ? (
+  const page = over ? (
+    settledPage(over)
+  ) : shown ? (
     <PartPage
       key={shown.part.id}
       found={shown}
@@ -148,6 +247,41 @@ export function StatusPage({
   );
   const own = { ...common, name: title, home: workHref(view), open: chosen, page };
   return narrow ? <WorkArea {...own} list={list} /> : <WorkArea {...own} views={nav} list={list} />;
+}
+
+/** Two lists of one filter: what lasts, and what is over. */
+function OpenOrSettled({
+  filter,
+  settled,
+  state,
+  all,
+  t,
+}: {
+  readonly filter: Filter;
+  readonly settled: boolean;
+  readonly state: HomeState;
+  readonly all: readonly Found[];
+  readonly t: Texts["t"];
+}) {
+  const fits = ({ part }: { readonly part: Part }) => FITS[filter](part);
+  const choices = [
+    { view: filter, label: "status.open", count: all.filter(fits).length, current: !settled },
+    {
+      view: settledView(filter),
+      label: "status.settled",
+      count: state.settled.filter(fits).length,
+      current: settled,
+    },
+  ];
+  return (
+    <nav className="app-switch" aria-label={t("status.settled-tabs")}>
+      {choices.map(({ view, label, count, current }) => (
+        <a key={view} href={workHref(view)} {...(current ? { "aria-current": "page" } : {})}>
+          {t(label)} <span>{count}</span>
+        </a>
+      ))}
+    </nav>
+  );
 }
 
 function Navigation({
@@ -173,7 +307,7 @@ function Navigation({
       key={ids.join(" ")}
       closed={ids.filter((id) => !open.includes(id))}
       onFold={(closed) => setOpen(ids.filter((id) => !closed.includes(id)))}
-      current={view === undefined || view === ALL ? "dashboard" : view}
+      current={view === undefined || view === ALL ? "dashboard" : (settledOf(view) ?? view)}
       locale={language}
       texts={{
         label: t("status.nav"),

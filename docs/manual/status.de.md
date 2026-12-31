@@ -29,6 +29,12 @@ Links steht jeder Dienst einmal, geordnet nach Gruppen wie Netzwerk, Smart Home 
 
 Über den Gruppen stehen **Gestört**, **Auffällig** und **Neue Versionen** mit ihrer Anzahl. Das Suchfeld darüber findet einen Dienst beim Namen.
 
+## Offen und erledigt
+
+Unter **Gestört** und **Auffällig** wechselst du zwischen **Offen** und **Erledigt**. Eine Störung, die vorbei ist, wandert von selbst zu Erledigt. Dort liest du weiterhin, was es war, von wann bis wann es dauerte, wie es endete und deine Notizen. Hast du ihre Seite in dem Moment offen, bleibt sie stehen und sagt, dass es vorbei ist.
+
+Als erledigt gilt sie auch, wenn der Eintrag nicht mehr genannt wird, wenn du ihn nicht mehr überwachst oder wenn du erlaubst, dass er aus ist. Solange CustosHome einen Eintrag nicht prüfen kann, ist seine Störung nicht erledigt. Die letzten 100 bleiben erhalten.
+
 ## Warum nicht jede Kleinigkeit rot wird
 
 - **Dreimal hinsehen.** Eine Störung zählt erst, wenn drei Prüfungen nacheinander sie gesehen haben. Bis dahin steht am Eintrag „wird geprüft“. Ein Neustart löst so keinen Alarm aus. Damit es trotzdem schnell geht, sieht DomusVigil dann schon nach einer Minute wieder nach.

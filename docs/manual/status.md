@@ -29,6 +29,12 @@ On the left every service stands once, in groups such as Network, Smart home or 
 
 Above the groups are **Broken**, **Noticeable** and **New versions** with their numbers. The search field on top finds a service by name.
 
+## Open and settled
+
+Under **Broken** and **Noticeable** you switch between **Open** and **Settled**. A fault that is over moves to Settled by itself. There you still read what it was, from when to when it lasted, how it ended and your notes. If you have its page open at that moment, it stays and says that it is over.
+
+It also counts as settled when the entry is not named any more, when you stop watching it, or when you allow it to be off. As long as CustosHome cannot check an entry, its fault is not settled. The last 100 are kept.
+
 ## Why not every little thing turns red
 
 - **Look three times.** A fault counts only once three checks in a row have seen it. Until then the entry says "being checked". A restart therefore raises no alarm. To be quick all the same, DomusVigil then looks again after one minute.
