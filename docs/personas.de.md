@@ -17,7 +17,7 @@ Sam betreut nebenbei einen kleinen Server mit Containern, das Netzwerk und Home 
 
 ## Lea, wohnt auch dort · `persona:lea`
 
-Das WLAN hängt oder das Licht reagiert nicht, und Sam ist nicht da. Lea schaut am Handy in DomusVigil nach. Sie hat ein eigenes Konto, das den Arbeitsbereich zeigt, aber nicht die Werkbank.
+Das WLAN hängt oder das Licht reagiert nicht, und Sam ist nicht da. Lea schaut am Handy in DomusVigil nach. Sie hat ein eigenes Konto, das den Arbeitsbereich „Lage“ zeigt, aber nicht die Werkbank.
 
 - **Will** in einem Satz wissen, ob es am Zuhause liegt und ob Sam es schon weiß.
 - **Braucht** einfache Worte und Schritte, für die man die Technik nicht kennen muss.

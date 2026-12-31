@@ -17,7 +17,7 @@ Sam looks after a small server with containers, the network and Home Assistant o
 
 ## Lea, who lives there too · `persona:lea`
 
-The Wi-Fi hangs or the light does not react, and Sam is not there. Lea looks at DomusVigil on her phone. She has her own account, which shows the work area but not the Workbench.
+The Wi-Fi hangs or the light does not react, and Sam is not there. Lea looks at DomusVigil on her phone. She has her own account, which shows the work area ("Lage" in German) but not the Workbench.
 
 - **Wants** to know in one sentence whether the home is the cause and whether Sam knows already.
 - **Needs** plain words, and steps she can take without knowing the technology.
