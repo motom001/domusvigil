@@ -1,0 +1,43 @@
+{
+  "name": "domusvigil",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Watches over the devices and services of a home: running, healthy, up to date",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": "motom001/domusvigil",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node server/main.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@basis-app/server": "1.4.1-next.202612300939",
+    "@basis-app/ui": "0.11.1-next.202612300939",
+    "@basis-app/workbench": "0.12.1-next.202612300939",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@basis-app/tooling": "1.1.1-next.202612292142",
+    "@testing-library/react": "^16.3.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.1.0",
+    "jsdom": "^31.3.0",
+    "oxlint": "^1.98.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

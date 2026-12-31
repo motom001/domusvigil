@@ -1,0 +1,130 @@
+import { randomBytes } from "node:crypto";
+import { memoryStore, setPasswordTestParameters } from "@basis-app/server";
+import { APP } from "../shared/app.ts";
+import { WORK } from "../shared/work.ts";
+import { createApp } from "./app.ts";
+
+const ORIGIN = "http://app.invalid";
+const PASSWORD = "a made-up password 42";
+
+describe("the server", () => {
+  let app: ReturnType<typeof createApp>;
+  let cookie = "";
+
+  const call = (path: string, init: RequestInit = {}) =>
+    app.handler(
+      new Request(`${ORIGIN}${path}`, {
+        ...init,
+        headers: { cookie, origin: ORIGIN, ...init.headers },
+      }),
+      { address: "127.0.0.1", origin: ORIGIN, https: false },
+    );
+  const send = (path: string, method: string, body: unknown) =>
+    call(path, {
+      method,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const json = async <T>(answer: ReturnType<typeof call>) => (await answer)?.json() as Promise<T>;
+  const signIn = async (email = "admin@example.org") => {
+    const response = await call("/signin", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ email, password: PASSWORD }).toString(),
+    });
+    cookie = response?.headers.get("set-cookie")?.split(";")[0] ?? "";
+    return response;
+  };
+
+  // Cheap password hashes, so the tests are fast.
+  beforeAll(() => setPasswordTestParameters({ m: 64, t: 1, p: 1 }));
+  afterAll(() => setPasswordTestParameters(null));
+  beforeEach(async () => {
+    cookie = "";
+    app = createApp({
+      store: memoryStore(),
+      key: randomBytes(32),
+      publicUrl: ORIGIN,
+      demo: true,
+      out: () => {},
+    });
+    await app.firstAccount("admin@example.org", PASSWORD);
+  });
+
+  it("shows nothing before sign-in", async () => {
+    const page = await call("/workbench/log");
+    expect(page?.status).toBe(303);
+    expect(page?.headers.get("location")).toBe("/signin?next=%2Fworkbench%2Flog");
+    expect((await call("/api/notes"))?.status).toBe(401);
+    expect(await (await call("/signin"))?.text()).toContain(APP.name);
+  });
+
+  it("signs in and shows the Workbench with every area", async () => {
+    const response = await signIn();
+    expect(response?.status).toBe(303);
+    expect(response?.headers.get("location")).toBe(WORK);
+    expect((await call("/"))?.headers.get("location")).toBe(WORK);
+    for (const path of ["frame", "overview", "designs", "region", "languages", "log", "errors"])
+      expect((await call(`/api/workbench/${path}`))?.status, path).toBe(200);
+    expect((await call("/api/workbench/versions"))?.status).toBe(200);
+    expect((await call("/api/accounts"))?.status).toBe(200);
+  });
+
+  it("leaves My account to the page in the browser, after sign-in", async () => {
+    const closed = await call("/account/security/devices");
+    expect(closed?.status).toBe(303);
+    expect(closed?.headers.get("location")).toBe("/signin?next=%2Faccount%2Fsecurity%2Fdevices");
+    await signIn();
+    for (const path of ["/account", "/account/security", "/account/security/devices"])
+      expect(await call(path), path).toBeNull();
+    // The server's own pages below it stay.
+    expect((await call("/account/second-factor"))?.status).toBe(200);
+  });
+
+  it("offers passkeys at sign-in and under My account", async () => {
+    expect(await (await call("/signin"))?.text()).toContain("/signin/passkey");
+    expect((await call("/signin/passkey"))?.status).toBe(200);
+    await signIn();
+    expect((await call("/api/passkeys"))?.status).toBe(200);
+    expect((await call("/api/passkeys/requirement"))?.status).toBe(200);
+  });
+
+  it("carries the app's own logo and colour", async () => {
+    const look = (await (await call("/_basis/brand.css"))?.text()) ?? "";
+    expect(look).toContain(APP.colour);
+    expect(await (await call("/_basis/logo.svg"))?.text()).toContain("<svg");
+    await signIn();
+    const { brand } = await json<{ brand: { logo: string } }>(call("/api/look"));
+    expect(await (await call(brand.logo))?.text()).toContain("<svg");
+  });
+
+  it("adds, changes and removes notes", async () => {
+    await signIn();
+    expect((await send("/api/notes", "POST", { title: " " }))?.status).toBe(422);
+    const added = await json<{ id: string }>(send("/api/notes", "POST", { title: "Tea" }));
+    expect((await send(`/api/notes/${added.id}`, "PUT", { title: "Green tea" }))?.status).toBe(200);
+    const { notes } = await json<{ notes: { title: string }[] }>(call("/api/notes"));
+    expect(notes.map((n) => n.title)).toContain("Green tea");
+    expect((await call(`/api/notes/${added.id}`, { method: "DELETE" }))?.status).toBe(204);
+    expect((await call(`/api/notes/${added.id}`, { method: "DELETE" }))?.status).toBe(404);
+  });
+
+  it("gives everyone the work area, and the Workbench only to those who manage something", async () => {
+    await signIn();
+    const made = await json<{ link: { link: string } }>(
+      send("/api/accounts", "POST", { email: "lea@example.org", name: "Lea" }),
+    );
+    const { pathname } = new URL(made.link.link);
+    cookie = "";
+    await call(pathname, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ password: PASSWORD, repeat: PASSWORD }).toString(),
+    });
+    await signIn("lea@example.org");
+    expect((await call("/api/notes"))?.status).toBe(200);
+    expect(await json(call("/api/workbench/frame"))).toMatchObject({ managed: [] });
+    for (const path of ["log", "errors", "versions", "designs"])
+      expect((await call(`/api/workbench/${path}`))?.status, path).toBe(403);
+  });
+});

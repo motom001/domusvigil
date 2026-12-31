@@ -1,0 +1,15 @@
+/** What the app says about itself, in one place for the browser and the server. */
+export const APP = {
+  name: "DomusVigil",
+  /** Every setting from the environment starts with it: `DOMUSVIGIL_PORT`, `DOMUSVIGIL_DATA_DIR` … */
+  prefix: "DOMUSVIGIL",
+  /** The app's one colour; the logo in `public/logo.svg` uses it. */
+  colour: "#8a2252",
+  /** Worked out from it by the starter: text on the colour, and both for dark mode. */
+  colourInk: "#ffffff",
+  colourDark: "#b97a97",
+  colourDarkInk: "#111111",
+} as const;
+
+/** What the page keeps in the browser (column widths, font size) starts with this. */
+export const STORAGE_PREFIX = `${APP.prefix.toLowerCase()}:`;
