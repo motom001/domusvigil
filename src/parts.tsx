@@ -1,0 +1,115 @@
+/** The parts of a service in words: their names, their state, and the next steps. */
+import { Tag } from "@basis-app/ui";
+import type { Texts } from "@basis-app/workbench";
+import { type Part, type Service, hasNewer } from "../shared/watch.ts";
+
+export interface Found {
+  readonly service: Service;
+  readonly part: Part;
+}
+
+/** The name of a part: versions and values are named by the page, a container by what it is. */
+export function partName({ service, part }: Found, { t }: Texts): string {
+  if (part.what !== "item") return t(`part.${part.what}`);
+  if (part.kind === "container") {
+    const alone = service.parts.filter((p) => p.kind === "container").length === 1;
+    return alone ? t("kind.container") : `${t("kind.container")} ${part.name}`;
+  }
+  return part.name === service.name ? t(`kind.${part.kind ?? "other"}`) : part.name;
+}
+
+/** One line on how it is. */
+export function partState({ part }: Found, { t }: Texts): string {
+  if (part.versions) {
+    const newer = part.versions.filter((v) => v.newer !== null);
+    if (newer.length)
+      return [
+        ...new Set(
+          newer.map((v) =>
+            v.newer ? t("version.new", { version: v.newer }) : t("version.new-unnamed"),
+          ),
+        ),
+      ].join(", ");
+    const checked = part.versions.some((v) => v.from !== "nobody");
+    const running = part.versions.length === 1 ? part.versions[0]?.running : null;
+    const state = t(checked ? "version.up-to-date" : "version.not-looked");
+    return running ? `${running}, ${state}` : state;
+  }
+  if (part.values) {
+    const odd = part.values.filter((v) => v.odd);
+    return (odd.length ? odd : part.values.slice(0, 2))
+      .map((v) => `${v.name} ${valueText(v.value, v.unit, { t })}`)
+      .join(", ");
+  }
+  if (part.off) return t("part.off");
+  if (part.light === "good") return t(part.kind === "container" ? "part.runs" : "light.good");
+  const [trouble] = part.troubles;
+  return trouble?.help?.name ?? trouble?.detail ?? t(`light.${part.light}`);
+}
+
+export function valueText(
+  value: number | string | boolean | null,
+  unit: string | null,
+  { t, language }: Pick<Texts, "t"> & { readonly language?: string },
+): string {
+  if (value === null) return t("value.unknown");
+  if (typeof value === "boolean") return t(value ? "value.yes" : "value.no");
+  if (typeof value === "string") return value;
+  if (unit === "s") {
+    const hours = value / 3600;
+    const [amount, of] =
+      hours >= 48 ? [hours / 24, "day"] : hours >= 1 ? [hours, "hour"] : [value / 60, "minute"];
+    return new Intl.NumberFormat(language, {
+      style: "unit",
+      unit: of,
+      unitDisplay: "long",
+      maximumFractionDigits: 0,
+    }).format(amount);
+  }
+  return value.toLocaleString(language) + (unit ? ` ${unit}` : "");
+}
+
+export function LightTag({ part, t }: { readonly part: Part; readonly t: Texts["t"] }) {
+  if (hasNewer(part))
+    return (
+      <Tag tone="info" dot small>
+        {t("part.new")}
+      </Tag>
+    );
+  return (
+    <>
+      <Tag tone={part.light} dot small>
+        {t(part.quietUntil ? "part.quiet" : `light.${part.light}`)}
+      </Tag>
+      {part.known && <Tag small>{t("part.known")}</Tag>}
+      {part.checking && <Tag small>{t("part.checking")}</Tag>}
+    </>
+  );
+}
+
+export const partTitle = (found: Found, texts: Texts): string => {
+  const { service, part } = found;
+  const { t } = texts;
+  if (part.versions) {
+    // An app and its container report the same new version: that is one, not two.
+    const count = new Set(part.versions.map((v) => v.newer).filter((v) => v !== null)).size;
+    return count
+      ? t("version.title-new", { count, service: service.name })
+      : t("version.title", { service: service.name });
+  }
+  if (part.values)
+    return t(part.light === "warn" ? "value.odd-title" : "value.title", { service: service.name });
+  const name = partName(found, texts);
+  const full =
+    part.name === service.name || part.kind === "container" ? `${service.name}, ${name}` : name;
+  if (part.off) return `${full}: ${t("part.off")}`;
+  return part.light === "good"
+    ? t("part.is-good", { name: full })
+    : `${full}: ${partState(found, texts)}`;
+};
+
+export const stepsOf = ({ part }: Found, { t }: Texts): readonly string[] => {
+  if (hasNewer(part)) return [t("version.step-1"), t("version.step-2"), t("version.step-3")];
+  if (part.values && part.light === "warn") return [t("value.odd-step-1"), t("value.odd-step-2")];
+  return part.troubles[0]?.help?.steps ?? [];
+};

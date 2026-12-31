@@ -1,0 +1,51 @@
+name: Image
+
+# The image of DomusVigil, built by the shared image workflow of basis-app (docs/guides/ci.md).
+# Pull requests build only (once ready or labelled "preview"); main pushes ghcr.io/motom001/domusvigil:next.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    paths:
+      - "server/**"
+      - "shared/**"
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "vite.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/image.yml"
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "shared/**"
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "vite.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image:
+    name: Image
+    uses: motom001/basis-app/.github/workflows/image.yml@b0434ea1cb411a6798bfffce806247071c838923 # workflows/v2.1.0
+    with:
+      image: domusvigil
+    permissions:
+      contents: read
+      packages: write

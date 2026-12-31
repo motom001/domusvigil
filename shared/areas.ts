@@ -1,6 +1,6 @@
 /**
  * The areas of the Workbench, where the app is run. Browser and server read the same list. An area of the
- * app's own goes here too (`{ path: "shelves", group: "own", middle: true }`, with its texts and content);
+ * app's own goes here too, with its texts and content;
  * what people do every day belongs into the work area (`work.ts`).
  */
 import {
@@ -12,8 +12,11 @@ import {
 } from "@basis-app/workbench";
 
 export const areas = createAreaList({
-  groups: ["accounts", "settings", "maintenance"],
+  groups: ["watch", "accounts", "settings", "maintenance"],
+  groupIcons: { watch: "eye" },
   areas: [
+    { path: "monitoring", group: "watch", middle: true },
+    { path: "connection", group: "watch" },
     USERS_AREA,
     REGION_AREA,
     LANGUAGES_AREA,

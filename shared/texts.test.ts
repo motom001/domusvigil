@@ -8,7 +8,8 @@ describe("texts", () => {
   });
 
   it("name the work area, and leave the Workbench its name", () => {
-    expect(TEXTS.en["app.work"]).toBe("Notes");
+    expect(TEXTS.en["app.work"]).toBe("Status");
+    expect(TEXTS.de["app.work"]).toBe("Lage");
     expect(Object.keys(TEXTS.en)).not.toContain("workbench.name");
   });
 });

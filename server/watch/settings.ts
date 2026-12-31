@@ -1,0 +1,83 @@
+/** What a person chose in the Workbench. Only what differs from the usual is kept. */
+import { MINUTES, type Options, type SystemChoice } from "../../shared/watch.ts";
+
+export interface Settings extends Options {
+  readonly sources: Readonly<Record<string, { readonly ignore?: true }>>;
+  readonly items: Readonly<
+    Record<string, { readonly ignore?: true; readonly mayBeOff?: true; readonly service?: string }>
+  >;
+  readonly sensors: Readonly<
+    Record<string, { readonly ignore?: true; readonly min?: number; readonly max?: number }>
+  >;
+}
+
+export const USUAL: Settings = {
+  minutes: MINUTES.usual,
+  lookUp: true,
+  sources: {},
+  items: {},
+  sensors: {},
+};
+
+type Obj = Record<string, unknown>;
+const isObj = (x: unknown): x is Obj => typeof x === "object" && x !== null && !Array.isArray(x);
+
+export function readOptions(input: unknown): Options | null {
+  if (!isObj(input)) return null;
+  const { minutes, lookUp } = input;
+  if (typeof minutes !== "number" || !Number.isInteger(minutes)) return null;
+  if (minutes < MINUTES.min || minutes > MINUTES.max || typeof lookUp !== "boolean") return null;
+  return { minutes, lookUp };
+}
+
+export function readChoice(input: unknown): SystemChoice | null {
+  if (!isObj(input) || typeof input.watch !== "boolean") return null;
+  if (!Array.isArray(input.items) || !Array.isArray(input.values)) return null;
+  const limit = (x: unknown): x is number | null =>
+    x === null || (typeof x === "number" && Number.isFinite(x));
+  const items: SystemChoice["items"][number][] = [];
+  for (const x of input.items as unknown[]) {
+    if (!isObj(x) || typeof x.key !== "string" || typeof x.service !== "string") return null;
+    if (typeof x.watch !== "boolean" || typeof x.mayBeOff !== "boolean") return null;
+    items.push({ key: x.key, watch: x.watch, mayBeOff: x.mayBeOff, service: x.service });
+  }
+  const values: SystemChoice["values"][number][] = [];
+  for (const x of input.values as unknown[]) {
+    if (!isObj(x) || typeof x.key !== "string" || typeof x.watch !== "boolean") return null;
+    if (!limit(x.min) || !limit(x.max)) return null;
+    if (x.min !== null && x.max !== null && x.min > x.max) return null;
+    values.push({ key: x.key, watch: x.watch, min: x.min, max: x.max });
+  }
+  return { watch: input.watch, items, values };
+}
+
+/** Takes over the choice for one connection; keys of other connections are left alone. */
+export function choose(settings: Settings, source: string, choice: SystemChoice): Settings {
+  const own = (key: string) => key.startsWith(`${source}|`);
+  const sources = { ...settings.sources };
+  const items = { ...settings.items };
+  const sensors = { ...settings.sensors };
+  delete sources[source];
+  if (!choice.watch) sources[source] = { ignore: true };
+  for (const { key, watch, mayBeOff, service } of choice.items) {
+    if (!own(key)) continue;
+    delete items[key];
+    if (!watch || mayBeOff || service)
+      items[key] = {
+        ...(watch ? {} : { ignore: true }),
+        ...(mayBeOff ? { mayBeOff: true } : {}),
+        ...(service ? { service } : {}),
+      };
+  }
+  for (const { key, watch, min, max } of choice.values) {
+    if (!own(key)) continue;
+    delete sensors[key];
+    if (!watch || min !== null || max !== null)
+      sensors[key] = {
+        ...(watch ? {} : { ignore: true }),
+        ...(min === null ? {} : { min }),
+        ...(max === null ? {} : { max }),
+      };
+  }
+  return { ...settings, sources, items, sensors };
+}

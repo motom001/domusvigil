@@ -1,0 +1,62 @@
+# Run DomusVigil with Docker
+
+**English** · [Deutsch](deploy.de.md)
+
+DomusVigil runs as one container. It needs no Docker socket and no access to your systems: everything it knows about your home it asks [CustosHome](https://github.com/motom001/custoshome) for. Your reverse proxy (Nginx Proxy Manager, Caddy, Traefik …) gives it an https address.
+
+## Steps
+
+1. Copy [`docker-compose.yml`](../docker-compose.yml) to your server and enter your own address as `DOMUSVIGIL_PUBLIC_URL`.
+2. Point a host name of your reverse proxy at `127.0.0.1:3000` of that server, with https. If your reverse proxy runs in a container of its own or on another machine, it cannot reach that address: put both into one Docker network, or change the line under `ports`.
+3. Start it, and read the first account and its password in the log. The password is shown only this once:
+
+   ```sh
+   docker compose up -d
+   docker compose logs domusvigil
+   ```
+
+4. Sign in and change the password under **My account**; a passkey is better still.
+
+## Connect CustosHome
+
+1. Update CustosHome and its packages, so that they know the tools of the group `service`.
+2. In CustosHome open **My account** and create an API key for DomusVigil.
+3. In the Workbench of CustosHome allow this key, under its rights, only the tools of the group `service`. They only read.
+4. In DomusVigil open **Workbench → CustosHome**, enter the address and the key, and save. **Check now** shows whether the connection works.
+
+After the first check everything CustosHome reports is watched. Under **Workbench → Monitoring** you leave out what does not matter, mark what may be off, and put an entry with another service.
+
+A fault counts only after three checks in a row have seen it, so that a restart does not raise an alarm. The end of a fault counts at once.
+
+## Run it safely
+
+- **Reading only.** DomusVigil changes nothing in your home and installs no updates.
+- **The key is the one thing worth stealing.** It is stored sealed with the key of the server (`server.key` in the data folder) and never shown again. Limit it in CustosHome to the group `service`; then it opens nothing else. If you suspect someone has it, delete it in CustosHome.
+- **Rights of the container.** It starts as root only to hand the data folder to its unprivileged user, then drops root for good before the app runs. That is why the compose file allows `SETUID`, `SETGID` and `CHOWN` and nothing else; the file system of the container is read-only.
+- **Reach.** The compose file opens the port only on the server itself. Do not make DomusVigil reachable from the internet without need: it shows which services run at your home, and in which versions. A VPN is the better way.
+- **Accounts.** Give people who only want to look an account of their own without the Workbench. They see the page **Status** and can change nothing.
+
+### Where it connects to
+
+| To                                               | What for                                                    | What it tells               |
+| ------------------------------------------------ | ----------------------------------------------------------- | --------------------------- |
+| your CustosHome                                  | states, versions and values, every 5 minutes unless changed | the API key                 |
+| the registry of an image (Docker Hub, ghcr.io …) | which version is the newest, once a day                     | names of the images you use |
+| `api.github.com`                                 | the newest release of a known app, once a day               | names of the apps you use   |
+
+The last two know the address of your connection as well. Turn them off under **Workbench → Monitoring → How often and what**; then DomusVigil knows a newer version only where the system itself reports one.
+
+## Data folder and backup
+
+The volume `domusvigil-data` holds the database and `server.key`. Back up **both together** while the container is stopped; without `server.key` the stored key for CustosHome cannot be read, and you enter it again.
+
+Instead of the volume you may mount a folder of the host, for example `/volume1/docker/domusvigil:/data`. If it belongs to a normal user, DomusVigil runs as that user; if it belongs to root, the start hands it to the user `node` (1000:1000). If it cannot be written, the page of DomusVigil says what to do.
+
+## Update DomusVigil
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+`next` is the newest state of `main`. All settings: [README](../README.md).

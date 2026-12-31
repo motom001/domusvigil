@@ -1,4 +1,20 @@
-/* The app's own few styles; everything else comes from the packages. Colours only from `--ba-*`. */
+/*
+ * The app's own few styles; everything else comes from the packages. Colours only from `--ba-*`, but for
+ * one: a new version is blue (the accent basis-app starts with), so nobody reads the app's plum as red.
+ */
+:root {
+  --app-new: light-dark(#1f4e79, #8db8e0);
+  --app-new-soft: light-dark(#e4eaef, #1b2b3c);
+}
+
+.app-main .ba-tag--info {
+  background: var(--app-new-soft);
+  color: var(--app-new);
+}
+
+.app-part a {
+  color: var(--ba-accent);
+}
 html,
 body,
 #root {
@@ -53,4 +69,139 @@ body {
   background: var(--ba-surface);
   color: var(--ba-ink);
   font: inherit;
+}
+
+.app-field small,
+.app-check + small {
+  font-size: 0.875rem;
+}
+
+.app-dash {
+  max-width: 900px;
+}
+
+.app-dash .ba-notice {
+  margin-top: 12px;
+}
+
+.app-dash .ba-wb-cards {
+  margin-top: 16px;
+}
+
+.app-dash .ba-wb-card__value[data-tone="info"] {
+  color: var(--app-new);
+}
+
+.app-dash__sum {
+  margin: 16px 0;
+  font-size: 1.15rem;
+}
+
+.app-title {
+  margin: 22px 0 8px;
+  font-size: 1.05rem;
+}
+
+.app-todo {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-message {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-message:hover,
+.app-message:focus-visible {
+  border-color: var(--ba-accent);
+}
+
+.app-message__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.app-tags,
+.app-actions,
+.app-actions__group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.app-actions {
+  gap: 12px 20px;
+  margin: 20px 0;
+}
+
+.app-part {
+  max-width: 760px;
+  line-height: 1.45;
+}
+
+.app-part .app-form {
+  max-width: none;
+  margin-top: 20px;
+}
+
+.app-scroll {
+  overflow-x: auto;
+  margin: 12px 0;
+}
+
+.app-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.app-table th,
+.app-table td {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--ba-line);
+  text-align: start;
+}
+
+.app-table thead th {
+  color: var(--ba-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.app-table tbody th {
+  font-weight: 500;
+}
+
+.app-table input[type="number"] {
+  box-sizing: border-box;
+  width: 6.5rem;
+}
+
+.app-table input[type="number"],
+.app-table select {
+  padding: 6px 8px;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+  font: inherit;
+}
+
+.app-check {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
 }

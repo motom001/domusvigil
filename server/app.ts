@@ -1,6 +1,6 @@
 /**
  * The app's server, put together from the packages: accounts and sign-in pages, the Workbench, and the
- * app's own part (`notes.ts`). It knows no port and no folder, so tests run it as a function.
+ * app's own part (`watch/`). It knows no port and no folder, so tests run it as a function.
  */
 import { readFileSync } from "node:fs";
 import {
@@ -40,8 +40,10 @@ import { APP } from "../shared/app.ts";
 import { areas } from "../shared/areas.ts";
 import { TEXTS } from "../shared/texts.ts";
 import { isWorkPage, WORK } from "../shared/work.ts";
-import { createNotes } from "./notes.ts";
+import { waits } from "../shared/watch.ts";
 import { released } from "./version.ts";
+import { createMonitor } from "./watch/monitor.ts";
+import { watchRoutes, watchRules } from "./watch/routes.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const { repository } = JSON.parse(read("../package.json")) as {
@@ -52,8 +54,10 @@ export interface AppOptions {
   readonly store: Store;
   readonly key: ServerKey;
   readonly publicUrl: string;
-  /** Start with made-up notes. */
+  /** Without a connection to CustosHome: show a made-up home. */
   readonly demo?: boolean;
+  /** For CustosHome and the registries; tests pass their own. */
+  readonly fetch?: typeof fetch;
   /** Of this build (`version.ts`); default the last release. */
   readonly version?: string;
   /** Where the technical log goes besides the Workbench; default the console. */
@@ -69,10 +73,11 @@ export function createApp({
   demo = false,
   version = released,
   out,
+  fetch: fetcher,
 }: AppOptions) {
   const clock = Date.now;
   const settings = store.settings;
-  const log = createLog({ modules: ["notes"], ...(out ? { out } : {}) });
+  const log = createLog({ modules: ["watch"], ...(out ? { out } : {}) });
 
   // Accounts and sign-in.
   const audit = new AuditLog(store, clock);
@@ -136,12 +141,15 @@ export function createApp({
   });
 
   // The app's own part, then the Workbench with its standard areas.
-  const notes = createNotes({
+  const monitor = createMonitor({
     store: settings,
-    logger: log.module("notes"),
+    key,
+    logger: log.module("watch"),
     demo,
-    language: (request) => workbench.language(request),
+    clock,
+    ...(fetcher ? { fetch: fetcher } : {}),
   });
+  const watch = watchRoutes({ monitor, actor, language: (request) => workbench.language(request) });
   const errors = createErrorsServer({ version, actor, logger: log.module("workbench") });
   const versions = createVersionsServer({
     build: {
@@ -184,20 +192,43 @@ export function createApp({
     overview: [
       {
         area: OVERVIEW,
-        cards: async () => [
-          {
-            id: "notes",
-            area: OVERVIEW,
-            title: { key: "notes.card" },
-            value: (await notes.list()).length,
-            href: WORK,
-          },
-        ],
+        cards: async () => {
+          const { from, services } = await monitor.state("en");
+          if (from === "nowhere") return [];
+          const open = services.flatMap((s) => s.parts).filter(waits);
+          const bad = open.filter((part) => part.light === "bad").length;
+          return [
+            {
+              id: "watch",
+              area: OVERVIEW,
+              title: { key: "status.card" },
+              value: open.length,
+              tone: bad ? "bad" : open.length ? "warn" : "good",
+              href: WORK,
+            },
+          ];
+        },
+        notices: async () => {
+          const { from } = await monitor.state("en");
+          if (from === "custoshome") return [];
+          return [
+            {
+              key: "connection",
+              level: "info",
+              area: "connection",
+              text: { key: `connection.notice.${from}` },
+              action: {
+                label: { key: "connection.set-up" },
+                href: areas.href("connection"),
+              },
+            },
+          ];
+        },
       },
       errors.overview,
     ],
     // Every route of the Workbench belongs to an area; without a rule only full admins get in.
-    rules: [...errors.rules, ...versions.rules, ...logServer.rules],
+    rules: [...watchRules, ...errors.rules, ...versions.rules, ...logServer.rules],
     languages: { texts: TEXTS.de },
   });
 
@@ -219,8 +250,9 @@ export function createApp({
         (await workbench.handle(request)) ??
         (url.pathname === "/api/client-errors" ? await errors.handle(request) : null) ??
         // The work area is open to everyone who is signed in; from here on the Workbench's rights count.
-        (await notes.handle(request)) ??
+        (await watch.open(request)) ??
         (await workbench.guard(request)) ??
+        (await watch.managed(request)) ??
         (await logServer.handle(request)) ??
         (await errors.handle(request)) ??
         (await versions.handle(request)) ??
@@ -256,6 +288,7 @@ export function createApp({
     handler,
     rules: workbench.rules,
     log,
+    monitor,
 
     /** The first account, once: an admin whose password is shown only now. */
     async firstAccount(email: string, password: string): Promise<boolean> {

@@ -1,0 +1,144 @@
+/**
+ * What DomusVigil remembers of every entry between two checks: since when it is as it is, who knows, and
+ * what was before. A pure function of the memory and the next answer, so it is easy to test.
+ */
+import {
+  type Answer,
+  type Item,
+  type Reason,
+  type Sensor,
+  type Source,
+  type Status,
+  keyOf,
+  sourceKey,
+} from "./home.ts";
+
+/** A state counts as real when it was seen this often in a row; the end of it counts at once. */
+export const TIMES = 3;
+const EARLIER_MAX = 20;
+
+export interface Past {
+  readonly status: Status;
+  readonly from: string;
+  readonly to: string;
+}
+
+export interface Kept {
+  /** As last reported. */
+  readonly item: Item;
+  /** What counts, with its beginning. */
+  readonly status: Status;
+  readonly reasons: readonly Reason[];
+  readonly since: string;
+  /** Another state, not seen often enough yet. */
+  readonly pending?: { readonly times: number; readonly since: string };
+  readonly earlier: readonly Past[];
+  /** CustosHome does not name it any more. */
+  readonly gone?: true;
+  readonly known?: { readonly by: string; readonly at: string };
+  readonly quietUntil?: string;
+  readonly note?: string;
+}
+
+export interface Memory {
+  readonly at: string | null;
+  readonly items: Readonly<Record<string, Kept>>;
+  readonly sensors: readonly Sensor[];
+}
+
+export const EMPTY: Memory = { at: null, items: {}, sensors: [] };
+
+/** Reasons of DomusVigil's own, for what CustosHome cannot say. Their help is in `help.ts`. */
+export const OWN = {
+  /** The source answers, but does not name the entry any more. */
+  missing: "domusvigil_missing",
+  /** CustosHome got no answer from the source. */
+  notAnswered: "domusvigil_not_answered",
+  /** The system says itself that it cannot see its parts now. */
+  noView: "domusvigil_no_view",
+  /** CustosHome does not name the connection any more. */
+  noSource: "domusvigil_no_source",
+} as const;
+
+/** The system could not be read, so it names none of its parts. */
+const BLIND = new Set(["not_reachable", "access_denied", "certificate_changed", "answer_unusable"]);
+
+/** Stands for a source that has never answered. */
+const STAND_IN = ":source";
+
+function follow(before: Kept | undefined, item: Item, now: string, gone = false): Kept {
+  const { status, reasons } = item;
+  if (!before)
+    return { item, status, reasons, since: now, earlier: [], ...(gone ? { gone: true } : {}) };
+  const { pending, known, gone: _gone, ...rest } = before;
+  const kept = { ...rest, item, ...(gone ? { gone: true as const } : {}) };
+  if (status === before.status) return { ...kept, reasons, ...(known ? { known } : {}) };
+
+  const seen = { times: (pending?.times ?? 0) + 1, since: pending?.since ?? now };
+  if (status !== "ok" && seen.times < TIMES)
+    return { ...kept, pending: seen, ...(known ? { known } : {}) };
+  const since = status === "ok" ? now : seen.since;
+  const past: Past = { status: before.status, from: before.since, to: since };
+  return {
+    // Who knew about the last trouble does not know about the next.
+    ...kept,
+    status,
+    reasons,
+    since,
+    earlier:
+      before.status === "ok" ? before.earlier : [past, ...before.earlier].slice(0, EARLIER_MAX),
+  };
+}
+
+/** The memory after an answer of CustosHome. */
+export function remember(memory: Memory, answer: Answer, now: string): Memory {
+  const items: Record<string, Kept> = {};
+  const blind = new Set<string>();
+  for (const item of answer.items) {
+    const key = keyOf(item);
+    items[key] = follow(memory.items[key], item, now);
+    if (item.reasons.some((r) => BLIND.has(r.id))) blind.add(sourceKey(item.source));
+  }
+
+  const answered = new Set(answer.sources.map(sourceKey));
+  const failed = new Map(answer.failed.map((f) => [sourceKey(f), f.reason]));
+  const seen = new Set(Object.values(items).map((k) => sourceKey(k.item.source)));
+  for (const [key, before] of Object.entries(memory.items)) {
+    if (items[key]) continue;
+    const from = sourceKey(before.item.source);
+    const standIn = before.item.id.endsWith(STAND_IN);
+    // The stand-in goes as soon as the source speaks for itself.
+    if (standIn && !failed.has(from)) continue;
+    const because = (status: Status, id: string, detail?: string): Item => ({
+      ...before.item,
+      status,
+      reasons: [{ id, ...(detail ? { detail } : {}) }],
+    });
+    seen.add(from);
+    if (failed.has(from))
+      items[key] = follow(before, because("unknown", OWN.notAnswered, failed.get(from)), now);
+    else if (blind.has(from)) items[key] = follow(before, because("unknown", OWN.noView), now);
+    else if (answered.has(from))
+      items[key] = follow(before, because("down", OWN.missing), now, true);
+    else items[key] = follow(before, because("unknown", OWN.noSource), now, true);
+  }
+  for (const { reason, ...source } of answer.failed)
+    if (!seen.has(sourceKey(source))) {
+      const item = standIn(source, reason);
+      items[keyOf(item)] = follow(undefined, item, now);
+    }
+  return { at: now, items, sensors: answer.sensors };
+}
+
+const standIn = (source: Source, detail: string): Item => ({
+  id: `${source.package}${STAND_IN}`,
+  name: source.name,
+  kind: "other",
+  status: "unknown",
+  reasons: [{ id: OWN.notAnswered, ...(detail ? { detail } : {}) }],
+  version: null,
+  source,
+});
+
+/** Something was seen that does not count yet: look again soon. */
+export const inDoubt = (memory: Memory) => Object.values(memory.items).some((k) => k.pending);

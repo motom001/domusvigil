@@ -1,0 +1,105 @@
+/**
+ * The app's own routes. Everyone who is signed in may see how the home is doing; everything else belongs to
+ * an area of the Workbench (`rules`) and is behind its guard.
+ */
+import { rule } from "@basis-app/workbench/server";
+import { NOTE_MAX, QUIET_HOURS } from "../../shared/watch.ts";
+import { type Monitor, readUrl } from "./monitor.ts";
+import { readChoice, readOptions } from "./settings.ts";
+
+const API = "/api/watch";
+const KEY_MAX = 500;
+
+export const watchRules = [
+  rule("*", `${API}/connection`, "connection"),
+  rule("POST", `${API}/check`, "monitoring", "connection"),
+  rule("*", `${API}/systems*`, "monitoring"),
+  rule("PUT", `${API}/options`, "monitoring"),
+  rule("*", `${API}/parts/*`, "monitoring"),
+];
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+const wrong = (error: string) => json({ error }, 422);
+const done = (found: boolean) =>
+  found ? new Response(null, { status: 204 }) : json({ error: "not-found" }, 404);
+
+export function watchRoutes(options: {
+  readonly monitor: Monitor;
+  readonly language: (request: Request) => Promise<string>;
+  /** The name of the signed-in person. */
+  readonly actor: (request: Request) => Promise<string>;
+}) {
+  const { monitor, language, actor } = options;
+  const bodyOf = async (request: Request) =>
+    ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+
+  async function part(request: Request, slug: string): Promise<Response> {
+    if (request.method === "DELETE") return done(await monitor.forget(slug));
+    if (request.method !== "PUT") return new Response(null, { status: 405 });
+    const { known, quietHours, note } = await bodyOf(request);
+    if (typeof known === "boolean")
+      return done(await monitor.setKnown(slug, known ? await actor(request) : null));
+    if (typeof quietHours === "number") {
+      if (quietHours !== 0 && !QUIET_HOURS.some((hours) => hours === quietHours))
+        return wrong("quietHours");
+      return done(await monitor.setQuiet(slug, quietHours));
+    }
+    if (typeof note === "string" && note.length <= NOTE_MAX)
+      return done(await monitor.setNote(slug, note));
+    return wrong("part");
+  }
+
+  async function connection(request: Request): Promise<Response> {
+    if (request.method === "PUT") {
+      const { url, key } = await bodyOf(request);
+      const address = readUrl(url);
+      if (!address) return wrong("url");
+      const secret = typeof key === "string" ? key.trim() : "";
+      if (secret.length > KEY_MAX || /[^\x21-\x7e]/u.test(secret)) return wrong("key");
+      if ((await monitor.connect(address, secret)) === "key") return wrong("key");
+    } else if (request.method === "DELETE") await monitor.disconnect();
+    else if (request.method !== "GET") return new Response(null, { status: 405 });
+    return json(await monitor.connection());
+  }
+
+  return {
+    /** Before the guard of the Workbench: for everyone who is signed in. */
+    async open(request: Request): Promise<Response | null> {
+      const { pathname } = new URL(request.url);
+      if (pathname !== `${API}/state` || request.method !== "GET") return null;
+      return json(await monitor.state(await language(request)));
+    },
+
+    /** Behind the guard. */
+    async managed(request: Request): Promise<Response | null> {
+      const { pathname } = new URL(request.url);
+      const [area, slug] = pathname.startsWith(`${API}/`)
+        ? pathname.slice(API.length + 1).split("/")
+        : [];
+      const { method } = request;
+      if (area === "connection" && !slug) return connection(request);
+      if (area === "parts" && slug) return part(request, slug);
+      if (area === "check" && method === "POST") {
+        await monitor.check();
+        return new Response(null, { status: 204 });
+      }
+      if (area === "options" && method === "PUT") {
+        const given = readOptions(await bodyOf(request));
+        if (!given) return wrong("options");
+        await monitor.setOptions(given);
+        return new Response(null, { status: 204 });
+      }
+      if (area === "systems" && !slug && method === "GET")
+        return json(await monitor.selection(await language(request)));
+      if (area === "systems" && slug && method === "PUT") {
+        const choice = readChoice(await bodyOf(request));
+        return choice ? done(await monitor.choose(slug, choice)) : wrong("choice");
+      }
+      return null;
+    },
+  };
+}

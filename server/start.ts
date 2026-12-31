@@ -15,5 +15,6 @@ export async function startApp(options: { readonly demo: boolean; readonly versi
   const signIn = (await app.firstAccount(adminEmail, password))
     ? `${adminEmail} / ${password} (shown only now)`
     : "with the account from the first start";
+  app.monitor.start();
   return { app, signIn };
 }
