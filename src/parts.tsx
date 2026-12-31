@@ -18,6 +18,9 @@ export function partName({ service, part }: Found, { t }: Texts): string {
   return part.name === service.name ? t(`kind.${part.kind ?? "other"}`) : part.name;
 }
 
+export const sinceText = (part: Part, { t }: Texts, when: string) =>
+  t(part.atFirst ? "part.at-first" : "part.since", { when });
+
 /** One line on how it is. */
 export function partState({ part }: Found, { t }: Texts): string {
   if (part.versions) {
@@ -118,8 +121,15 @@ export const partTitle = (found: Found, texts: Texts): string => {
   if (part.values)
     return t(part.light === "warn" ? "value.odd-title" : "value.title", { service: service.name });
   const name = partName(found, texts);
-  const full =
+  const own =
     part.name === service.name || part.kind === "container" ? `${service.name}, ${name}` : name;
+  // Two Home Assistants: only the connection tells which one is meant.
+  const full = part.oneOfSeveral
+    ? t("part.of-connection", {
+        name: part.name === service.name ? part.name : own,
+        source: part.source,
+      })
+    : own;
   if (part.off) return `${full}: ${t("part.off")}`;
   return part.light === "good"
     ? t("part.is-good", { name: full })

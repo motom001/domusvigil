@@ -65,6 +65,19 @@ describe("the work area", () => {
     expect(screen.getByText("Nächster Schritt: Ihn starten.")).toBeTruthy();
   });
 
+  it("names the connection when there are several of a kind", async () => {
+    const more = {
+      name: "Garden",
+      kind: "app",
+      source: "Alt",
+      oneOfSeveral: true,
+      atFirst: true,
+    } as const;
+    show(state(more));
+    expect(await screen.findByText("Garden, Verbindung „Alt“: Container läuft nicht")).toBeTruthy();
+    expect(screen.getByText(/^bemerkt am 01\.01\.2026/u)).toBeTruthy();
+  });
+
   it("says that somebody knows", async () => {
     show(state({ known: { by: "Sam", at: "2026-01-01T12:01:00Z" } }));
     expect(await screen.findByText(/Sam weiß Bescheid/u)).toBeTruthy();

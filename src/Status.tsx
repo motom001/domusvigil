@@ -34,6 +34,7 @@ import {
   partName,
   partState,
   partTitle,
+  sinceText,
   stepsOf,
 } from "./parts.tsx";
 import { PartPage, SettledPage } from "./PartPage.tsx";
@@ -509,7 +510,7 @@ function Message({
   const about =
     part.versions || part.values
       ? partState(found, texts)
-      : part.since && t("part.since", { when: times.at(part.since) });
+      : part.since && sinceText(part, texts, times.at(part.since));
   return (
     <a className="app-message" href={workHref(service.id, part.id)}>
       <span className="app-message__head">
