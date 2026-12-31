@@ -1,0 +1,40 @@
+# Read the status
+
+**English** · [Deutsch](status.de.md)
+
+The Status page opens with the **dashboard**. It gets more detailed from top to bottom; most of the time the first sentence is enough.
+
+![The dashboard](images/dashboard-en.webp)
+
+1. **The sentence** says whether everything works and names the services concerned.
+2. **The four numbers** count what is broken, noticeable, in order and new. A click on Broken, Noticeable or New versions shows the entries behind them.
+3. **"What there is to do"** lists every open matter with its next step, the most urgent first.
+
+"Last checked" tells you how fresh all of this is.
+
+## The traffic light
+
+| Colour | Word       | Means                                            |
+| ------ | ---------- | ------------------------------------------------ |
+| Red    | broken     | Something does not work, act now                 |
+| Yellow | noticeable | Still works, needs attention soon                |
+| Green  | in order   | Nothing to do                                    |
+| Grey   | unknown    | Cannot be checked at the moment, or you muted it |
+
+**New versions** are blue and do not change the traffic light. Otherwise it would nearly always be yellow, and nobody would look any more.
+
+## Services, not containers
+
+On the left every service stands once, in groups such as Network, Smart home or Media. Unfold it to see its parts: the app, its container, the version and values. Folded, it shows the worst state of its parts, so nothing stays hidden.
+
+Above the groups are **Broken**, **Noticeable** and **New versions** with their numbers. The search field on top finds a service by name.
+
+## Why not every little thing turns red
+
+- **Look three times.** A fault counts only once three checks in a row have seen it. Until then the entry says "being checked". A restart therefore raises no alarm. To be quick all the same, DomusVigil then looks again after one minute.
+- **The end counts at once.** When something works again, it turns green with the next check.
+- **Only the cause is red.** When the container of the Omada controller has stopped, the controller itself is not broken as well but unknown, with a link to the cause.
+
+## On a phone
+
+The dashboard adapts. **‹ All services** takes you to the navigation.

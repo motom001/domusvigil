@@ -13,6 +13,8 @@ DomusVigil watches over the technology of a home: is every service running, does
 
 ![The dashboard with a made-up home](docs/screenshots/dashboard.png)
 
+**[Website](https://motom001.github.io/domusvigil/en/)** · **[Manual](https://motom001.github.io/domusvigil/en/manual/)**
+
 ## Try it
 
 ```sh
@@ -49,13 +51,14 @@ Every setting is optional and comes from the environment, with `DOMUSVIGIL_` in 
 
 ## Where is what
 
-| Folder    | Content                                                                                |
-| --------- | -------------------------------------------------------------------------------------- |
-| `shared/` | Name, areas, texts in English and German, what the page and the server tell each other |
-| `server/` | Accounts and Workbench, put together in `app.ts`; the watching in `watch/`             |
-| `src/`    | The page in the browser                                                                |
-| `public/` | The logo and its pictures                                                              |
-| `docs/`   | [Run it](docs/deploy.md), [personas](docs/personas.md)                                 |
+| Folder    | Content                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------- |
+| `shared/` | Name, areas, texts in English and German, what the page and the server tell each other      |
+| `server/` | Accounts and Workbench, put together in `app.ts`; the watching in `watch/`                  |
+| `src/`    | The page in the browser                                                                     |
+| `public/` | The logo and its pictures                                                                   |
+| `docs/`   | [Manual](docs/manual/README.md), [Running it](docs/deploy.md), [Personas](docs/personas.md) |
+| `site/`   | [The website](site/README.md) with the manual                                               |
 
 ## Licence
 

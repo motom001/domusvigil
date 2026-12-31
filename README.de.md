@@ -13,6 +13,8 @@ DomusVigil wacht über die Technik eines Zuhauses: Läuft jeder Dienst, funktion
 
 ![Das Dashboard mit einem ausgedachten Zuhause](docs/screenshots/dashboard-de.png)
 
+**[Webseite](https://motom001.github.io/domusvigil/)** · **[Handbuch](https://motom001.github.io/domusvigil/handbuch/)**
+
 ## Ausprobieren
 
 ```sh
@@ -49,13 +51,14 @@ Jede Einstellung ist freiwillig und kommt aus der Umgebung, mit `DOMUSVIGIL_` da
 
 ## Was ist wo
 
-| Ordner    | Inhalt                                                                           |
-| --------- | -------------------------------------------------------------------------------- |
-| `shared/` | Name, Bereiche, Texte auf Deutsch und Englisch, was Seite und Server austauschen |
-| `server/` | Konten und Werkbank, zusammengesetzt in `app.ts`; die Überwachung in `watch/`    |
-| `src/`    | Die Seite im Browser                                                             |
-| `public/` | Das Logo und seine Bilder                                                        |
-| `docs/`   | [Betreiben](docs/deploy.de.md), [Personas](docs/personas.de.md)                  |
+| Ordner    | Inhalt                                                                                                |
+| --------- | ----------------------------------------------------------------------------------------------------- |
+| `shared/` | Name, Bereiche, Texte auf Deutsch und Englisch, was Seite und Server austauschen                      |
+| `server/` | Konten und Werkbank, zusammengesetzt in `app.ts`; die Überwachung in `watch/`                         |
+| `src/`    | Die Seite im Browser                                                                                  |
+| `public/` | Das Logo und seine Bilder                                                                             |
+| `docs/`   | [Handbuch](docs/manual/README.de.md), [Betreiben](docs/deploy.de.md), [Personas](docs/personas.de.md) |
+| `site/`   | [Die Webseite](site/README.de.md) mit dem Handbuch                                                    |
 
 ## Lizenz
 
