@@ -4,31 +4,40 @@
 
 Every issue and every feature of DomusVigil starts from one of these personas: who needs it, in which situation. They are made up; any likeness to real people is chance. Each persona has a label `persona:<key>` (`.github/labels.yml`) and an entry in the issue forms (`.github/ISSUE_TEMPLATE/`).
 
-**This is a skeleton.** Replace every "…" with what is true for your app, and rename, add or drop personas until they fit. Three or four are enough. Change the labels, the forms and the German page along with them.
+Sam, Lea, the AI assistant and Dana appear in [CustosHome](https://github.com/motom001/custoshome/blob/main/docs/personas.md) too. This page says what they need from DomusVigil. Sam is the main persona: when wishes collide, Sam's come first.
 
-## Alex, uses the app · `persona:alex`
+## Sam, who runs the home · `persona:sam`
 
-Alex uses DomusVigil every day, on the phone and on a laptop. _Who is Alex, and in which situation does Alex open the app?_ …
+Sam looks after a small server with containers, the network and Home Assistant on the side, and runs a few self-made apps as well. Sam opens DomusVigil when something seems wrong, and once in a while to see what is out of date. Sam is the admin and chooses in the Workbench what is watched.
 
-- **Wants** …
-- **Needs** clear pages in German and English, and …
-- **Worries about** …
-- **In Alex's words:** "…"
+- **Wants** to learn of a fault before anyone asks, and to see which services have a newer version.
+- **Needs** one message with the cause instead of ten with its effects, a next step for each message, and a way to say what is stopped on purpose. Updates start only when Sam presses the button.
+- **Worries about** false alarms that teach people to ignore messages, and about one more system with full access to the home.
+- **In Sam's words:** "Wake me only when I really have to do something."
 
-## Sam, the admin · `persona:sam`
+## Lea, who lives there too · `persona:lea`
 
-Sam runs DomusVigil at home or in a small office, on a small server behind a reverse proxy, and is careful, but no security expert.
+The Wi-Fi hangs or the light does not react, and Sam is not there. Lea looks at DomusVigil on her phone. She has her own account, which shows the work area ("Lage" in German) but not the Workbench.
 
-- **Wants** to create and lock accounts, see what happens, and take access away at once. …
-- **Needs** updates that do not break anything, a log, and a way back in when nobody can sign in. …
-- **Worries about** opening the app to the internet, and …
-- **In Sam's words:** "…"
+- **Wants** to know in one sentence whether the home is the cause and whether Sam knows already.
+- **Needs** plain words, and steps she can take without knowing the technology.
+- **Worries about** technical terms, and about breaking something.
+- **In Lea's words:** "Is it the internet or my phone?"
+
+## The AI assistant · `persona:assistant`
+
+Sam is out and asks an assistant such as Claude: "Is everything all right at home?" The assistant reaches the home through CustosHome and answers for the person who asks.
+
+- **Wants** one finished answer about the whole home instead of many single questions.
+- **Needs** states with their reason and time, and a clear "unknown" for what could not be checked.
+- **Worries about** old data that looks current.
+- **In the assistant's words:** "Tell me when you last looked, so that I do not promise too much."
 
 ## Dana, the developer · `persona:dana`
 
-Dana builds and maintains DomusVigil on the packages of [basis-app](https://github.com/motom001/basis-app).
+Dana builds and maintains DomusVigil on the packages of [basis-app](https://github.com/motom001/basis-app). What a system knows about itself comes from the packages of CustosHome; DomusVigil has none of its own.
 
 - **Wants** to work on what is special about DomusVigil, not on sign-in and settings pages.
-- **Needs** fast checks, small pull requests and made-up data to test with. …
-- **Worries about** …
-- **In Dana's words:** "…"
+- **Needs** fast checks, small pull requests and a made-up home to test with, faults included.
+- **Worries about** checks that break with every change of a text, and about real names or addresses in the public repository.
+- **In Dana's words:** "I want to see a broken home without breaking mine."
