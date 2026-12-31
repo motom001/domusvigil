@@ -33,4 +33,14 @@ CustosHome nennt den Eintrag nicht mehr. Hast du ihn entfernt oder umbenannt, dr
 - **Deine Notizen** gehören zum Eintrag. Schreib auf, was beim letzten Mal geholfen hat. Alle mit einem Konto können sie lesen, also gehören keine Passwörter hinein.
 - **Früher** listet vergangene Störungen mit Anfang und Ende. So fällt auf, was immer wieder ausfällt.
 
+## Einzelne Messwerte
+
+Bei Messwerten gilt das für jeden Wert einzeln: **Mehr** neben dem Wert öffnet „Ist bekannt“, Stummschalten und Notizen. Ein Beispiel ist ein Reserve-Mobilteil an der FRITZ!Box, das nicht verbunden ist und es auch nicht sein soll.
+
+- Ein bekannter Wert macht seinen Dienst nicht mehr auffällig. Er bleibt in der Liste, mit „bekannt“ und deiner Notiz. Alle anderen Werte werden weiter überwacht.
+- Anders als bei einer Störung bleibt der Vermerk, auch wenn zwischendurch alles in Ordnung war, bis du **Nicht mehr bekannt** wählst.
+- Er gilt für den Zustand, den du akzeptiert hast. Wird eine Zahl um mehr als etwa 5 % schlechter, meldet DomusVigil sie wieder.
+
+## Wer das darf
+
 „Ist bekannt“, Stummschalten, „Vergessen“ und das Ändern der Notizen gibt es nur für Konten, die verwalten dürfen.

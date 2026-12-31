@@ -113,6 +113,26 @@ const SENSORS: readonly Sensor[] = [
   sensor(FRITZBOX, "internet/download", "internet", "Download", "Download", 250, "Mbit/s"),
   sensor(FRITZBOX, "internet/upload", "internet", "Upload", "Upload", 40, "Mbit/s"),
   sensor(FRITZBOX, "devices_online", "box", "Devices online", "Geräte online", 31),
+  sensor(
+    FRITZBOX,
+    "handset/1",
+    "box",
+    "Handset kitchen connected",
+    "Mobilteil Küche verbunden",
+    true,
+    null,
+    { is: true },
+  ),
+  sensor(
+    FRITZBOX,
+    "handset/2",
+    "box",
+    "Handset guest room connected",
+    "Mobilteil Gästezimmer verbunden",
+    false,
+    null,
+    { is: true },
+  ),
   sensor(NAS, "storage", "system", "Storage used", "Speicher belegt", 91, "%", { max: 90 }),
   sensor(NAS, "temperature", "system", "Temperature", "Temperatur", 41, "°C", { max: 60 }),
   sensor(HOME_ASSISTANT, "devices", "core", "Devices", "Geräte", 84),
@@ -195,6 +215,13 @@ export function demoMemory(now: number): Memory {
   const ago = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
   return {
     ...EMPTY,
+    // A spare handset that is not connected, and somebody knows.
+    marks: {
+      "fritzbox||fritzbox:handset/2": {
+        known: { by: "Sam", at: ago(100), value: false },
+        note: "Reserve",
+      },
+    },
     items: Object.fromEntries(
       ITEMS.map((one) => [
         keyOf(one),

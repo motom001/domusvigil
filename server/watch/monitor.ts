@@ -17,8 +17,16 @@ import { type Looked, assess, foundFor, selectionOf } from "./assess.ts";
 import { type Cases, NO_CASES, follow, settledOf } from "./cases.ts";
 import { HomeError, custosHome } from "./custoshome.ts";
 import { DEMO_SETTINGS, demoCases, demoHome, demoMemory, demoNewest } from "./demo.ts";
-import { type Help, type Home, type Item, fromSlug, sourceKey } from "./home.ts";
-import { EMPTY, type Kept, type Memory, TIMES, inDoubt, remember } from "./memory.ts";
+import {
+  type Help,
+  type Home,
+  type Item,
+  type Sensor,
+  fromSlug,
+  keyOf,
+  sourceKey,
+} from "./home.ts";
+import { EMPTY, type Kept, type Mark, type Memory, TIMES, inDoubt, remember } from "./memory.ts";
 import { type FindNewest, findOnline, lookupKey } from "./newest.ts";
 import { type Settings, USUAL, choose } from "./settings.ts";
 
@@ -288,6 +296,22 @@ export function createMonitor(options: MonitorOptions) {
       return true;
     });
 
+  /** Changes what a person said about one value; false when CustosHome does not name it. */
+  const mark = (slug: string, edit: (mark: Mark, sensor: Sensor) => Mark) =>
+    inTurn(async () => {
+      const where = await place();
+      const memory = await memoryOf(where);
+      const name = fromSlug(slug);
+      const sensor = memory.sensors.find((s) => keyOf(s) === name);
+      if (!sensor) return false;
+      const { [name]: before = {}, ...others } = memory.marks ?? {};
+      const next = edit(before, sensor);
+      const marks = Object.keys(next).length ? { ...others, [name]: next } : others;
+      await store.set(where.name("memory"), { ...memory, marks });
+      await followUp(where);
+      return true;
+    });
+
   const setSettings = (edit: (settings: Settings, memory: Memory) => Settings | null) =>
     inTurn(async () => {
       const where = await place();
@@ -340,6 +364,22 @@ export function createMonitor(options: MonitorOptions) {
       })),
     setNote: (slug: string, note: string) =>
       change(slug, ({ note: _old, ...kept }) => ({
+        ...kept,
+        ...(note.trim() ? { note: note.trim().slice(0, NOTE_MAX) } : {}),
+      })),
+    /** The same for one value. "Known" is about the value it has now. */
+    setValueKnown: (slug: string, by: string | null) =>
+      mark(slug, ({ known: _old, ...kept }, { value }) => ({
+        ...kept,
+        ...(by === null || value === null ? {} : { known: { by, at: iso(), value } }),
+      })),
+    setValueQuiet: (slug: string, hours: number) =>
+      mark(slug, ({ quietUntil: _old, ...kept }) => ({
+        ...kept,
+        ...(hours > 0 ? { quietUntil: iso(clock() + hours * HOUR) } : {}),
+      })),
+    setValueNote: (slug: string, note: string) =>
+      mark(slug, ({ note: _old, ...kept }) => ({
         ...kept,
         ...(note.trim() ? { note: note.trim().slice(0, NOTE_MAX) } : {}),
       })),

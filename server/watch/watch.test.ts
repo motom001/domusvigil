@@ -3,7 +3,15 @@ import { type Known, assess, selectionOf } from "./assess.ts";
 import { type Cases, NO_CASES, follow, settledOf } from "./cases.ts";
 import { HomeError, custosHome } from "./custoshome.ts";
 import { DEMO_SETTINGS, demoHome, demoMemory, demoNewest } from "./demo.ts";
-import { type Answer, type Item, type Source, fromSlug, keyOf, toSlug } from "./home.ts";
+import {
+  type Answer,
+  type Item,
+  type Sensor,
+  type Source,
+  fromSlug,
+  keyOf,
+  toSlug,
+} from "./home.ts";
 import { EMPTY, OWN, TIMES, type Memory, remember } from "./memory.ts";
 import { findOnline, higherTag, isFixed, lookupKey, newerThan } from "./newest.ts";
 import { USUAL, choose, readChoice } from "./settings.ts";
@@ -257,6 +265,79 @@ describe("the list of faults", () => {
     });
     const both = remember(EMPTY, answer([omada, container]), at(0));
     expect(Object.keys(follow(NO_CASES, both, USUAL, at(0)).open)).toEqual([keyOf(container)]);
+  });
+});
+
+describe("a value somebody accepted", () => {
+  const box = source("fritzbox");
+  const handset = (id: number, value: boolean, name = `Handset ${String(id)}`): Sensor => ({
+    id: `fritzbox:handset/${String(id)}`,
+    item: "fritzbox:box",
+    name,
+    name_de: name,
+    value,
+    unit: null,
+    normal: { is: true },
+    source: box,
+  });
+  const known = (value: number | boolean) => ({ known: { by: "Sam", at: at(1), value } });
+  const home = (sensors: Sensor[], marks: Memory["marks"] = {}) => ({
+    ...remember({ ...EMPTY, marks }, answer([thing(box, "box")], { sensors }), at(0)),
+  });
+  const light = (memory: Memory) => see(memory).services[0]?.light;
+  const spare = keyOf(handset(2, false));
+
+  it("no longer makes its service noticeable, while the others still do", () => {
+    expect(light(home([handset(1, true), handset(2, false)]))).toBe("warn");
+    const marks = { [spare]: known(false) };
+    const fine = home([handset(1, true), handset(2, false, "Renamed")], marks);
+    expect(light(fine)).toBe("good");
+    expect(see(fine).services[0]?.parts.at(-1)?.values?.[1]).toMatchObject({
+      odd: true,
+      accepted: true,
+      known: { by: "Sam" },
+    });
+    expect(light(home([handset(1, false), handset(2, false)], marks))).toBe("warn");
+  });
+
+  it("stays accepted after it was fine in between", () => {
+    const marks = { [spare]: known(false) };
+    const between = remember(
+      home([handset(2, false)], marks),
+      answer([thing(box, "box")], { sensors: [handset(2, true)] }),
+      at(5),
+    );
+    const back = remember(
+      between,
+      answer([thing(box, "box")], { sensors: [handset(2, false)] }),
+      at(10),
+    );
+    expect(light(back)).toBe("good");
+  });
+
+  it("is reported again when a number gets clearly worse", () => {
+    const disk = (value: number): Sensor => ({
+      ...handset(3, true),
+      value,
+      unit: "%",
+      normal: { max: 90 },
+    });
+    const marks = { [keyOf(disk(0))]: known(91) };
+    expect([91, 94, 97].map((value) => light(home([disk(value)], marks)))).toEqual([
+      "good",
+      "good",
+      "warn",
+    ]);
+  });
+
+  it("moves from the open faults to the settled ones, and mutes for a while", () => {
+    const open = follow(NO_CASES, home([handset(2, false)]), USUAL, at(0));
+    expect(Object.keys(open.open)).toEqual([spare]);
+    const accepted = home([handset(2, false)], { [spare]: known(false) });
+    expect(follow(open, accepted, USUAL, at(5)).settled[0]?.end).toBe("known");
+    const muted = home([handset(2, false)], { [spare]: { quietUntil: at(99) } });
+    expect(light(muted)).toBe("good");
+    expect(Object.keys(follow(open, muted, USUAL, at(5)).open)).toEqual([spare]);
   });
 });
 

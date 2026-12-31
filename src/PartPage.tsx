@@ -63,7 +63,7 @@ export function SettledPage({
         </p>
       )}
       {error && <Notice tone="bad">{t("part.failed")}</Notice>}
-      {part.values && <Values rows={part.values} texts={texts} then />}
+      {part.values && <Values rows={part.values} texts={texts} times={times} then />}
       {(means || trouble?.detail) && (
         <Block title={t("part.means")}>
           {means && <p>{means}</p>}
@@ -184,7 +184,7 @@ export function PartPage({
         </p>
       )}
       {part.versions && <Versions found={found} texts={texts} />}
-      {part.values && <Values rows={part.values} texts={texts} />}
+      {part.values && <Values rows={part.values} texts={texts} times={times} manages={manages} />}
 
       {means && (
         <Block title={t("part.means")}>
@@ -241,23 +241,11 @@ export function PartPage({
           <Button onClick={() => void run("PUT", { known: !part.known })}>
             {t(part.known ? "part.not-know" : "part.know")}
           </Button>
-          {part.quietUntil ? (
-            <Button onClick={() => void run("PUT", { quietHours: 0 })}>{t("part.unmute")}</Button>
-          ) : (
-            <span className="app-actions__group">
-              <span className="app-quiet">{t("part.mute")}</span>
-              {QUIET_HOURS.map((hours) => (
-                <Button
-                  key={hours}
-                  small
-                  aria-label={`${t("part.mute")} ${t(`part.hours-${String(hours)}`)}`}
-                  onClick={() => void run("PUT", { quietHours: hours })}
-                >
-                  {t(`part.hours-${String(hours)}`)}
-                </Button>
-              ))}
-            </span>
-          )}
+          <Mute
+            quiet={part.quietUntil !== undefined}
+            t={t}
+            mute={(quietHours) => void run("PUT", { quietHours })}
+          />
           {part.gone && (
             <Button kind="danger" onClick={() => void run("DELETE")}>
               {t("part.forget")}
@@ -404,10 +392,15 @@ function normalText({ min, max }: ValueRow, { t, language }: Texts): string {
 function Values({
   rows,
   texts,
+  times,
+  manages = false,
   then = false,
 }: {
   readonly rows: readonly ValueRow[];
   readonly texts: Texts;
+  readonly times: Times;
+  /** May this person say something about a value? */
+  readonly manages?: boolean;
   /** As they were, not as they are. */
   readonly then?: boolean;
 }) {
@@ -420,29 +413,155 @@ function Values({
             <th scope="col">{t("value.name")}</th>
             <th scope="col">{t(then ? "value.then" : "value.now")}</th>
             <th scope="col">{t("value.normal")}</th>
+            {manages && <th scope="col" aria-label={t("value.say")} />}
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => {
-            const now = valueText(row.value, row.unit, texts);
-            return (
-              <tr key={row.id}>
-                <th scope="row">{row.name}</th>
-                <td>
-                  {row.odd ? (
-                    <Tag tone="warn" dot>
-                      {now}
-                    </Tag>
-                  ) : (
-                    now
-                  )}
-                </td>
-                <td>{normalText(row, texts)}</td>
-              </tr>
-            );
-          })}
+          {rows.map((row) => (
+            <Value key={row.id} row={row} texts={texts} times={times} manages={manages} />
+          ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** One value, and below it what people said about it. */
+function Value({
+  row,
+  texts,
+  times,
+  manages,
+}: {
+  readonly row: ValueRow;
+  readonly texts: Texts;
+  readonly times: Times;
+  readonly manages: boolean;
+}) {
+  const { t } = texts;
+  const { id, name, odd, accepted, known, quietUntil, note } = row;
+  const up = odd && !accepted;
+  // What is up shows its buttons at once, everything else on demand.
+  const [chosen, setChosen] = useState<boolean>();
+  const open = manages && (chosen ?? up);
+  const [error, setError] = useState(false);
+  const run = async (body: unknown) => {
+    try {
+      await send("PUT", `values/${id}`, body);
+      setError(false);
+    } catch {
+      setError(true);
+    }
+    changed();
+  };
+  const now = valueText(row.value, row.unit, texts);
+  const said = known || quietUntil || (note && !open) || open;
+  return (
+    <>
+      <tr {...(said ? { className: "app-table__more" } : {})}>
+        <th scope="row">{name}</th>
+        <td>
+          <span className="app-tags">
+            {up ? (
+              <Tag tone="warn" dot>
+                {now}
+              </Tag>
+            ) : (
+              now
+            )}
+            {known && !up && <Tag small>{t("part.known")}</Tag>}
+            {quietUntil && <Tag small>{t("part.quiet")}</Tag>}
+          </span>
+        </td>
+        <td>{normalText(row, texts)}</td>
+        {manages && (
+          <td>
+            <Button
+              small
+              aria-expanded={open}
+              aria-label={`${t("value.say")}: ${name}`}
+              onClick={() => setChosen(!open)}
+            >
+              {t(open ? "value.less" : "value.more")}
+            </Button>
+          </td>
+        )}
+      </tr>
+      {said && (
+        <tr>
+          <td colSpan={manages ? 4 : 3}>
+            {known && (
+              <p className="app-quiet">
+                {t(up ? "value.known-worse" : odd ? "value.known-by" : "value.known-waits", {
+                  by: known.by,
+                  when: times.at(known.at),
+                  value: valueText(known.value, row.unit, texts),
+                })}
+              </p>
+            )}
+            {quietUntil && (
+              <p className="app-quiet">{t("part.muted-until", { when: times.at(quietUntil) })}</p>
+            )}
+            {note && !open && <Markdown source={note} headingLevel={3} />}
+            {error && <Notice tone="bad">{t("part.failed")}</Notice>}
+            {open && (
+              <>
+                {(odd || known || quietUntil) && (
+                  <div className="app-actions">
+                    {up && (
+                      <Button onClick={() => void run({ known: true })}>{t("part.know")}</Button>
+                    )}
+                    {known && (
+                      <Button onClick={() => void run({ known: false })}>
+                        {t("part.not-know")}
+                      </Button>
+                    )}
+                    <Mute
+                      quiet={quietUntil !== undefined}
+                      t={t}
+                      mute={(quietHours) => void run({ quietHours })}
+                    />
+                  </div>
+                )}
+                <Note
+                  key={note ?? ""}
+                  note={note ?? ""}
+                  manages
+                  texts={texts}
+                  save={(text) => run({ note: text })}
+                />
+              </>
+            )}
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+function Mute({
+  quiet,
+  t,
+  mute,
+}: {
+  readonly quiet: boolean;
+  readonly t: Texts["t"];
+  readonly mute: (hours: number) => void;
+}) {
+  if (quiet) return <Button onClick={() => mute(0)}>{t("part.unmute")}</Button>;
+  return (
+    <span className="app-actions__group">
+      <span className="app-quiet">{t("part.mute")}</span>
+      {QUIET_HOURS.map((hours) => (
+        <Button
+          key={hours}
+          small
+          aria-label={`${t("part.mute")} ${t(`part.hours-${String(hours)}`)}`}
+          onClick={() => mute(hours)}
+        >
+          {t(`part.hours-${String(hours)}`)}
+        </Button>
+      ))}
+    </span>
   );
 }

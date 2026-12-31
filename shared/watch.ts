@@ -49,7 +49,18 @@ export interface ValueRow {
   readonly unit: string | null;
   readonly min?: number;
   readonly max?: number;
+  /** Out of its limits. */
   readonly odd: boolean;
+  /** Out of its limits, but a person knows about just that or has muted it: it changes no light. */
+  readonly accepted?: true;
+  /** Somebody accepted this value; it holds until taken back, also when all was well in between. */
+  readonly known?: {
+    readonly by: string;
+    readonly at: string;
+    readonly value: number | string | boolean;
+  };
+  readonly quietUntil?: string;
+  readonly note?: string;
 }
 
 /** An entry below a service. */
@@ -89,10 +100,10 @@ export interface Part {
 }
 
 /**
- * How a fault ended: in order again, only noticeable now, not named any more, not watched any more, or off
- * and allowed to be.
+ * How a fault ended: in order again, only noticeable now, not named any more, not watched any more, off and
+ * allowed to be, or a value that somebody accepted.
  */
-export type Ending = "good" | "eased" | "gone" | "unwatched" | "allowed";
+export type Ending = "good" | "eased" | "gone" | "unwatched" | "allowed" | "known";
 
 /** A fault that is over, as it was; its entry may be long gone. */
 export interface Settled {

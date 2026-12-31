@@ -203,6 +203,14 @@ body {
   text-align: start;
 }
 
+.app-table .app-table__more > * {
+  border-bottom: 0;
+}
+
+.app-table td > p {
+  margin: 0 0 8px;
+}
+
 .app-table thead th {
   color: var(--ba-muted);
   font-size: 0.875rem;
@@ -232,4 +240,8 @@ body {
   display: inline-flex;
   gap: 8px;
   align-items: center;
+}
+
+.app-table td:last-child > .ba-button {
+  float: inline-end;
 }

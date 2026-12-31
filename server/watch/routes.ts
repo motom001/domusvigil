@@ -16,6 +16,7 @@ export const watchRules = [
   rule("*", `${API}/systems*`, "monitoring"),
   rule("PUT", `${API}/options`, "monitoring"),
   rule("*", `${API}/parts/*`, "monitoring"),
+  rule("*", `${API}/values/*`, "monitoring"),
 ];
 
 const json = (body: unknown, status = 200) =>
@@ -37,19 +38,22 @@ export function watchRoutes(options: {
   const bodyOf = async (request: Request) =>
     ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
-  async function part(request: Request, slug: string): Promise<Response> {
-    if (request.method === "DELETE") return done(await monitor.forget(slug));
+  /** What a person says about an entry or about one value of it. */
+  async function part(request: Request, slug: string, value: boolean): Promise<Response> {
+    if (request.method === "DELETE" && !value) return done(await monitor.forget(slug));
     if (request.method !== "PUT") return new Response(null, { status: 405 });
+    const [setKnown, setQuiet, setNote] = value
+      ? [monitor.setValueKnown, monitor.setValueQuiet, monitor.setValueNote]
+      : [monitor.setKnown, monitor.setQuiet, monitor.setNote];
     const { known, quietHours, note } = await bodyOf(request);
     if (typeof known === "boolean")
-      return done(await monitor.setKnown(slug, known ? await actor(request) : null));
+      return done(await setKnown(slug, known ? await actor(request) : null));
     if (typeof quietHours === "number") {
       if (quietHours !== 0 && !QUIET_HOURS.some((hours) => hours === quietHours))
         return wrong("quietHours");
-      return done(await monitor.setQuiet(slug, quietHours));
+      return done(await setQuiet(slug, quietHours));
     }
-    if (typeof note === "string" && note.length <= NOTE_MAX)
-      return done(await monitor.setNote(slug, note));
+    if (typeof note === "string" && note.length <= NOTE_MAX) return done(await setNote(slug, note));
     return wrong("part");
   }
 
@@ -82,7 +86,8 @@ export function watchRoutes(options: {
         : [];
       const { method } = request;
       if (area === "connection" && !slug) return connection(request);
-      if (area === "parts" && slug) return part(request, slug);
+      if ((area === "parts" || area === "values") && slug)
+        return part(request, slug, area === "values");
       if (area === "check" && method === "POST") {
         await monitor.check();
         return new Response(null, { status: 204 });
