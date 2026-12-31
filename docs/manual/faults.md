@@ -33,4 +33,14 @@ CustosHome does not name the entry any more. If you removed or renamed it, press
 - **Your notes** belong to the entry. Write down what helped last time. Everyone with an account can read them, so passwords do not belong there.
 - **Earlier** lists past faults with their beginning and end. That shows what keeps failing.
 
+## Single values
+
+For values this works for each one by itself: **More** beside the value opens "I know about it", muting and notes. An example is a spare handset of the FRITZ!Box that is not connected and is not meant to be.
+
+- A known value no longer makes its service noticeable. It stays in the list, with "known" and your note. All other values are still watched.
+- Unlike with a fault the mark stays, also when all was well in between, until you choose **No longer known**.
+- It holds for the state you accepted. When a number gets worse by more than about 5 %, DomusVigil reports it again.
+
+## Who may do this
+
 "I know about it", muting, "Forget" and changing the notes are only for accounts that may manage.

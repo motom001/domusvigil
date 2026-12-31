@@ -24,7 +24,7 @@ import {
   sourceKey,
   toSlug,
 } from "./home.ts";
-import { type Kept, type Memory, OWN } from "./memory.ts";
+import { type Kept, type Mark, type Memory, OWN } from "./memory.ts";
 import { type Found, lookupKey, newerThan, newsLink } from "./newest.ts";
 import type { Settings } from "./settings.ts";
 
@@ -77,6 +77,25 @@ const isOutside = (sensor: Sensor, { min, max }: { min?: number; max?: number })
     return (min !== undefined && value < min) || (max !== undefined && value > max);
   return normal?.is !== undefined && value !== normal.is;
 };
+
+/** So much further from its limit is still the number a person accepted. */
+const SAME_NUMBER = 0.05;
+
+/**
+ * Is this the state somebody accepted? "Not connected" is, whenever it comes back. A number is, as long as it
+ * does not get clearly worse: who knows about a disk at 91 % still hears about 98 %.
+ */
+function isKnown(
+  known: Mark["known"],
+  { value }: Sensor,
+  { min, max }: { min?: number; max?: number },
+): boolean {
+  if (!known) return false;
+  if (typeof value !== "number" || typeof known.value !== "number") return value === known.value;
+  const room = Math.abs(known.value) * SAME_NUMBER;
+  if (max !== undefined && value > max) return known.value > max && value <= known.value + room;
+  return min !== undefined && known.value < min && value >= known.value - room;
+}
 
 /** Counts of things that are entries themselves: the entry is the message, not its number. */
 const COUNTS = new Set(["docker", "omada"]);
@@ -158,7 +177,10 @@ export function survey(memory: Memory, settings: Settings) {
       memory.items[`${from}|${sensor.item}`]?.item.status !== "ok" ||
       sensor.id.endsWith(":updates") ||
       (COUNTS.has(sensor.source.package) && troubled.has(from));
-    return [{ key, sensor, place, said, ...range, odd: !said && isOutside(sensor, range) }];
+    const odd = !said && isOutside(sensor, range);
+    const mark = memory.marks?.[key];
+    const known = odd && isKnown(mark?.known, sensor, range);
+    return [{ key, sensor, place, said, ...range, odd, known, mark }];
   });
   return { entries, values, isOff, causeOf };
 }
@@ -242,21 +264,28 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
   function valuesOf(id: string): Part[] {
     const own = values.filter((v) => v.place.id === id);
     if (!own.length) return [];
-    const rows = own.map(({ key, sensor, min, max, odd }): ValueRow => ({
-      id: toSlug(key),
-      name: isGerman(language) ? sensor.name_de : sensor.name,
-      value: sensor.value,
-      unit: sensor.unit,
-      ...(min === undefined ? {} : { min }),
-      ...(max === undefined ? {} : { max }),
-      odd,
-    }));
+    const rows = own.map(({ key, sensor, min, max, odd, known, mark }): ValueRow => {
+      const quiet = mark?.quietUntil !== undefined && mark.quietUntil > now;
+      return {
+        id: toSlug(key),
+        name: isGerman(language) ? sensor.name_de : sensor.name,
+        value: sensor.value,
+        unit: sensor.unit,
+        ...(min === undefined ? {} : { min }),
+        ...(max === undefined ? {} : { max }),
+        odd,
+        ...(odd && (known || quiet) ? { accepted: true as const } : {}),
+        ...(mark?.known ? { known: mark.known } : {}),
+        ...(quiet && mark?.quietUntil ? { quietUntil: mark.quietUntil } : {}),
+        ...(mark?.note ? { note: mark.note } : {}),
+      };
+    });
     return [
       {
         id: `n.${id}`,
         what: "values",
         name: "",
-        light: failure ? "muted" : rows.some((r) => r.odd) ? "warn" : "good",
+        light: failure ? "muted" : rows.some((r) => r.odd && !r.accepted) ? "warn" : "good",
         troubles: [],
         source: [...new Set(own.map((v) => v.sensor.source.name))].join(", "),
         values: rows,

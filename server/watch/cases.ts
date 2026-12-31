@@ -78,6 +78,7 @@ function endOf(key: string, one: Case, memory: Memory, seen: Survey): Ending | n
     if (!sensor) return "gone";
     const value = seen.values.find((v) => v.key === key);
     if (!value) return "unwatched";
+    if (value.known) return "known";
     return sensor.value === null || value.said ? null : "good";
   }
   if (seen.isOff(entry)) return "allowed";
@@ -90,9 +91,9 @@ export function follow(before: Cases, memory: Memory, settings: Settings, now: s
   const seen = survey(memory, settings);
   const open = openNow(seen);
   let settled = before.settled;
-  for (const { key, sensor, min, max, odd, place } of seen.values) {
+  for (const { key, sensor, min, max, odd, place, known } of seen.values) {
     const item = memory.items[`${sourceKey(sensor.source)}|${sensor.item}`]?.item;
-    if (!odd || !item) continue;
+    if (!odd || known || !item) continue;
     const again = settled.find(
       (c) => c.key === key && Date.parse(now) - Date.parse(c.to) < SAME_VALUE,
     );
@@ -148,6 +149,7 @@ export function settledOf(
 ): Settled[] {
   const { memory, help, language } = known;
   return settled.map(({ key, to, end, since, light, place, item, reasons, value, ...one }) => {
+    const said = memory.marks?.[key]?.note;
     const note = value ? undefined : (memory.items[key]?.note ?? one.note);
     return {
       id: toSlug(`${key}|${since}`),
@@ -178,6 +180,7 @@ export function settledOf(
                   ...(value.min === undefined ? {} : { min: value.min }),
                   ...(value.max === undefined ? {} : { max: value.max }),
                   odd: true,
+                  ...(said ? { note: said } : {}),
                 },
               ],
             }

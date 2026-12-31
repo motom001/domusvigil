@@ -36,7 +36,7 @@ export function partState({ part }: Found, { t }: Texts): string {
     return running ? `${running}, ${state}` : state;
   }
   if (part.values) {
-    const odd = part.values.filter((v) => v.odd);
+    const odd = part.values.filter((v) => v.odd && !v.accepted);
     return (odd.length ? odd : part.values.slice(0, 2))
       .map((v) => `${v.name} ${valueText(v.value, v.unit, { t })}`)
       .join(", ");

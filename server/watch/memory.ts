@@ -40,10 +40,22 @@ export interface Kept {
   readonly note?: string;
 }
 
+/** What a person said about one value, by the id of the value, so a new name does not lose it. */
+export interface Mark {
+  readonly known?: {
+    readonly by: string;
+    readonly at: string;
+    readonly value: number | string | boolean;
+  };
+  readonly quietUntil?: string;
+  readonly note?: string;
+}
+
 export interface Memory {
   readonly at: string | null;
   readonly items: Readonly<Record<string, Kept>>;
   readonly sensors: readonly Sensor[];
+  readonly marks?: Readonly<Record<string, Mark>>;
 }
 
 export const EMPTY: Memory = { at: null, items: {}, sensors: [] };
@@ -127,7 +139,8 @@ export function remember(memory: Memory, answer: Answer, now: string): Memory {
       const item = standIn(source, reason);
       items[keyOf(item)] = follow(undefined, item, now);
     }
-  return { at: now, items, sensors: answer.sensors };
+  const { marks } = memory;
+  return { at: now, items, sensors: answer.sensors, ...(marks ? { marks } : {}) };
 }
 
 const standIn = (source: Source, detail: string): Item => ({

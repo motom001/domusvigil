@@ -126,6 +126,24 @@ describe("the server", () => {
     expect((await send("/api/watch/parts/nothing", "PUT", { known: true }))?.status).toBe(404);
   });
 
+  it("takes what a person says about a single value, and takes it back", async () => {
+    await signIn();
+    await app.monitor.check();
+    const nas = async () =>
+      (await json<HomeState>(call("/api/watch/state"))).services.find((s) => s.light === "warn");
+    const row = (await nas())?.parts.flatMap((p) => p.values ?? []).find((v) => v.odd);
+    const path = `/api/watch/values/${row?.id ?? ""}`;
+    expect((await send(path, "PUT", { known: true }))?.status).toBe(204);
+    expect((await send(path, "PUT", { note: "New disks are ordered." }))?.status).toBe(204);
+    expect(await nas()).toBeUndefined();
+    expect((await send(path, "PUT", { known: false }))?.status).toBe(204);
+    expect((await nas())?.parts.flatMap((p) => p.values ?? [])).toContainEqual(
+      expect.objectContaining({ id: row?.id, note: "New disks are ordered." }),
+    );
+    expect((await send(path, "DELETE", {}))?.status).toBe(405);
+    expect((await send("/api/watch/values/nothing", "PUT", { known: true }))?.status).toBe(404);
+  });
+
   it("moves a fault to the settled ones when its entry is not watched any more", async () => {
     await signIn();
     await app.monitor.check();
@@ -170,7 +188,7 @@ describe("the server", () => {
     expect(await json(call("/api/workbench/frame"))).toMatchObject({ managed: [] });
     for (const path of ["connection", "systems"])
       expect((await call(`/api/watch/${path}`))?.status, path).toBe(403);
-    for (const path of ["check", "parts/x", "options", "systems/x"])
+    for (const path of ["check", "parts/x", "values/x", "options", "systems/x"])
       expect(
         (await send(`/api/watch/${path}`, path === "check" ? "POST" : "PUT", {}))?.status,
       ).toBe(403);
