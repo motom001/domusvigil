@@ -27,7 +27,7 @@ import {
   toSlug,
 } from "./home.ts";
 import { affectedLink, itemLink, usualAddress, valueLink } from "./links.ts";
-import { type Kept, type Memory, OWN, type Skip } from "./memory.ts";
+import { type Kept, type Memory, OWN, type Skip, withoutLost } from "./memory.ts";
 import { type Found, isFixed, lookupKey, newerThan, newsLink, runningVersion } from "./newest.ts";
 import type { Settings } from "./settings.ts";
 
@@ -113,10 +113,12 @@ interface Entry {
 }
 
 /** Which services there are, and which of them a person may choose for an entry. */
-export function servicesOf({ items, names }: Memory, settings: Settings) {
-  const everything = Object.entries(items);
+export function servicesOf(memory: Memory, settings: Settings) {
+  const { items, names } = memory;
+  const there = withoutLost(memory);
   const usual = placesOf(
-    everything.map(([key, { item, gone, pending }]) => ({
+    // With the lost ones, so the address of the others stays the same.
+    Object.entries(items).map(([key, { item, gone, pending }]) => ({
       item,
       // What is missing for one check is not gone yet.
       counts:
@@ -126,9 +128,9 @@ export function servicesOf({ items, names }: Memory, settings: Settings) {
     })),
     names,
   );
-  const services = new Map(everything.map(([, { item }]) => [usual.of(item).id, usual.of(item)]));
+  const services = new Map(there.map(([, { item }]) => [usual.of(item).id, usual.of(item)]));
   const choices = new Map(services);
-  for (const [, { item }] of everything)
+  for (const [, { item }] of there)
     if (item.kind === "container") {
       const alone = usual.alone(item);
       if (!choices.has(alone.id)) choices.set(alone.id, alone);
@@ -140,7 +142,7 @@ export function servicesOf({ items, names }: Memory, settings: Settings) {
 /** What is watched, and what is wrong with it: the same for the page and for the list of faults. */
 export function survey(memory: Memory, settings: Settings) {
   const watchedSource = (key: string) => !settings.sources[key]?.ignore;
-  const everything = Object.entries(memory.items);
+  const everything = withoutLost(memory);
   const { usual, chosen } = servicesOf(memory, settings);
   const entries: Entry[] = everything
     .filter(
@@ -498,7 +500,7 @@ export function selectionOf(
   const off = new Set(watched.filter(isOff).map((e) => e.key));
   const accepted = new Set(watched.filter(isKnownFault).map((e) => e.key));
   const odd = new Set(values.filter((v) => v.odd && !v.known).map((v) => v.key));
-  const entries = Object.entries(memory.items);
+  const entries = withoutLost(memory);
   const { usual, services } = servicesOf(memory, settings);
   const byName = new Intl.Collator(language, { numeric: true, sensitivity: "base" }).compare;
   const systems = new Map<string, System>();

@@ -92,7 +92,7 @@ function endOf(key: string, one: Case, memory: Memory, seen: Survey): Ending | n
   const kept = memory.items[itemKey];
   if (!kept) return "gone";
   const entry = seen.entries.find((e) => e.key === itemKey);
-  if (!entry) return "unwatched";
+  if (!entry) return kept.gone && kept.status === "unknown" ? "gone" : "unwatched";
   if (one.value) {
     if (kept.gone) return "gone";
     if (kept.status !== "ok" && !seen.isKnownFault(entry)) return null;

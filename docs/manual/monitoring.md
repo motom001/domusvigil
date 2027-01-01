@@ -24,6 +24,8 @@ Switch off **Watch**. The entry disappears from the Status page. **Watch this sy
 
 DomusVigil assigns containers by itself, by their image and their compose project. An app it does not know is named after its image; while it looks for newer versions, it asks the registry once how the name is written. A database stays with the app of its project, as long as there is only one. If that does not fit, choose another service under **Belongs to**, or **A service of its own**.
 
+A connection that CustosHome no longer names, because you removed it or took away the right to read it, disappears after three checks. If it comes back, so do its notes.
+
 With two connections of the same kind, such as an old and a new Home Assistant, a container goes to the one you still watch. If DomusVigil cannot tell, the page of the container asks you. Notes and marks stay when you put things together.
 
 ## Limits for values
