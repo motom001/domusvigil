@@ -36,7 +36,7 @@ import {
   installedVersion,
 } from "@basis-app/workbench/server";
 import { isAccountPage } from "../shared/account.ts";
-import { APP } from "../shared/app.ts";
+import { APP, shortVersion } from "../shared/app.ts";
 import { areas } from "../shared/areas.ts";
 import { TEXTS } from "../shared/texts.ts";
 import { isWorkPage, WORK } from "../shared/work.ts";
@@ -183,7 +183,12 @@ export function createApp({
       actor,
       person,
     },
-    app: { name: APP.name, version, repository: `https://github.com/${repository}` },
+    // What the Workbench shows; `versions` above names the whole build.
+    app: {
+      name: APP.name,
+      version: shortVersion(version),
+      repository: `https://github.com/${repository}`,
+    },
     brand: { primary: APP.colour, logo: read("../public/logo.svg") },
     counters: {
       errors: () => errors.counter(),

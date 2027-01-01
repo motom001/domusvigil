@@ -52,6 +52,7 @@ describe("the server", () => {
       key: randomBytes(32),
       publicUrl: ORIGIN,
       demo: true,
+      version: "0.2.1-next.202701010055",
       fetch: async (input) => {
         asked.push(String(input));
         return Response.json({ data: { items: [], sources: [], failed: [] } });
@@ -142,6 +143,16 @@ describe("the server", () => {
     );
     expect((await send(path, "DELETE", {}))?.status).toBe(405);
     expect((await send("/api/watch/values/nothing", "PUT", { known: true }))?.status).toBe(404);
+  });
+
+  it("shows the plain number on the version card, and the whole build under Versions", async () => {
+    await signIn();
+    const { cards } = await json<{ cards: { id: string; value: unknown }[] }>(
+      call("/api/workbench/overview"),
+    );
+    expect(cards.find((card) => card.id === "version")?.value).toBe("0.2.1");
+    const { build } = await json<{ build: { version: string } }>(call("/api/workbench/versions"));
+    expect(build.version).toBe("0.2.1-next.202701010055");
   });
 
   it("skips just the newer version a person saw, and shows it again", async () => {

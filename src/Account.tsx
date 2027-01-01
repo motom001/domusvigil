@@ -11,7 +11,7 @@ import {
 } from "@basis-app/workbench";
 import { repository } from "../package.json";
 import { accountHref } from "../shared/account.ts";
-import { APP, STORAGE_PREFIX } from "../shared/app.ts";
+import { APP, shortVersion, STORAGE_PREFIX } from "../shared/app.ts";
 import { version } from "./version.ts";
 
 /** Needs routes of the server first (guide "server", OAuth and API keys); then take it out here. */
@@ -54,7 +54,7 @@ export function AccountWindow({
       storagePrefix={STORAGE_PREFIX}
       about={{
         name: APP.name,
-        version,
+        version: shortVersion(version),
         licence: "Apache-2.0",
         source: `https://github.com/${repository}`,
       }}
