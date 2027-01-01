@@ -28,16 +28,16 @@ With two connections of the same kind, such as an old and a new Home Assistant, 
 
 ## Limits for values
 
-When a system has values, such as storage used, they stand below the entries. **Normal from** and **Normal up to** decide when a value becomes noticeable, in the unit beside the field. An empty field takes the usual limit, shown in it in grey.
+When a system has values, such as storage used, they stand right below the entry they belong to. **Normal from** and **Normal up to** decide when a value becomes noticeable, in the unit beside the field. An empty field takes the usual limit, shown in it in grey. For a duration, such as the uptime, it is hours. Your limits also stand on the Status page, at the value under **Normal**.
 
 A value that is yes or no has one choice instead, **Normal is**. When something is meant to stay off, choose **No**, and DomusVigil reports it as soon as it is on.
 
 ## Jump straight into the system
 
-Enter under **Address in the browser** where you open the system yourself, such as `https://homeassistant.example.org`. From then on the name of a value is a link, here and on its page, and an entry shows **Open in …**.
+This is optional, monitoring works without it. CustosHome does not say where you open a system in the browser. So enter it at the bottom under **Address in the browser**, such as `https://homeassistant.example.org`. From then on the name of a value is a link, here and on its page, and an entry shows **Open in …**.
 
 - **Home Assistant:** “Devices not reachable” opens the list of entities, filtered by “unavailable”. It has more rows than DomusVigil counts devices, because most devices have several entities. Updates, repairs, integrations and devices open their own page. Integrations that do not load are marked there; Home Assistant has no filter for them.
-- **GitHub:** The links work without an address and lead to the Dependabot alerts, pull requests and issues of the repository.
+- **GitHub:** The links work without an address, so the field is missing there. They lead to the Dependabot alerts, pull requests and issues of the repository.
 - **Other systems** open their start page.
 
 ## How often DomusVigil looks

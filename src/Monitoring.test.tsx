@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { createTexts } from "@basis-app/workbench";
 import { TEXTS } from "../shared/texts.ts";
 import type { Selection } from "../shared/watch.ts";
@@ -14,6 +14,8 @@ const value = {
   is: null,
   usualIs: null,
   odd: false,
+  at: "app",
+  of: "app",
 };
 const selection: Selection = {
   options: { minutes: 5, lookUp: true, every: 24, at: "03:00", weekday: 1, zone: "UTC" },
@@ -42,6 +44,7 @@ const selection: Selection = {
       ],
       values: [
         { ...value, key: "down", name: "Download", value: 292, unit: "Mbit/s" },
+        { ...value, key: "uptime", name: "Laufzeit", value: 72000, min: 7200, unit: "s" },
         { ...value, key: "phones", name: "Telefone", value: 3, unit: null },
         { ...value, key: "fallback", name: "Fallback", value: false, unit: null },
       ],
@@ -74,9 +77,28 @@ describe("what is watched of a system", () => {
     expect(names).toEqual([
       "Download: Normal ab (Mbit/s)",
       "Download: Normal bis (Mbit/s)",
+      "Laufzeit: Normal ab (Stunden)",
+      "Laufzeit: Normal bis (Stunden)",
       "Telefone: Normal ab",
       "Telefone: Normal bis",
     ]);
+  });
+
+  it("takes the limits of a duration in hours", () => {
+    const from = screen.getByLabelText<HTMLInputElement>("Laufzeit: Normal ab (Stunden)");
+    expect(from.value).toBe("2");
+    fireEvent.change(from, { target: { value: "0.333" } });
+    expect(from.value).toBe("0.333");
+  });
+
+  it("shows the values with their entry and locks them with it", () => {
+    const table = screen.getByRole("table", { name: "Messwerte von app" });
+    const down = within(table).getByRole<HTMLButtonElement>("switch", {
+      name: "Download: Überwachen",
+    });
+    expect(down.disabled).toBe(false);
+    fireEvent.click(screen.getByRole("switch", { name: "app: Überwachen" }));
+    expect(down.disabled).toBe(true);
   });
 
   it("lets a person say which state of a yes or no is normal", () => {
@@ -93,7 +115,7 @@ describe("what is watched of a system", () => {
     screen.getByText("Prüft, ob Box antwortet und was es über seinen eigenen Zustand sagt.");
     const report = screen.getByText("Das Kabel ist lose.", { exact: false });
     expect(report.closest("ul")?.hidden).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Was es melden kann" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Was es melden kann/u }));
     expect(report.closest("ul")?.hidden).toBe(false);
     screen.getByText("Container läuft nicht");
   });

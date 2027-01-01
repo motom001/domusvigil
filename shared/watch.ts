@@ -224,6 +224,10 @@ export interface SystemValue {
   readonly usualIs: boolean | null;
   /** Noticeable right now. */
   readonly odd: boolean;
+  /** The key of the entry it stands with. */
+  readonly at: string;
+  /** The key of the entry CustosHome takes it from; not watched, its values are not either. */
+  readonly of: string;
   /** Counts waiting updates: those change no light, whatever the number. */
   readonly updates?: true;
 }

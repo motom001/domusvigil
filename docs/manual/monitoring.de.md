@@ -28,16 +28,16 @@ Bei zwei Verbindungen derselben Art, etwa einem alten und einem neuen Home Assis
 
 ## Grenzen für Messwerte
 
-Hat ein System Messwerte, etwa belegten Speicher, stehen sie unter den Einträgen. **Normal ab** und **Normal bis** legen fest, wann ein Wert auffällig wird, in der Einheit neben dem Feld. Ein leeres Feld übernimmt die übliche Grenze, die grau darin steht.
+Hat ein System Messwerte, etwa belegten Speicher, stehen sie direkt unter dem Eintrag, zu dem sie gehören. **Normal ab** und **Normal bis** legen fest, wann ein Wert auffällig wird, in der Einheit neben dem Feld. Ein leeres Feld übernimmt die übliche Grenze, die grau darin steht. Bei einer Dauer, etwa der Laufzeit, sind es Stunden. Deine Grenzen stehen auch in der Lage, beim Messwert unter **Normal**.
 
 Bei einem Messwert, der nur ja oder nein sein kann, wählst du stattdessen bei **Normal ist**, welcher Zustand richtig ist. Soll etwas dauerhaft aus bleiben, wähle **Nein**. Sobald es an ist, meldet DomusVigil es.
 
 ## Direkt ins System springen
 
-Trage unter **Adresse im Browser** ein, unter welcher Adresse du das System selbst öffnest, etwa `https://homeassistant.example.org`. Danach ist der Name eines Messwerts ein Link, hier und auf seiner Seite, und an einem Eintrag steht **In … öffnen**.
+Das ist freiwillig, die Überwachung läuft auch ohne. CustosHome verrät nicht, wo du ein System im Browser öffnest. Trage es deshalb ganz unten bei **Adresse im Browser** ein, etwa `https://homeassistant.example.org`. Danach ist der Name eines Messwerts ein Link, hier und auf seiner Seite, und an einem Eintrag steht **In … öffnen**.
 
 - **Home Assistant:** „Nicht erreichbare Geräte“ öffnet die Liste der Entitäten, gefiltert auf „nicht verfügbar“. Dort stehen mehr Zeilen, als DomusVigil Geräte zählt, denn ein Gerät hat meist mehrere Entitäten. Updates, Reparaturen, Integrationen und Geräte öffnen ihre eigene Seite. Integrationen, die nicht laden, sind dort markiert; einen Filter dafür hat Home Assistant nicht.
-- **GitHub:** Die Links gehen ohne Adresse, zu den Dependabot-Warnungen, Pull Requests und Issues des Repositorys.
+- **GitHub:** Die Links gehen ohne Adresse, deshalb fehlt das Feld dort. Sie führen zu den Dependabot-Warnungen, Pull Requests und Issues des Repositorys.
 - **Andere Systeme** öffnen ihre Startseite.
 
 ## Wie oft DomusVigil nachsieht

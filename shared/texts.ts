@@ -236,6 +236,9 @@ const en = {
     "Checks whether the Omada controller answers, gateways, switches and access points are connected, and the internet line works.",
   "monitoring.about-other": "Checks whether {name} answers and what it says about its own state.",
   "monitoring.reports": "What it can report",
+  "monitoring.reports-count": "{count} possible messages, explained",
+  "monitoring.reports-one": "1 possible message, explained",
+  "monitoring.values-of": "Values of {name}",
   "monitoring.entries-lead":
     "“Now” is the last result. When an entry is broken or noticeable, it stands on the Status page, under the service it belongs to.",
   "monitoring.now": "Now",
@@ -245,9 +248,9 @@ const en = {
     "There are no values at the moment, because this system cannot be read: {why}.",
   "monitoring.values-none": "This system offers no values.",
   "monitoring.updates": "never changes the light",
-  "monitoring.address": "Address in the browser",
+  "monitoring.address": "Address in the browser (optional)",
   "monitoring.address-hint":
-    "With it, values and entries lead straight into this system. Use the address you open it with yourself.",
+    "Monitoring works without it. CustosHome reads {name}, but does not tell DomusVigil where you open it in the browser. With the address, values and entries become links that lead you straight there.",
   "monitoring.entries": "Entries",
   "monitoring.entry": "Entry",
   "monitoring.watch": "Watch",
@@ -578,6 +581,9 @@ const de: Record<keyof typeof en, string> = {
   "monitoring.about-other":
     "Prüft, ob {name} antwortet und was es über seinen eigenen Zustand sagt.",
   "monitoring.reports": "Was es melden kann",
+  "monitoring.reports-count": "{count} mögliche Meldungen, erklärt",
+  "monitoring.reports-one": "1 mögliche Meldung, erklärt",
+  "monitoring.values-of": "Messwerte von {name}",
   "monitoring.entries-lead":
     "„Jetzt“ ist das letzte Ergebnis. Ist ein Eintrag gestört oder auffällig, steht er in der Lage, und zwar bei dem Dienst, zu dem er gehört.",
   "monitoring.now": "Jetzt",
@@ -587,9 +593,9 @@ const de: Record<keyof typeof en, string> = {
     "Gerade gibt es keine Messwerte, weil sich dieses System nicht lesen lässt: {why}.",
   "monitoring.values-none": "Dieses System liefert keine Messwerte.",
   "monitoring.updates": "ändert die Ampel nie",
-  "monitoring.address": "Adresse im Browser",
+  "monitoring.address": "Adresse im Browser (freiwillig)",
   "monitoring.address-hint":
-    "Damit führen Messwerte und Einträge direkt in dieses System. Es muss die Adresse sein, unter der du es selbst öffnest.",
+    "Die Überwachung läuft auch ohne. CustosHome liest {name} zwar aus, verrät DomusVigil aber nicht, wo du es im Browser öffnest. Mit der Adresse werden Messwerte und Einträge zu Links, die dich direkt dorthin bringen.",
   "monitoring.entries": "Einträge",
   "monitoring.entry": "Eintrag",
   "monitoring.watch": "Überwachen",

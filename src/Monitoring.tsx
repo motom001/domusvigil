@@ -1,5 +1,5 @@
 /** Workbench: what is watched, by connection, because connections are what is set up there. */
-import { useEffect, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useState, type FormEvent } from "react";
 import {
   Disclosure,
   EntryList,
@@ -27,7 +27,7 @@ import {
 } from "../shared/watch.ts";
 import { changed, send, useWatch } from "./home.ts";
 import { Lookups } from "./Lookups.tsx";
-import { ValueName, valueText } from "./parts.tsx";
+import { HOUR, hoursText, limitIn, ValueName, valueText } from "./parts.tsx";
 
 const OPTIONS = "options";
 const barTexts = ({ language }: Texts) =>
@@ -291,10 +291,20 @@ function About({ system, t }: { readonly system: System; readonly t: Texts["t"] 
       </p>
       {system.reports.length > 0 && (
         <>
-          <Disclosure open={open} onToggle={() => setOpen(!open)} controls="app-reports">
+          <Disclosure
+            framed
+            open={open}
+            onToggle={() => setOpen(!open)}
+            controls="app-reports"
+            hint={
+              system.reports.length === 1
+                ? t("monitoring.reports-one")
+                : t("monitoring.reports-count", { count: system.reports.length })
+            }
+          >
             {t("monitoring.reports")}
           </Disclosure>
-          <ul id="app-reports" hidden={!open}>
+          <ul id="app-reports" className="ba-disclosure-body" hidden={!open}>
             {system.reports.map(({ name, means }) => (
               <li key={name}>
                 <strong>{name}.</strong> {means}
@@ -363,6 +373,125 @@ function SystemForm({
   // "May be off: Off" would puzzle.
   const yesNo = { ...onOff, on: t("monitoring.yes"), off: t("monitoring.no") };
 
+  // New since the form was opened, or of an entry that is gone.
+  const lost = system.values.filter((value) => !items.has(value.at));
+  const valueTable = (name: string, rows: System["values"]) => (
+    <table className="app-table" aria-label={t("monitoring.values-of", { name })}>
+      <thead>
+        <tr>
+          <th scope="col">{t("value.name")}</th>
+          <th scope="col">{t("value.now")}</th>
+          <th scope="col">{t("monitoring.watch")}</th>
+          {rows.every(({ value }) => typeof value === "boolean") ? (
+            <th scope="col" colSpan={2}>
+              {t("value.normal")}
+            </th>
+          ) : (
+            <>
+              <th scope="col">{t("monitoring.min")}</th>
+              <th scope="col">{t("monitoring.max")}</th>
+            </>
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => {
+          const own = values.get(row.key);
+          if (!own) return null;
+          const idle = off || items.get(row.of)?.watch === false;
+          const hours = row.unit === "s";
+          const unit = hours ? hoursText(texts.language) : row.unit;
+          const limit = (which: "min" | "max", usual: number | null) => {
+            const typed = own[which];
+            return (
+              typeof row.value === "number" && (
+                <span className="ba-unit">
+                  <input
+                    type="number"
+                    step="any"
+                    aria-label={`${row.name}: ${t(`monitoring.${which}`)}${unit ? ` (${unit})` : ""}`}
+                    placeholder={
+                      usual === null ? "" : limitIn(usual, row.unit).toLocaleString(texts.language)
+                    }
+                    disabled={idle || !own.watch}
+                    value={typed === null ? "" : limitIn(typed, row.unit)}
+                    onChange={(event) =>
+                      setValue(row.key, {
+                        [which]:
+                          event.target.value === ""
+                            ? null
+                            : event.target.valueAsNumber * (hours ? HOUR : 1),
+                      })
+                    }
+                  />
+                  {unit && <span aria-hidden="true">{unit}</span>}
+                </span>
+              )
+            );
+          };
+          return (
+            <tr key={row.key} id={toSlug(row.key)}>
+              <th scope="row">
+                <ValueName name={row.name} link={row.link} t={t} />
+              </th>
+              <td>
+                {valueText(row.value, row.unit, texts)}{" "}
+                {row.odd && (
+                  <Tag tone="warn" dot small>
+                    {t("light.warn")}
+                  </Tag>
+                )}
+                {row.updates && (
+                  <div className="app-quiet app-small">{t("monitoring.updates")}</div>
+                )}
+              </td>
+              <td>
+                <Switch
+                  hideLabel
+                  label={`${row.name}: ${t("monitoring.watch")}`}
+                  texts={onOff}
+                  checked={own.watch}
+                  disabled={idle}
+                  onChange={(watch) => setValue(row.key, { watch })}
+                />
+              </td>
+              {typeof row.value === "boolean" || row.usualIs !== null || own.is !== null ? (
+                <td colSpan={2}>
+                  <label className="app-normal">
+                    <span>{t("monitoring.is")}</span>
+                    <select
+                      aria-label={`${row.name}: ${t("monitoring.is")}`}
+                      value={own.is === null ? "" : String(own.is)}
+                      disabled={idle || !own.watch}
+                      onChange={({ target: { value } }) =>
+                        setValue(row.key, { is: value === "" ? null : value === "true" })
+                      }
+                    >
+                      <option value="">
+                        {row.usualIs === null
+                          ? t("monitoring.is-any")
+                          : t("monitoring.usual", {
+                              name: row.usualIs ? yesNo.on : yesNo.off,
+                            })}
+                      </option>
+                      <option value="true">{yesNo.on}</option>
+                      <option value="false">{yesNo.off}</option>
+                    </select>
+                  </label>
+                </td>
+              ) : (
+                <>
+                  <td>{limit("min", row.usualMin)}</td>
+                  <td>{limit("max", row.usualMax)}</td>
+                </>
+              )}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+
   return (
     <form onSubmit={submit} onKeyDown={draft.onKeyDown}>
       <PageHead
@@ -380,21 +509,11 @@ function SystemForm({
         onChange={(watch) => setForm({ ...form, watch })}
       />
       <About system={system} t={t} />
-      <div className="app-form app-address">
-        <label className="app-field">
-          <span>{t("monitoring.address")}</span>
-          <input
-            type="url"
-            maxLength={500}
-            placeholder={system.usualAddress || "https://"}
-            value={form.address}
-            onChange={(event) => setForm({ ...form, address: event.target.value })}
-          />
-          <small className="app-quiet">{t("monitoring.address-hint")}</small>
-        </label>
-      </div>
       <h2 className="app-title">{t("monitoring.entries")}</h2>
-      <p className="app-quiet app-lead">{t("monitoring.entries-lead")}</p>
+      <p className="app-quiet app-lead">
+        {t("monitoring.entries-lead")}
+        {system.values.length > 0 && ` ${t("monitoring.values-lead")}`}
+      </p>
       <div className="app-scroll">
         <table className="app-table">
           <thead>
@@ -412,164 +531,95 @@ function SystemForm({
               const own = items.get(key);
               // New since the form was opened.
               if (!own) return null;
+              const rows = system.values.filter((value) => value.at === key);
               return (
-                <tr key={key} id={toSlug(key)}>
-                  <th scope="row">{name}</th>
-                  <td>
-                    <ItemNow item={item} t={t} />
-                  </td>
-                  <td>
-                    <Switch
-                      hideLabel
-                      label={`${name}: ${t("monitoring.watch")}`}
-                      texts={onOff}
-                      checked={own.watch}
-                      disabled={off}
-                      onChange={(watch) => setItem(key, { watch })}
-                    />
-                  </td>
-                  {containers && (
+                <Fragment key={key}>
+                  <tr id={toSlug(key)} {...(rows.length ? { className: "app-table__more" } : {})}>
+                    <th scope="row">{name}</th>
                     <td>
-                      {kind === "container" && (
-                        <Switch
-                          hideLabel
-                          label={`${name}: ${t("monitoring.may-be-off")}`}
-                          texts={yesNo}
-                          checked={own.mayBeOff}
-                          disabled={off || !own.watch}
-                          onChange={(mayBeOff) => setItem(key, { mayBeOff })}
-                        />
-                      )}
+                      <ItemNow item={item} t={t} />
                     </td>
+                    <td>
+                      <Switch
+                        hideLabel
+                        label={`${name}: ${t("monitoring.watch")}`}
+                        texts={onOff}
+                        checked={own.watch}
+                        disabled={off}
+                        onChange={(watch) => setItem(key, { watch })}
+                      />
+                    </td>
+                    {containers && (
+                      <td>
+                        {kind === "container" && (
+                          <Switch
+                            hideLabel
+                            label={`${name}: ${t("monitoring.may-be-off")}`}
+                            texts={yesNo}
+                            checked={own.mayBeOff}
+                            disabled={off || !own.watch}
+                            onChange={(mayBeOff) => setItem(key, { mayBeOff })}
+                          />
+                        )}
+                      </td>
+                    )}
+                    <td>
+                      <select
+                        aria-label={`${name}: ${t("monitoring.service")}`}
+                        value={own.service}
+                        disabled={off || !own.watch}
+                        onChange={(event) => setItem(key, { service: event.target.value })}
+                      >
+                        <option value="">{t("monitoring.usual", { name: usual })}</option>
+                        {alone && <option value={alone}>{t("monitoring.alone")}</option>}
+                        {services.map((service) => (
+                          <option key={service.id} value={service.id}>
+                            {service.name}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
+                  {rows.length > 0 && (
+                    <tr>
+                      <td colSpan={containers ? 5 : 4} className="app-table__values">
+                        {valueTable(name, rows)}
+                      </td>
+                    </tr>
                   )}
-                  <td>
-                    <select
-                      aria-label={`${name}: ${t("monitoring.service")}`}
-                      value={own.service}
-                      disabled={off || !own.watch}
-                      onChange={(event) => setItem(key, { service: event.target.value })}
-                    >
-                      <option value="">{t("monitoring.usual", { name: usual })}</option>
-                      {alone && <option value={alone}>{t("monitoring.alone")}</option>}
-                      {services.map((service) => (
-                        <option key={service.id} value={service.id}>
-                          {service.name}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                </tr>
+                </Fragment>
               );
             })}
           </tbody>
         </table>
       </div>
-      <h2 className="app-title">{t("monitoring.values")}</h2>
-      {system.values.length === 0 ? (
+      {system.values.length === 0 && (
         <p className="app-quiet app-lead">
           {unread ? t("monitoring.values-unread", { why: unread }) : t("monitoring.values-none")}
         </p>
-      ) : (
+      )}
+      {lost.length > 0 && (
         <>
-          <p className="app-quiet app-lead">{t("monitoring.values-lead")}</p>
-          <div className="app-scroll">
-            <table className="app-table">
-              <thead>
-                <tr>
-                  <th scope="col">{t("value.name")}</th>
-                  <th scope="col">{t("value.now")}</th>
-                  <th scope="col">{t("monitoring.watch")}</th>
-                  <th scope="col">{t("monitoring.min")}</th>
-                  <th scope="col">{t("monitoring.max")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {system.values.map((row) => {
-                  const own = values.get(row.key);
-                  if (!own) return null;
-                  const limit = (which: "min" | "max", usual: number | null) =>
-                    typeof row.value === "number" && (
-                      <span className="ba-unit">
-                        <input
-                          type="number"
-                          step="any"
-                          aria-label={`${row.name}: ${t(`monitoring.${which}`)}${row.unit ? ` (${row.unit})` : ""}`}
-                          placeholder={usual?.toLocaleString(texts.language) ?? ""}
-                          disabled={off || !own.watch}
-                          value={own[which] ?? ""}
-                          onChange={(event) =>
-                            setValue(row.key, {
-                              [which]:
-                                event.target.value === "" ? null : event.target.valueAsNumber,
-                            })
-                          }
-                        />
-                        {row.unit && <span aria-hidden="true">{row.unit}</span>}
-                      </span>
-                    );
-                  return (
-                    <tr key={row.key} id={toSlug(row.key)}>
-                      <th scope="row">
-                        <ValueName name={row.name} link={row.link} t={t} />
-                      </th>
-                      <td>
-                        {valueText(row.value, row.unit, texts)}{" "}
-                        {row.odd && (
-                          <Tag tone="warn" dot small>
-                            {t("light.warn")}
-                          </Tag>
-                        )}
-                        {row.updates && (
-                          <div className="app-quiet app-small">{t("monitoring.updates")}</div>
-                        )}
-                      </td>
-                      <td>
-                        <Switch
-                          hideLabel
-                          label={`${row.name}: ${t("monitoring.watch")}`}
-                          texts={onOff}
-                          checked={own.watch}
-                          disabled={off}
-                          onChange={(watch) => setValue(row.key, { watch })}
-                        />
-                      </td>
-                      {typeof row.value === "boolean" || row.usualIs !== null || own.is !== null ? (
-                        <td colSpan={2}>
-                          <label className="app-normal">
-                            <span>{t("monitoring.is")}</span>
-                            <select
-                              aria-label={`${row.name}: ${t("monitoring.is")}`}
-                              value={own.is === null ? "" : String(own.is)}
-                              disabled={off || !own.watch}
-                              onChange={({ target: { value } }) =>
-                                setValue(row.key, { is: value === "" ? null : value === "true" })
-                              }
-                            >
-                              <option value="">
-                                {row.usualIs === null
-                                  ? t("monitoring.is-any")
-                                  : t("monitoring.usual", {
-                                      name: row.usualIs ? yesNo.on : yesNo.off,
-                                    })}
-                              </option>
-                              <option value="true">{yesNo.on}</option>
-                              <option value="false">{yesNo.off}</option>
-                            </select>
-                          </label>
-                        </td>
-                      ) : (
-                        <>
-                          <td>{limit("min", row.usualMin)}</td>
-                          <td>{limit("max", row.usualMax)}</td>
-                        </>
-                      )}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <h2 className="app-title">{t("monitoring.values")}</h2>
+          <div className="app-scroll">{valueTable(system.name, lost)}</div>
         </>
+      )}
+      {(!system.usualAddress || saved.address) && (
+        <div className="app-form app-address">
+          <label className="app-field">
+            <span>{t("monitoring.address")}</span>
+            <input
+              type="url"
+              maxLength={500}
+              placeholder={system.usualAddress || "https://"}
+              value={form.address}
+              onChange={(event) => setForm({ ...form, address: event.target.value })}
+            />
+            <small className="app-quiet">
+              {t("monitoring.address-hint", { name: system.name })}
+            </small>
+          </label>
+        </div>
       )}
       <SaveBar draft={draft} item={system.name} texts={barTexts(texts)} busy={busy} />
     </form>
