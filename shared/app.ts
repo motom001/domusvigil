@@ -11,5 +11,8 @@ export const APP = {
   colourDarkInk: "#111111",
 } as const;
 
+/** For reading: "0.2.1" for the build "0.2.1-next.202701010055"; Workbench → Versions names the whole build. */
+export const shortVersion = (version: string) => version.replace(/[-+].*$/u, "");
+
 /** What the page keeps in the browser (column widths, font size) starts with this. */
 export const STORAGE_PREFIX = `${APP.prefix.toLowerCase()}:`;
