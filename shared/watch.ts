@@ -75,12 +75,14 @@ export interface ValueRow {
 export interface Part {
   /** Fit for an address. */
   readonly id: string;
-  readonly what: "item" | "versions" | "values";
+  readonly what: "item" | "versions";
   readonly kind?: "container" | "device" | "app" | "repository" | "other";
-  /** As the system calls it; empty for versions and values, the page names those. */
+  /** As the system calls it; empty for versions, the page names those. */
   readonly name: string;
   readonly light: Light;
   readonly troubles: readonly Trouble[];
+  /** What "in order" means here, while it is. */
+  readonly fine?: string;
   /** When the state began, as far as DomusVigil has seen it. */
   readonly since?: string;
   /** It was so at the first look, so nobody knows when it began. */
@@ -108,7 +110,10 @@ export interface Part {
     readonly to: string;
   }[];
   readonly versions?: readonly VersionRow[];
+  /** The values that belong to this entry. */
   readonly values?: readonly ValueRow[];
+  /** Only a value is noticeable, the entry itself has no fault to report. */
+  readonly byValue?: true;
 }
 
 /**

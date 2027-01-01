@@ -151,6 +151,26 @@ describe("the work area", () => {
     expect(screen.getByRole("button", { name: "Wieder anzeigen" })).toBeTruthy();
   });
 
+  it("shows the values with their entry, and says when only one of them is noticeable", async () => {
+    const values = [
+      { id: "a", name: "Mobilteil Küche verbunden", value: false, unit: null, odd: true },
+    ] as const;
+    const entry = { kind: "other", name: "Telefonie", troubles: [], values } as const;
+    show(state({ ...entry, light: "warn", byValue: true }), { view: "garden" });
+    expect(await screen.findByText("Ein Messwert von Telefonie ist ungewöhnlich")).toBeTruthy();
+    expect(screen.getByText("Mobilteil Küche verbunden nein")).toBeTruthy();
+    // The only "known" is that of the value.
+    expect(screen.getAllByRole("button", { name: "Ist bekannt" })).toHaveLength(1);
+    expect(screen.queryByText("Hier ist nichts zu tun.")).toBeNull();
+    cleanup();
+    show(state({ ...entry, light: "good", values: [{ ...values[0], accepted: true }] }), {
+      view: "garden",
+    });
+    expect(await screen.findByText("Telefonie: nichts zu tun")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Messwerte" })).toBeTruthy();
+    expect(screen.getByText("Mobilteil Küche verbunden")).toBeTruthy();
+  });
+
   it("does not claim that all is well without an answer", async () => {
     show(state({}, { failure: { why: "unreachable", since: "2026-01-01T12:05:00Z" } }));
     expect(await screen.findByText(/CustosHome antwortet nicht/u)).toBeTruthy();

@@ -127,6 +127,7 @@ const en = {
   "part.said": "The system says: {detail}",
   "part.cause":
     "The cause is probably {name}. When that works again, this one can be checked again.",
+  "part.fine": "What “in order” means here",
   "part.good-lead": "There is nothing to do here.",
   "part.off-lead": "It is off, and you allowed that in the Workbench.",
   "part.checking-lead":
@@ -184,12 +185,11 @@ const en = {
   "version.skipped-named": "{version} skipped",
   "version.skipped-by": "Skipped by {by}, {when}. The next version is shown again.",
   "version.title-skipped": "New version for {service} skipped",
-  "value.odd-title": "A value of {service} is out of the normal range",
+  "value.odd-title": "A value of {name} is out of the normal range",
   "value.odd-means": "It still works, but something is different from usual.",
   "value.odd-step-1": "Look at the marked value in the system itself.",
   "value.odd-step-2":
     "If that is meant to be so, choose “I know about it”, or change the limits in the Workbench under Monitoring.",
-  "value.title": "Values of {service}",
   "value.name": "Value",
   "value.now": "Now",
   "value.then": "Then",
@@ -432,6 +432,7 @@ const de: Record<keyof typeof en, string> = {
   "part.said": "Das System sagt: {detail}",
   "part.cause":
     "Die Ursache ist vermutlich {name}. Läuft das wieder, lässt sich auch das hier wieder prüfen.",
+  "part.fine": "Was hier „in Ordnung“ heißt",
   "part.good-lead": "Hier ist nichts zu tun.",
   "part.off-lead": "Es ist aus, und das hast du in der Werkbank erlaubt.",
   "part.checking-lead":
@@ -490,12 +491,11 @@ const de: Record<keyof typeof en, string> = {
   "version.skipped-named": "{version} übersprungen",
   "version.skipped-by": "Übersprungen von {by}, {when}. Die nächste Version wird wieder angezeigt.",
   "version.title-skipped": "Neue Version für {service} übersprungen",
-  "value.odd-title": "Ein Messwert von {service} ist ungewöhnlich",
+  "value.odd-title": "Ein Messwert von {name} ist ungewöhnlich",
   "value.odd-means": "Noch läuft alles, aber etwas ist anders als sonst.",
   "value.odd-step-1": "Den markierten Wert im System selbst ansehen.",
   "value.odd-step-2":
     "Ist das so gewollt, „Ist bekannt“ wählen oder die Grenzen in der Werkbank unter Überwachung ändern.",
-  "value.title": "Messwerte von {service}",
   "value.name": "Messwert",
   "value.now": "Jetzt",
   "value.then": "Damals",
