@@ -243,59 +243,6 @@ body {
   }
 }
 
-.app-card-again {
-  position: relative;
-}
-
-.app-card-again .ba-wb-card__title {
-  padding-right: 36px;
-}
-
-.app-again {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid var(--ba-line);
-  border-radius: var(--ba-radius);
-  background: none;
-  color: var(--ba-ink);
-  font-size: 1.1rem;
-  cursor: pointer;
-}
-
-.app-again:hover,
-.app-again:focus-visible,
-.app-again[aria-busy] {
-  border-color: var(--ba-accent);
-  background: var(--ba-accent-soft);
-  color: var(--ba-accent);
-}
-
-.app-again[aria-busy] {
-  cursor: progress;
-}
-
-.app-again[aria-busy] svg {
-  animation: app-turn 1s linear infinite;
-}
-
-@keyframes app-turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app-again[aria-busy] svg {
-    animation-duration: 4s;
-  }
-}
-
 .app-title {
   margin: 22px 0 8px;
   font-size: 1.05rem;

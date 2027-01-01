@@ -1,6 +1,6 @@
-/** From when the shown state is: the last status check and the last version check, each a card with its button. */
+/** From when the shown state is: the last status check and the last version check, each a tile with its button. */
 import { type ReactNode, useState } from "react";
-import { Notice, useLive } from "@basis-app/ui";
+import { INFO_TILE_TEXTS_DE, INFO_TILE_TEXTS_EN, InfoTile, useLive } from "@basis-app/ui";
 import type { Texts } from "@basis-app/workbench";
 import { areas } from "../shared/areas.ts";
 import type { CheckRun, HomeState } from "../shared/watch.ts";
@@ -20,7 +20,7 @@ export function Freshness({
 }: {
   readonly texts: Texts;
   readonly state: HomeState;
-  /** Cards that stand before these two. */
+  /** Tiles that stand before these two. */
   readonly children?: ReactNode;
   /** May this person start a check? */
   readonly manages: boolean;
@@ -29,22 +29,21 @@ export function Freshness({
   const { t, language } = texts;
   const times = useTimes(language);
   const [asked, setAsked] = useState<readonly Job[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const looking = asked.includes("lookups") || lookup?.busy === true;
   useLive(load, { on: looking || asked.length > 0, every: LIVE_MS });
 
+  /** What goes wrong stands in the tile. */
   async function start(job: Job) {
     setAsked((old) => [...old, job]);
-    setError(null);
     try {
-      const answer = await send<unknown>("POST", job);
-      // One check without an answer is no fault of the home yet, but the person who asked wants to know.
-      const why = job === "check" ? (answer as CheckRun | null)?.failure : undefined;
-      if (why) setError(`failure.${why}`);
+      const answer = await send<unknown>("POST", job).catch(() => {
+        throw new Error(t("fresh.error"));
+      });
       await load();
       changed();
-    } catch {
-      setError("fresh.error");
+      // One check without an answer is no fault of the home yet, but the person who asked wants to know.
+      const why = job === "check" ? (answer as CheckRun | null)?.failure : undefined;
+      if (why) throw new Error(t(`failure.${why}`));
     } finally {
       setAsked((old) => old.filter((one) => one !== job));
     }
@@ -65,119 +64,49 @@ export function Freshness({
   const [lookedAt, lookedAgo] = when(lookup?.at ?? null);
   const failed = lookup?.failed ?? 0;
   const checking = asked.includes("check");
+  const common = { texts: language.startsWith("de") ? INFO_TILE_TEXTS_DE : INFO_TILE_TEXTS_EN };
 
   return (
-    <>
-      <ul className="ba-wb-cards app-cards">
-        {children}
-        <Card
+    <ul className="ba-wb-cards app-cards">
+      {children}
+      <li className="ba-wb-card">
+        <InfoTile
+          {...common}
           title={t("fresh.status")}
           value={checkedAt}
-          sub={checking ? t("fresh.checking") : checkedAgo}
+          sub={<span role="status">{checking ? t("fresh.checking") : checkedAgo}</span>}
           href={manages ? areas.href("checks") : undefined}
-          again={
-            manages && (
-              <Again label={t("fresh.check")} busy={checking} start={() => void start("check")} />
-            )
-          }
+          onReload={manages ? () => start("check") : undefined}
+          reloadHint={t("fresh.check")}
         />
-        {lookup && (
-          <Card
+      </li>
+      {lookup && (
+        <li className="ba-wb-card">
+          <InfoTile
+            {...common}
             title={t("fresh.versions")}
             value={lookedAt}
             sub={
-              looking
-                ? t("fresh.looking")
-                : [
-                    lookedAgo,
-                    ...(failed
-                      ? [t(failed === 1 ? "fresh.failed-one" : "fresh.failed", { count: failed })]
-                      : []),
-                    ...(lookup.off ? [t("fresh.off")] : []),
-                  ].join(", ")
+              <span role="status">
+                {looking
+                  ? t("fresh.looking")
+                  : [
+                      lookedAgo,
+                      ...(failed
+                        ? [t(failed === 1 ? "fresh.failed-one" : "fresh.failed", { count: failed })]
+                        : []),
+                      ...(lookup.off ? [t("fresh.off")] : []),
+                    ].join(", ")}
+              </span>
             }
             href={manages ? areas.href("version-check") : undefined}
-            again={
-              manages &&
-              !lookup.off && (
-                <Again label={t("fresh.look")} busy={looking} start={() => void start("lookups")} />
-              )
-            }
+            onReload={manages && !lookup.off ? () => start("lookups") : undefined}
+            busy={looking}
+            reloadHint={t("fresh.look")}
           />
-        )}
-      </ul>
-      {error && <Notice tone="bad">{t(error)}</Notice>}
-    </>
-  );
-}
-
-function Card({
-  title,
-  value,
-  sub,
-  href,
-  again,
-}: {
-  readonly title: string;
-  readonly value: string;
-  readonly sub: string | undefined;
-  readonly href: string | undefined;
-  readonly again: ReactNode;
-}) {
-  const content = (
-    <>
-      <span className="ba-wb-card__title">{title}</span>
-      <span className="ba-wb-card__value">{value}</span>
-      <span className="ba-wb-card__sub" role="status">
-        {sub}
-      </span>
-    </>
-  );
-  // The button lies over the card instead of in it: a link must not hold a button.
-  return (
-    <li className={again ? "ba-wb-card app-card-again" : "ba-wb-card"}>
-      {href ? <a href={href}>{content}</a> : <div>{content}</div>}
-      {again}
-    </li>
-  );
-}
-
-/** A round arrow, which turns while it runs. */
-function Again({
-  label,
-  busy,
-  start,
-}: {
-  readonly label: string;
-  readonly busy: boolean;
-  readonly start: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className="app-again"
-      aria-label={label}
-      title={label}
-      aria-busy={busy || undefined}
-      disabled={busy}
-      onClick={start}
-    >
-      <svg
-        className="ba-icon"
-        viewBox="0 0 24 24"
-        width="1em"
-        height="1em"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
-        <path d="M21 3v5h-5" />
-      </svg>
-    </button>
+        </li>
+      )}
+    </ul>
   );
 }
 
