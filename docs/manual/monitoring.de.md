@@ -22,6 +22,8 @@ DomusVigil ordnet Container von selbst zu, nach ihrem Image und ihrem Compose-Pr
 
 Hat ein System Messwerte, etwa belegten Speicher, stehen sie unter den Einträgen. **Normal ab** und **Normal bis** legen fest, wann ein Wert auffällig wird, in der Einheit neben dem Feld. Ein leeres Feld übernimmt die übliche Grenze, die grau darin steht.
 
+Bei einem Messwert, der nur ja oder nein sein kann, wählst du stattdessen, was davon normal ist. Soll etwas dauerhaft aus bleiben, wähle **Nein**. Sobald es an ist, meldet DomusVigil es.
+
 ## Wie oft DomusVigil nachsieht
 
 Unter **Wie oft und was** stellst du die Minuten zwischen zwei Prüfungen ein, von 1 bis 60. Üblich sind 5. Jede Prüfung schreibt eine Zeile ins Protokoll von CustosHome.

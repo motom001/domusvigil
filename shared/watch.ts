@@ -55,6 +55,8 @@ export interface ValueRow {
   readonly unit: string | null;
   readonly min?: number;
   readonly max?: number;
+  /** The one state that is normal, for a value that is yes or no. */
+  readonly is?: boolean;
   /** Out of its limits. */
   readonly odd: boolean;
   /** Out of its limits, but a person knows about just that or has muted it: it changes no light. */
@@ -180,6 +182,9 @@ export interface SystemValue {
   readonly max: number | null;
   readonly usualMin: number | null;
   readonly usualMax: number | null;
+  /** The normal state of a value that is yes or no. */
+  readonly is: boolean | null;
+  readonly usualIs: boolean | null;
 }
 export interface System {
   readonly id: string;
@@ -213,7 +218,7 @@ export interface Selection {
 }
 export type SystemChoice = Pick<System, "watch"> & {
   readonly items: readonly Pick<SystemItem, "key" | "watch" | "mayBeOff" | "service">[];
-  readonly values: readonly Pick<SystemValue, "key" | "watch" | "min" | "max">[];
+  readonly values: readonly Pick<SystemValue, "key" | "watch" | "min" | "max" | "is">[];
 };
 
 export interface Connection {
