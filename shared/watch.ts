@@ -404,6 +404,8 @@ export interface UpdateStep {
   readonly why?:
     "denied" | "unanswered" | "forbidden" | "unreachable" | "down" | "unclear" | "said";
   readonly says?: string;
+  /** The tool of CustosHome the key may not use. */
+  readonly tool?: string;
 }
 
 /** Moving one container to another version, as it stands. */

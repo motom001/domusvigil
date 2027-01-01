@@ -39,7 +39,9 @@ Ohne diesen Schritt liest DomusVigil nur. Möchtest du damit [Container aktualis
 | `docker.containers.replace`, `docker.containers.restore`, `docker.containers.forget`                  | umstellen, den alten Container zurückholen, ihn entfernen      |
 | `docker.projects.list`, dazu `files.read` und `files.edit` der Dateiablage mit deinen Compose-Dateien | nur bei festen Versionen: sie auch in der Compose-Datei ändern |
 
-Bei jedem ändernden Werkzeug entscheidest du in CustosHome, ob es dich vorher fragt. Beim Ändern einer Datei fragt es immer. Dürfen `docker.images.pull` und `docker.containers.restore` ohne Rückfrage laufen, wartet ein Update seltener auf dich, und der alte Container kommt sofort zurück, wenn der neue nicht anbleibt. Ohne `docker.containers.restore` bietet DomusVigil kein Update an.
+Die vier ändernden Werkzeuge sperrt das Docker-Paket, bis **jedes in seiner eigenen Zeile erlaubt ist**, in der Spalte des Schlüssels; das Paket oder eine Gruppe zu erlauben, öffnet sie nicht. Die Tabelle kann sie trotzdem grün zeigen, denn das ist das allgemeine Recht des Schlüssels. Nimm das Recht dann in der Zeile des Werkzeugs weg und erlaube es noch einmal. Ist noch eines gesperrt, hält das Update bei diesem Schritt an und nennt es.
+
+CustosHome kann dich vor jedem Schritt fragen, und beim Ändern einer Datei fragt es immer. Antwortest du nicht, wenn der neue Container nicht anbleibt, wartet der alte, bis du ihn zurückholst.
 
 ## Sicher betreiben
 

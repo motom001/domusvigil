@@ -39,7 +39,9 @@ Without this step DomusVigil only reads. If you want to [update containers](manu
 | `docker.containers.replace`, `docker.containers.restore`, `docker.containers.forget`             | change over, bring the old container back, remove it             |
 | `docker.projects.list`, and `files.read` and `files.edit` of the storage with your compose files | only for fixed versions: change them in the compose file as well |
 
-For every changing tool you decide in CustosHome whether it asks you first. Changing a file always asks. If `docker.images.pull` and `docker.containers.restore` go without asking, an update waits for you less often, and the old container comes back at once when the new one does not stay up. Without `docker.containers.restore` DomusVigil offers no update.
+The Docker package locks the four changing tools until **each one is allowed in its own row**, in the column of the key; allowing the package or a group does not open them. The table may show them in green all the same, because that is the general right of the key. Then take the right away in the row of the tool and allow it again. If one is still locked, the update stops at that step and names it.
+
+CustosHome may ask you before each step, and changing a file always asks. If you do not answer when the new container does not stay up, the old one waits until you bring it back.
 
 ## Run it safely
 

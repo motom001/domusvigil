@@ -45,7 +45,11 @@ export type Said =
   /** The person has not answered yet: ask the same again. */
   | { readonly is: "asked"; readonly url?: string }
   | { readonly is: "denied" }
-  | { readonly is: "forbidden" };
+  /**
+   * The key may not use this tool. CustosHome lists a tool its package locks for API keys as allowed and turns
+   * only the call down, so what it says then is kept.
+   */
+  | { readonly is: "forbidden"; readonly tool: string; readonly says?: string };
 
 export interface TextFile {
   /** Where the tools of this storage are. */
@@ -162,7 +166,7 @@ export function custosHands(options: {
     return status === 200 && body.failed !== true && isObj(body.data) ? body : null;
   }
 
-  async function change(path: string, input: Obj): Promise<Said> {
+  async function change(tool: string, path: string, input: Obj): Promise<Said> {
     const { status, body } = await call(path, input);
     if (status === 200)
       return body.failed === true ? { is: "refused", says: text(body.text) } : { is: "done" };
@@ -171,8 +175,11 @@ export function custosHands(options: {
       return { is: "asked", ...(/^https?:\/\//u.test(url) ? { url } : {}) };
     }
     if (status === 403 && body.code === "person") return { is: "denied" };
-    if ([202, 403, 404].includes(status)) return { is: "forbidden" };
-    return { is: "refused", says: text(body.error) || `status ${String(status)}` };
+    const code = text(body.code);
+    const answer = `${text(body.error)} (${String(status)}${code ? `, ${code}` : ""})`.trim();
+    if (status === 403 || status === 404) return { is: "forbidden", tool, says: answer };
+    // A CustosHome that does not ask the person by itself answers 202 with a preview; nothing has happened.
+    return { is: "refused", says: status === 202 ? text(body.preview) || answer : answer };
   }
 
   return {
@@ -205,8 +212,8 @@ export function custosHands(options: {
     asks: async (docker, step) => (await operationOf(TOOLS[step], docker))?.asks === true,
     async take(docker, step, container, tag) {
       const path = await pathOf(TOOLS[step], docker);
-      if (!path) return { is: "forbidden" };
-      return change(path, { container, ...(tag === null ? {} : { tag }) });
+      if (!path) return { is: "forbidden", tool: TOOLS[step] };
+      return change(TOOLS[step], path, { container, ...(tag === null ? {} : { tag }) });
     },
     async composeFiles(docker, container) {
       const said = await read(await pathOf(PROJECTS, docker));
@@ -235,6 +242,6 @@ export function custosHands(options: {
       }
     },
     edit: ({ storage, path, version }, old, now) =>
-      change(`${storage}/edit`, { path, version, edits: [{ old, new: now }] }),
+      change("files.edit", `${storage}/edit`, { path, version, edits: [{ old, new: now }] }),
   };
 }

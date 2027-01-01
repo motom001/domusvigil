@@ -137,6 +137,21 @@ describe("updating a container", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
+  it("names the tool CustosHome turned down, and how to open it", async () => {
+    const failed = {
+      what: "pull",
+      state: "failed",
+      at: run.from,
+      why: "forbidden",
+      tool: "docker.images.pull",
+      says: "No such tool (404)",
+    } as const;
+    show(home([row], [{ ...run, steps: [failed], to: run.from, end: "unchanged" }]));
+    expect(await screen.findByText("docker.images.pull")).toBeTruthy();
+    expect(screen.getByText(/ist gesperrt, bis seine eigene Zeile/u)).toBeTruthy();
+    expect(screen.getByText("CustosHome sagt: No such tool (404)")).toBeTruthy();
+  });
+
   it("offers it only to those who manage", async () => {
     show(home([row]), plan, false);
     expect(await screen.findByText("2.0.0")).toBeTruthy();
