@@ -5,6 +5,7 @@
  */
 import type { Group } from "../../shared/watch.ts";
 import { isGerman } from "./help.ts";
+import { familyOf, isCompanion, readable, shortImage, wordOf } from "./names.ts";
 import { type Item, type Sensor, type Source, sourceKey, toSlug } from "./home.ts";
 
 interface App {
@@ -48,6 +49,12 @@ const APPS: Readonly<Record<string, App>> = {
     group: "smart_home",
     images: ["ghcr.io/esphome/esphome", "esphome/esphome"],
   },
+  emqx: { name: "EMQX", group: "smart_home", images: ["emqx/emqx", "emqx/emqx-enterprise"] },
+  zwave_js_ui: {
+    name: "Z-Wave JS UI",
+    group: "smart_home",
+    images: ["zwavejs/zwave-js-ui", "ghcr.io/zwave-js/zwave-js-ui"],
+  },
   mosquitto: { name: "Mosquitto", group: "smart_home", images: ["eclipse-mosquitto"] },
   influxdb: { name: "InfluxDB", group: "server", images: ["influxdb"] },
   jellyfin: {
@@ -88,10 +95,12 @@ const BY_IMAGE = new Map(
   Object.entries(APPS).flatMap(([id, app]) => (app.images ?? []).map((image) => [image, id])),
 );
 
-const appOfImage = (item: Item): string | null => {
-  const image = (item.image?.name ?? "").toLowerCase().replace(/^docker\.io\/(?:library\/)?/u, "");
-  return BY_IMAGE.get(image) ?? null;
-};
+const appOfImage = (item: Item): string | null =>
+  BY_IMAGE.get(shortImage(item.image?.name ?? "")) ?? null;
+
+/** The image whose name a registry may know better; null where the catalogue has one, or nobody to ask. */
+export const unnamedImage = (item: Item): string | null =>
+  item.lookup?.from === "image" && !appOfImage(item) ? item.lookup.image : null;
 
 /** CustosHome names entries in English only, unlike values; what a German reader would stumble over. */
 const GERMAN_NAMES: Readonly<Record<string, string>> = { "fritzbox:telephony": "Telefonie" };
@@ -116,8 +125,6 @@ export interface Place {
 const projectOf = (item: Item) =>
   item.kind === "container" ? (/^[^:]+:([^/]+)\/.+$/u.exec(item.id)?.[1] ?? null) : null;
 
-const capital = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
-
 /** What the services are made from: everything that is known, and what of it still counts. */
 export interface Member {
   readonly item: Item;
@@ -141,7 +148,11 @@ function differ(a: string | null, b: string | null): boolean {
 }
 
 /** Puts every item into its service. Knows all items at once, because a container follows its project. */
-export function placesOf(members: readonly Member[]): Places {
+export function placesOf(
+  members: readonly Member[],
+  /** How the registry writes the names of images. */
+  names: Readonly<Record<string, string>> = {},
+): Places {
   interface Linked {
     readonly source: Source;
     counts: boolean;
@@ -189,34 +200,105 @@ export function placesOf(members: readonly Member[]): Places {
     return app ? { id, name: app.name, group: app.group } : null;
   };
 
-  // The apps of each compose project: its database belongs to the only one there is.
-  const apps = new Map<string, Map<string, Item>>();
+  // Who is in a compose project: its database belongs to the only app there is.
+  interface Project {
+    readonly apps: Map<string, Item>;
+    /** Containers the catalogue does not know, by what belongs together. */
+    readonly families: Map<string, Item[]>;
+    readonly companions: Item[];
+  }
+  const projects = new Map<string, Project>();
   const projectKey = (item: Item) => `${sourceKey(item.source)}|${projectOf(item) ?? ""}`;
+  /** Compose calls what it builds itself `project-service`. */
+  const family = (item: Item) => {
+    const [image, project] = [item.image?.name ?? "", projectOf(item) ?? ""];
+    return !image || /^[-_]/u.test(image.startsWith(project) ? image.slice(project.length) : "")
+      ? ""
+      : familyOf(image);
+  };
   for (const { item } of members) {
-    const app = projectOf(item) && appOfImage(item);
-    if (app) apps.set(projectKey(item), (apps.get(projectKey(item)) ?? new Map()).set(app, item));
+    if (!projectOf(item)) continue;
+    const key = projectKey(item);
+    const own: Project = projects.get(key) ?? {
+      apps: new Map(),
+      families: new Map(),
+      companions: [],
+    };
+    projects.set(key, own);
+    const app = appOfImage(item);
+    if (app) own.apps.set(app, item);
+    else if (isCompanion(item.image?.name ?? "")) own.companions.push(item);
+    else own.families.set(family(item), [...(own.families.get(family(item)) ?? []), item]);
   }
   /** Which app a container belongs to, and the container that runs it. */
   const appOf = (item: Item): readonly [string, Item] | undefined => {
     const own = appOfImage(item);
     if (own) return [own, item];
-    const siblings = projectOf(item) ? [...(apps.get(projectKey(item)) ?? [])] : [];
+    const siblings = [...(projects.get(projectKey(item))?.apps ?? [])];
     return siblings.length === 1 ? siblings[0] : undefined;
   };
 
-  const alone = (item: Item): Place => {
+  const hostOf = ({ source }: Item) => (source.connection ? `${source.connection}.` : "");
+  const nameOf = (item: Item): string => {
+    const app = APPS[appOfImage(item) ?? ""];
+    const image = item.image?.name;
+    if (app || !image) return app?.name ?? readable(item.name);
+    return names[item.lookup?.from === "image" ? item.lookup.image : ""] || readable(wordOf(image));
+  };
+  const groupOf = (item: Item): Group =>
+    APPS[appOfImage(item) ?? ""]?.group ??
+    (familyOf(item.image?.name ?? "") === "ghcr.io/motom001" ? "own" : "other");
+  const single = (item: Item): Place => ({
+    id: toSlug(`c.${hostOf(item)}${item.name}`),
+    name: nameOf(item),
+    group: groupOf(item),
+  });
+  /** For a container the catalogue does not know: with what it belongs to in its project. */
+  const unknown = (item: Item): Place => {
     const project = projectOf(item);
-    const name = project && !appOf(item) ? project : item.name;
-    const host = item.source.connection ? `${item.source.connection}.` : "";
-    return { id: toSlug(`c.${host}${name}`), name: capital(name), group: "other" };
+    const all = projects.get(projectKey(item));
+    if (!project || !all) return single(item);
+    const id = `c.${hostOf(item)}${project}`;
+    // Of several apps nobody knows whose database it is.
+    const isOnly = all.apps.size === 0 && all.families.size <= 1;
+    const companion = all.companions.includes(item);
+    const together = isOnly
+      ? ([...all.families.values()][0] ?? all.companions)
+      : companion
+        ? [item]
+        : (all.families.get(family(item)) ?? [item]);
+    const [first = item] = together;
+    const images = new Set(together.map((one) => one.image?.name));
+    const isOne = images.size === 1 && (companion || family(first) !== "");
+    const part = companion ? item.id.slice(item.id.indexOf("/") + 1) : family(item);
+    return {
+      id: toSlug(isOnly || !part ? id : `${id}.${part.replaceAll("/", ".")}`),
+      name: isOne ? nameOf(first) : readable(project),
+      group: groupOf(first),
+    };
+  };
+
+  const plain = (item: Item): Place => {
+    if (item.kind !== "container") return ofSource(item.source);
+    const app = appOf(item);
+    if (app) return ofApp(...app) ?? single(item);
+    return unknown(item);
+  };
+  const sameName = new Map<string, Set<string>>();
+  for (const { item } of members) {
+    const { id, name } = plain(item);
+    sameName.set(name, (sameName.get(name) ?? new Set()).add(id));
+  }
+  /** Two services of one name: a container tells its own. */
+  const distinct = (place: Place, item: Item): Place => {
+    const isShared = [...(sameName.get(place.name) ?? [])].some((id) => id !== place.id);
+    if (!isShared || !place.id.startsWith("c.")) return place;
+    const project = place.id === single(item).id ? null : projectOf(item);
+    return { ...place, name: `${place.name} (${project ?? item.name})` };
   };
   return {
-    of(item) {
-      if (item.kind !== "container") return ofSource(item.source);
-      const app = appOf(item);
-      return (app && ofApp(...app)) ?? alone(item);
-    },
-    alone,
+    of: (item) => distinct(plain(item), item),
+    alone: (item) => distinct(single(item), item),
     maybe(item) {
       const app = item.kind === "container" ? appOfImage(item) : null;
       if (!app || ofApp(app, item)) return [];

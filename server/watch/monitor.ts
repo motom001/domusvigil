@@ -29,6 +29,7 @@ import {
   sourceKey,
 } from "./home.ts";
 import { EMPTY, type Kept, type Mark, type Memory, TIMES, inDoubt, remember } from "./memory.ts";
+import { unnamedImage } from "./catalogue.ts";
 import { type Protocol, protocolOf, questionsOf, slotsOf, sourcesOf } from "./lookups.ts";
 import { findOnline, newerThan } from "./newest.ts";
 import { type Settings, USUAL, choose } from "./settings.ts";
@@ -146,7 +147,12 @@ export function createMonitor(options: MonitorOptions) {
    * asks for it.
    */
   async function lookUp(where: Place, items: readonly Item[], by: LookupRun["by"]) {
-    const [looked, settings] = await Promise.all([lookedOf(where), settingsOf(where)]);
+    const [looked, settings, memory] = await Promise.all([
+      lookedOf(where),
+      settingsOf(where),
+      memoryOf(where),
+    ]);
+    const names = { ...memory.names };
     const plan = slotsOf(settings, clock());
     const questions = questionsOf(items);
     const isDue = (name: string, same: readonly Item[]) => {
@@ -179,7 +185,12 @@ export function createMonitor(options: MonitorOptions) {
         protocol.begin(first);
         try {
           // Of several entries, one whose running version is not known yet.
-          const found = await find(same.find((i) => i.version === null) ?? first, digests);
+          const image = unnamedImage(first);
+          // The name of an image does not change, so it is asked for once.
+          const named = image !== null && !(image in names);
+          const about = same.find((i) => i.version === null) ?? first;
+          const { name: title, ...found } = await find(about, digests, named);
+          if (named && title !== undefined) names[image] = title;
           next[name] = { at: iso(), form: LOOKED_FORM, digests, found };
           const newer = same.map((item) => newerThan(item, found)).find((v) => v !== null);
           protocol.end({ newer: newer ?? null });
@@ -191,8 +202,11 @@ export function createMonitor(options: MonitorOptions) {
       }
       await inTurn(async () => {
         // The connection may have changed in the meantime.
-        if ((await connection())?.key === where.real?.key)
+        if ((await connection())?.key === where.real?.key) {
           await store.set(where.name("looked"), next);
+          await store.set(where.name("memory"), { ...(await memoryOf(where)), names });
+          await followUp(where);
+        }
       });
     } finally {
       protocol.finish();

@@ -183,7 +183,7 @@ describe("the server", () => {
     const box = "docker~7C~7Cdocker~3Asmarthome~2Fhomeassistant";
     expect(await where(box)).toBe("Home Assistant");
     expect((await send(`/api/watch/parts/${box}`, "PUT", { service: "" }))?.status).toBe(204);
-    expect(await where(box)).toBe("Homeassistant");
+    expect(await where(box)).toBe("Home Assistant (homeassistant)");
     const back = { service: "home_assistant" };
     expect((await send(`/api/watch/parts/${box}`, "PUT", back))?.status).toBe(204);
     expect(await where(box)).toBe("Home Assistant");

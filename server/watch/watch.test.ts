@@ -22,6 +22,7 @@ import {
   newerThan,
   versionAmong,
 } from "./newest.ts";
+import { spelling } from "./names.ts";
 import { USUAL, choose, readChoice } from "./settings.ts";
 
 const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 12, minute)).toISOString();
@@ -181,7 +182,7 @@ describe("the services", () => {
     });
 
     it("do the same once CustosHome no longer names the old one", () => {
-      expect(names(again(memory, answer([fresh, ha]), 1))).toContain("Ha");
+      expect(names(again(memory, answer([fresh, ha]), 1))).toContain("Home Assistant");
       const later = again(memory, answer([fresh, ha]));
       expect(
         part({ services: see(later).services.filter((s) => s.name === "New") }, ha),
@@ -189,7 +190,7 @@ describe("the services", () => {
     });
 
     it("ask instead of guessing while both are watched", () => {
-      const alone = see(memory).services.find((s) => s.name === "Ha");
+      const alone = see(memory).services.find((s) => s.name === "Home Assistant");
       expect(alone?.maybe).toEqual({
         part: toSlug(keyOf(ha)),
         services: [
@@ -204,20 +205,73 @@ describe("the services", () => {
       // Another version is another installation.
       const other = remember(EMPTY, answer([old, fresh, box("ha/ha", "2025.1.0")]), at(0));
       const state = see(other, { settings: off });
-      expect(state.services.map((s) => s.name)).toEqual(["New", "Ha"]);
+      expect(state.services.map((s) => s.name)).toEqual(["Home Assistant", "New"]);
       expect(state.services.some((s) => s.maybe)).toBe(false);
       // Two containers: which one is the watched connection?
       const two = remember(EMPTY, answer([old, fresh, ha, box("ha2/second")]), at(0));
       const asked = see(two, { settings: off }).services.filter((s) => s.maybe);
-      expect(asked.map((s) => s.name)).toEqual(["Ha", "Second"]);
+      expect(asked.map((s) => s.name)).toEqual(["Home Assistant (ha)", "Home Assistant (second)"]);
     });
 
     it("leave a container alone when a person says so, whatever happens to the connections", () => {
       const settings = into(toSlug("c.ha"), off);
       expect(see(memory, { settings }).services.map((s) => [s.name, s.maybe])).toEqual([
+        ["Home Assistant", undefined],
         ["New", undefined],
-        ["Ha", undefined],
       ]);
+    });
+  });
+
+  describe("name a container the catalogue does not know", () => {
+    const named = (items: Item[], names = {}) =>
+      see({ ...remember(EMPTY, answer(items), at(0)), names }).services.map((s) => s.name);
+    const mqtt = thing(DOCKER, "smart/mqtt", image("example/broker-pro"));
+    const others = [
+      thing(DOCKER, "smart/ha", image("ghcr.io/home-assistant/home-assistant")),
+      thing(DOCKER, "smart/zigbee", image("koenkk/zigbee2mqtt")),
+    ];
+
+    it("by its image, not by the project it shares with other apps", () => {
+      expect(named([mqtt, ...others])).toContain("Broker pro");
+      expect(named([...others, thing(DOCKER, "smart/vault", image("vault/server"))])).toContain(
+        "Vault",
+      );
+    });
+
+    it("the way the registry writes it, where that is known", () => {
+      const asked = {
+        ...mqtt,
+        lookup: { from: "image" as const, image: "docker.io/example/broker-pro", tag: "latest" },
+      };
+      expect(named([asked], { "docker.io/example/broker-pro": "Broker PRO" })).toEqual([
+        "Broker PRO",
+      ]);
+      // Asked, but the registry did not say.
+      expect(named([asked], { "docker.io/example/broker-pro": "" })).toEqual(["Broker pro"]);
+      const memory = { ...EMPTY, names: { a: "A" } };
+      expect(remember(memory, answer([mqtt]), at(1)).names).toEqual({ a: "A" });
+    });
+
+    it("each by itself, but with its database and the parts of its maker", () => {
+      const db = thing(DOCKER, "tools/db", image("postgres"));
+      const one = thing(DOCKER, "tools/one", image("example/one"));
+      const two = thing(DOCKER, "tools/two", image("another/two"));
+      expect(named([one, db])).toEqual(["One"]);
+      // Whose database it is, nobody knows.
+      expect(named([one, two, db])).toEqual(["One", "Postgres", "Two"]);
+      const photos = ["server", "learning"].map((id) =>
+        thing(DOCKER, `photos/${id}`, image(`ghcr.io/photos-app/photos-${id}`)),
+      );
+      expect(named([...photos, thing(DOCKER, "photos/db", image("redis"))])).toEqual(["Photos"]);
+      // Built by Compose itself, and without any image.
+      const built = thing(DOCKER, "site/web", image("site-web"));
+      expect(named([built, thing(DOCKER, "site/job")])).toEqual(["Site"]);
+    });
+
+    it("with the container or the project where two would have one name", () => {
+      const boxes = ["a", "b"].map((id) => thing(DOCKER, id, image("example/one")));
+      const project = thing(DOCKER, "tools/x", image("example/one"));
+      expect(named([...boxes, project])).toEqual(["One (a)", "One (b)", "One (tools)"]);
     });
   });
 
@@ -642,6 +696,34 @@ describe("newer versions", () => {
     });
     expect(await find(item)).toEqual({ version: "1.10.0" });
     expect(asked).toContain("https://ghcr.io/v2/example/app/tags/list?last=1.2.0&n=1000");
+  });
+
+  it("find how people write the name of an image, and nothing else", async () => {
+    const pro = "docker.io/example/broker-pro";
+    expect(spelling(pro, "The image for Broker PRO, see https://x.org/Broker-Pro")).toBe(
+      "Broker PRO",
+    );
+    expect(spelling("docker.io/zwavejs/zwave-js-ui", "# Z-Wave JS UI")).toBe("Z-Wave JS UI");
+    for (const text of ["docker pull example/Broker-Pro", "broker-pro", "Debian", null])
+      expect(spelling(pro, text)).toBeNull();
+
+    const item = thing(DOCKER, "app", {
+      lookup: { from: "image", image: pro, tag: "1.2.0" },
+    });
+    const asked: string[] = [];
+    const find = findOnline(async (input) => {
+      asked.push(String(input));
+      return Response.json(
+        String(input).endsWith("/tags/list?n=1000")
+          ? { tags: ["1.2.0"] }
+          : { description: "Broker Pro for everyone" },
+      );
+    });
+    expect(await find(item, [], true)).toEqual({ version: null, name: "Broker Pro" });
+    expect(asked).toContain("https://hub.docker.com/v2/repositories/example/broker-pro/");
+    asked.length = 0;
+    expect(await find(item)).toEqual({ version: null });
+    expect(asked).toHaveLength(1);
   });
 
   it("name the version among the tags of one image", () => {

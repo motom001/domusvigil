@@ -22,7 +22,7 @@ Schalte **Überwachen** aus. Der Eintrag verschwindet aus der Lage. Ein ganzes S
 
 ## Einen Eintrag zum richtigen Dienst stellen
 
-DomusVigil ordnet Container von selbst zu, nach ihrem Image und ihrem Compose-Projekt. Passt das nicht, wähle unter **Gehört zu** einen anderen Dienst oder **Ein eigener Dienst**.
+DomusVigil ordnet Container von selbst zu, nach ihrem Image und ihrem Compose-Projekt. Eine App, die es nicht kennt, heißt wie ihr Image; bei der Suche nach neueren Versionen fragt es die Registry einmal, wie man den Namen schreibt. Eine Datenbank bleibt bei der App ihres Projekts, solange es nur eine gibt. Passt das nicht, wähle unter **Gehört zu** einen anderen Dienst oder **Ein eigener Dienst**.
 
 Bei zwei Verbindungen derselben Art, etwa einem alten und einem neuen Home Assistant, kommt ein Container zu der, die du noch überwachst. Kann DomusVigil das nicht entscheiden, fragt dich die Seite des Containers. Notizen und Markierungen bleiben beim Zusammenlegen erhalten.
 
