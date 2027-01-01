@@ -3,7 +3,18 @@
  * What does not fit the shared language is left out rather than guessed.
  */
 import type { Failure } from "../../shared/watch.ts";
-import type { Help, Home, Item, Kind, Lookup, Reason, Sensor, Source, Status } from "./home.ts";
+import type {
+  Affected,
+  Help,
+  Home,
+  Item,
+  Kind,
+  Lookup,
+  Reason,
+  Sensor,
+  Source,
+  Status,
+} from "./home.ts";
 import { readAddress } from "./links.ts";
 
 export class HomeError extends Error {
@@ -41,8 +52,8 @@ function readSource(x: unknown): Source | null {
 }
 
 /**
- * CustosHome calls these two devices, but counts single entities of Home Assistant: a vacuum cleaner alone
- * is dozens of them. Real devices would come under an id of their own.
+ * Before its version 0.9.0 the package of Home Assistant calls these two devices, but counts single entities:
+ * a vacuum cleaner alone is dozens of them. Real devices come under ids of their own.
  */
 const ENTITIES: Readonly<Record<string, Pick<Sensor, "name" | "name_de">>> = {
   "home_assistant:devices": { name: "Counted entities", name_de: "Gezählte Entitäten" },
@@ -98,6 +109,18 @@ function readItem(x: Obj): Item | null {
   };
 }
 
+function readAffected(x: Obj): Affected | null {
+  const [id, name, detail, path, link] = [x.id, x.name, x.detail, x.path, x.link].map(text);
+  if (!id || !name) return null;
+  return {
+    id,
+    name,
+    ...(detail ? { detail } : {}),
+    ...(path && /^\/(?!\/)[^\s\\]*$/u.test(path) ? { path } : {}),
+    ...(link && /^https:\/\/[^\s/@\\]+(?:\/[^\s\\]*)?$/u.test(link) ? { link } : {}),
+  };
+}
+
 function readSensor(x: Obj): Sensor | null {
   const [id, item, name, source] = [text(x.id), text(x.item), text(x.name), readSource(x.source)];
   if (!id || !item || !name || !source) return null;
@@ -107,10 +130,11 @@ function readSensor(x: Obj): Sensor | null {
     item,
     name,
     name_de: text(x.name_de) ?? name,
-    ...ENTITIES[id],
+    ...(name.startsWith("Devices") ? ENTITIES[id] : {}),
     source,
     value: isValue(x.value) ? x.value : null,
     unit: text(x.unit),
+    ...(Array.isArray(x.affected) ? { affected: all(x.affected, readAffected) } : {}),
     ...(n
       ? {
           normal: {

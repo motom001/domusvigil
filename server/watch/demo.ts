@@ -98,6 +98,7 @@ const sensor = (
   value: Sensor["value"],
   unit: string | null = null,
   normal?: Sensor["normal"],
+  affected?: Sensor["affected"],
 ): Sensor => ({
   id: `${source.package}:${id}`,
   item: `${source.package}:${of}`,
@@ -107,6 +108,7 @@ const sensor = (
   unit,
   source,
   ...(normal ? { normal } : {}),
+  ...(affected ? { affected } : {}),
 });
 
 const SENSORS: readonly Sensor[] = [
@@ -148,6 +150,21 @@ const SENSORS: readonly Sensor[] = [
   ),
   sensor(NAS, "storage", "system", "Storage used", "Speicher belegt", 91, "%", { max: 90 }),
   sensor(NAS, "temperature", "system", "Temperature", "Temperatur", 41, "°C", { max: 60 }),
+  sensor(HOME_ASSISTANT, "registry_devices", "core", "Devices", "Geräte", 31),
+  sensor(
+    HOME_ASSISTANT,
+    "unreachable_devices",
+    "core",
+    "Devices not reachable",
+    "Nicht erreichbare Geräte",
+    2,
+    null,
+    undefined,
+    [
+      { id: "a1", name: "Cellar door", detail: "Cellar", path: "/config/devices/device/a1" },
+      { id: "b2", name: "Greenhouse valve", detail: "Garden", path: "/config/devices/device/b2" },
+    ],
+  ),
   sensor(HOME_ASSISTANT, "devices", "core", "Counted entities", "Gezählte Entitäten", 84),
   sensor(
     HOME_ASSISTANT,
@@ -155,7 +172,7 @@ const SENSORS: readonly Sensor[] = [
     "core",
     "Entities not reachable",
     "Nicht erreichbare Entitäten",
-    2,
+    9,
   ),
   sensor(ADGUARD, "blocked", "server", "Queries blocked", "Anfragen geblockt", 14.2, "%"),
   sensor(DOCKER, "running", "engine", "Running containers", "Laufende Container", 8),
