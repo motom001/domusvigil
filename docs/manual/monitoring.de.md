@@ -8,11 +8,11 @@ Alles, was CustosHome meldet, wird von selbst überwacht, auch Neues. Unter **We
 
 ## Ein Container darf aus sein
 
-Manche Container laufen nur nachts oder nur bei Bedarf. Setze das Häkchen bei **Darf aus sein**. Ist er gestoppt, bleibt er grün, mit dem Hinweis „aus, so gewollt“. Ist er aus einem anderen Grund gestört, erfährst du es trotzdem.
+Manche Container laufen nur nachts oder nur bei Bedarf. Schalte **Darf aus sein** ein. Ist er gestoppt, bleibt er grün, mit dem Hinweis „aus, so gewollt“. Ist er aus einem anderen Grund gestört, erfährst du es trotzdem.
 
 ## Etwas nicht überwachen
 
-Nimm das Häkchen bei **Überwachen** weg. Der Eintrag verschwindet aus der Lage. Ein ganzes System schaltest du mit **Dieses System überwachen** ab.
+Schalte **Überwachen** aus. Der Eintrag verschwindet aus der Lage. Ein ganzes System schaltest du mit **Dieses System überwachen** ab.
 
 ## Einen Eintrag zum richtigen Dienst stellen
 
@@ -20,7 +20,7 @@ DomusVigil ordnet Container von selbst zu, nach ihrem Image und ihrem Compose-Pr
 
 ## Grenzen für Messwerte
 
-Hat ein System Messwerte, etwa belegten Speicher, stehen sie unter den Einträgen. **Normal ab** und **Normal bis** legen fest, wann ein Wert auffällig wird. Ein leeres Feld übernimmt die übliche Grenze, die grau darin steht.
+Hat ein System Messwerte, etwa belegten Speicher, stehen sie unter den Einträgen. **Normal ab** und **Normal bis** legen fest, wann ein Wert auffällig wird, in der Einheit neben dem Feld. Ein leeres Feld übernimmt die übliche Grenze, die grau darin steht.
 
 ## Wie oft DomusVigil nachsieht
 
