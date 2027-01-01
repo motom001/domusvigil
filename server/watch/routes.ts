@@ -119,7 +119,7 @@ export function watchRoutes(options: {
       }
       if (area === "updates" && slug) return update(request, slug);
       if (area === "check" && !slug) {
-        if (method === "POST") await monitor.check();
+        if (method === "POST") await monitor.check("person");
         else if (method !== "GET") return new Response(null, { status: 405 });
         return json(monitor.lastCheck());
       }

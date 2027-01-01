@@ -28,6 +28,27 @@ const CHECK_MS = 10 * MINUTE;
 const DOWN_TIMES = 10;
 const RUNS_MAX = 20;
 
+/** The words of the log. */
+const STEP: Readonly<Record<UpdateStep["what"], string>> = {
+  pull: "load the image",
+  replace: "move over to the new container",
+  check: "look whether it runs",
+  compose: "set the version in the compose file",
+  forget: "remove the old container",
+  restore: "go back to the old container",
+};
+const STATE: Readonly<Record<Exclude<UpdateStep["state"], "failed">, string>> = {
+  running: "begun",
+  asked: "waits for a yes in CustosHome",
+  done: "done",
+};
+const END: Readonly<Record<NonNullable<UpdateRun["end"]>, string>> = {
+  done: "finished",
+  back: "ended, the old version runs again",
+  open: "waits for a person to decide, the old container is still there",
+  unchanged: "ended, nothing was changed",
+};
+
 const SELF = /(?:^|\/)domusvigil$/u;
 const CUSTOSHOME = /(?:^|\/)custoshome$/u;
 /** As in CustosHome, which refuses them in any case: without them nobody reaches it to go back. */
@@ -167,6 +188,9 @@ export function createUpdates(options: {
           ? run.steps.map((one) => (one === before ? { ...step, at: before.at } : one))
           : [...run.steps, step],
       });
+      // Why a step failed is told where that is known; how many layers are loaded is not worth a line.
+      if (step.state !== before?.state && step.state !== "failed")
+        logger.info(`Update of ${run.name}: ${STEP[what]}, ${STATE[step.state]}`, { of: run.key });
     };
     const forgetSteps = (...what: UpdateStep["what"][]) =>
       save({ steps: run.steps.filter((one) => !what.includes(one.what)) });
@@ -252,7 +276,7 @@ export function createUpdates(options: {
       try {
         out = await work();
       } catch (error) {
-        logger.warn("A step of an update failed", {
+        logger.warn(`Update of ${run.name}: ${STEP[what]}, broke off`, {
           of: run.key,
           step: what,
           error: String(error),
@@ -260,7 +284,11 @@ export function createUpdates(options: {
         out = { why: error instanceof HomeError ? "unreachable" : "said" };
       }
       if (out)
-        logger.warn("A step of an update was not taken", { of: run.key, step: what, ...out });
+        logger.warn(`Update of ${run.name}: ${STEP[what]}, not done`, {
+          of: run.key,
+          step: what,
+          ...out,
+        });
       await tell(what, out ? { state: "failed", ...out } : { state: "done" });
       return out === null;
     }
@@ -322,7 +350,14 @@ export function createUpdates(options: {
       }
     }
 
-    const end = (how: NonNullable<Run["end"]>) => save({ to: iso(), end: how });
+    const end = async (how: NonNullable<Run["end"]>) => {
+      await save({ to: iso(), end: how });
+      logger[how === "done" ? "info" : "warn"](`Update of ${run.name}: ${END[how]}`, {
+        of: run.key,
+        from: run.before,
+        to: run.after,
+      });
+    };
     const isDone = (what: UpdateStep["what"]) =>
       run.steps.some((one) => one.what === what && one.state === "done");
     /** A step that was begun before DomusVigil was started anew may have been taken. */
@@ -505,6 +540,10 @@ export function createUpdates(options: {
           ? { compose: { service: own.service, name: item.image?.name ?? "", from } }
           : {}),
       };
+      logger.info(`Update of ${run.name} started: ${run.before || "?"} → ${run.after || "?"}`, {
+        of: key,
+        image: run.image,
+      });
       const one = worker(place, run, hands, home, false);
       begin(key, one.all);
       // The page finds it as soon as it asks.
@@ -522,6 +561,7 @@ export function createUpdates(options: {
       const run = (await read(place)).find((one) => one.key === key);
       if (run?.end !== "open" || working) return false;
       const { to: _to, end: _end, ...open } = run;
+      logger.info(`Update of ${run.name}: a person decided to ${STEP[what]}`, { of: key });
       const one = worker(place, open, hands, home, true);
       begin(key, () => one.decide(what));
       await one.noted;
@@ -531,7 +571,9 @@ export function createUpdates(options: {
     /** After a start of DomusVigil: goes on with what was not over. */
     async resume(place: string, { hands, home }: { readonly hands: Hands; readonly home: Home }) {
       const run = (await read(place)).find((one) => !one.to);
-      if (run && !working) begin(run.key, () => worker(place, run, hands, home, true).all());
+      if (!run || working) return;
+      logger.info(`Update of ${run.name}: goes on after the start of DomusVigil`, { of: run.key });
+      begin(run.key, () => worker(place, run, hands, home, true).all());
     },
     idle: async () => {
       await working;

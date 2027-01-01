@@ -316,7 +316,7 @@ function WorkbenchPage({
           list: (
             <LogList log={log} texts={texts} {...current(entry)} hrefOf={(id) => href("log", id)} />
           ),
-          page: <LogDetail log={log} texts={texts} {...idOf(entry)} narrow={narrow} />,
+          page: <LogDetail log={log} texts={texts} {...idOf(entry)} narrow={narrow} audit />,
         };
       case "errors":
         return {
