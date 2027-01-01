@@ -14,7 +14,7 @@ export async function startApp(options: { readonly demo: boolean; readonly versi
   const password = randomBytes(12).toString("base64url");
   const signIn = (await app.firstAccount(adminEmail, password))
     ? `${adminEmail} / ${password} (shown only now)`
-    : "with the account from the first start";
+    : "with your account";
   app.monitor.start();
   return { app, signIn };
 }
