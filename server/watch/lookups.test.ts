@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { memoryStore } from "@basis-app/server";
 import { LIMIT, type LookupChoice, type LookupPlan } from "../../shared/watch.ts";
 import type { Item } from "./home.ts";
-import { questionsOf, slotsOf } from "./lookups.ts";
+import { freshnessOf, questionsOf, slotsOf } from "./lookups.ts";
 import { createMonitor } from "./monitor.ts";
 import { findOnline } from "./newest.ts";
 import { USUAL, readChecks, readLookups } from "./settings.ts";
@@ -180,6 +180,34 @@ describe("a lookup", () => {
     const { run, sources } = await monitor.lookups();
     expect(run?.lines).toMatchObject([{ answer: "none" }, { failed: "no way out" }]);
     expect(sources[0]?.result).toBe("failed");
+  });
+
+  it("tells how fresh the versions are by the oldest answer", async () => {
+    const { monitor, finished } = await start({ every: 0 });
+    expect((await monitor.state("en")).lookup).toEqual({ at: null, failed: 0 });
+    await monitor.lookUpNow();
+    expect((await monitor.state("en")).lookup?.busy).toBe(true);
+    await finished();
+    expect((await monitor.state("en")).lookup).toEqual({
+      at: "2026-01-10T12:00:00.000Z",
+      failed: 0,
+    });
+    const other = {
+      ...(item as Item),
+      id: "other",
+      lookup: { from: "github", repo: "a/b" },
+    } as Item;
+    const [one = "", two = ""] = questionsOf([item as Item, other]).keys();
+    const looked = {
+      [one]: { at: "2026-01-10T04:00:00Z", digests: [], found: {} },
+      [two]: { at: "2026-01-10T11:00:00Z", digests: [], failed: "no way out" },
+      gone: { at: "2025-01-01T00:00:00Z", digests: [], found: {} },
+    } as unknown as Parameters<typeof freshnessOf>[1];
+    expect(freshnessOf([item as Item, other], looked)).toEqual({
+      at: "2026-01-10T04:00:00Z",
+      failed: 1,
+    });
+    expect(freshnessOf([], looked)).toBeNull();
   });
 
   it("asks nobody when that is switched off", async () => {

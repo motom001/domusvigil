@@ -8,6 +8,7 @@ import type {
   LookupPlan,
   LookupRun,
   LookupSource,
+  LookupState,
 } from "../../shared/watch.ts";
 import { type Looked, foundFor } from "./assess.ts";
 import type { Item } from "./home.ts";
@@ -121,6 +122,23 @@ export function sourcesOf(
       (a, b) =>
         (a.hosts[0] ?? "").localeCompare(b.hosts[0] ?? "") || a.about.localeCompare(b.about),
     );
+}
+
+/**
+ * How fresh the versions are. The oldest answer counts: a single question that is asked again after a
+ * failure does not make the others newer.
+ */
+export function freshnessOf(
+  items: readonly Item[],
+  looked: Readonly<Record<string, Looked>>,
+): Pick<LookupState, "at" | "failed"> | null {
+  const names = [...questionsOf(items).keys()];
+  if (!names.length) return null;
+  const answers = names.flatMap((name) => looked[name] ?? []);
+  return {
+    at: answers.map(({ at }) => at).sort()[0] ?? null,
+    failed: answers.filter(({ failed, found }) => failed !== undefined || !found).length,
+  };
 }
 
 /** Writes down a lookup while it runs; the page reads it again and again. */

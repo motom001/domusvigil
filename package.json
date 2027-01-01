@@ -23,8 +23,8 @@
   },
   "dependencies": {
     "@basis-app/server": "1.4.1-next.202612312011",
-    "@basis-app/ui": "0.11.1-next.202612312011",
-    "@basis-app/workbench": "0.12.1-next.202612312011",
+    "@basis-app/ui": "0.11.1-next.202701011723",
+    "@basis-app/workbench": "0.12.1-next.202701011723",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

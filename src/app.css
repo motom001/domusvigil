@@ -231,6 +231,18 @@ body {
   font-size: 1.15rem;
 }
 
+/* Three in a row, two on a phone: the cards fill the width, and none stands alone. */
+.app-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 900px;
+}
+
+@media (max-width: 719px) {
+  .app-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .app-title {
   margin: 22px 0 8px;
   font-size: 1.05rem;

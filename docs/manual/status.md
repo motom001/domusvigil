@@ -10,7 +10,9 @@ The Status page opens with the **dashboard**. It gets more detailed from top to 
 2. **The four numbers** count what is broken, noticeable, in order and new. A click on Broken, Noticeable or New versions shows the entries behind them.
 3. **"What there is to do"** lists every open matter with its next step, the most urgent first.
 
-"Last checked" tells you how fresh all of this is.
+Two more cards say **how fresh this is**: the last status check and the last version check. The round arrow at the top right fetches it anew at once. A click on the card leads to the settings for how often DomusVigil does this by itself. The same cards stand in the Workbench under **Overview**. Only accounts that may manage have the arrow and the links.
+
+For the version check the oldest answer counts: when DomusVigil asks about a single image again after a failure, that does not make the rest any newer.
 
 ## The traffic light
 

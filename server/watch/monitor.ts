@@ -47,7 +47,14 @@ import {
 } from "./home.ts";
 import { EMPTY, type Kept, type Mark, type Memory, TIMES, inDoubt, remember } from "./memory.ts";
 import { appIdOf, unnamedImage } from "./catalogue.ts";
-import { type Protocol, protocolOf, questionsOf, slotsOf, sourcesOf } from "./lookups.ts";
+import {
+  type Protocol,
+  freshnessOf,
+  protocolOf,
+  questionsOf,
+  slotsOf,
+  sourcesOf,
+} from "./lookups.ts";
 import { findOnline, newerThan } from "./newest.ts";
 import { type Settings, USUAL, choose } from "./settings.ts";
 import { type Steps, stepsOf } from "./steps.ts";
@@ -679,7 +686,19 @@ export function createMonitor(options: MonitorOptions) {
 
     async state(language: string): Promise<HomeState> {
       const all = await known(language);
-      return { from: all.from, ...assess(all), settled: settledOf(all.cases, all) };
+      const fresh = freshnessOf(thereOf(all.memory), all.looked);
+      return {
+        from: all.from,
+        ...assess(all),
+        ...(fresh && {
+          lookup: {
+            ...fresh,
+            ...(all.settings.lookUp ? {} : { off: true }),
+            ...(looking ? { busy: true } : {}),
+          },
+        }),
+        settled: settledOf(all.cases, all),
+      };
     },
     async selection(language: string): Promise<Selection> {
       return selectionOf(await known(language));

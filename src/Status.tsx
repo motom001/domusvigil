@@ -26,6 +26,7 @@ import {
   settledView,
   workHref,
 } from "../shared/work.ts";
+import { Freshness } from "./Freshness.tsx";
 import { type Times, useTimes, useWatch } from "./home.ts";
 import {
   type Found,
@@ -143,7 +144,16 @@ export function StatusPage({
         home={workHref(ALL)}
         open={view === ALL ? undefined : "dashboard"}
         views={nav}
-        page={<Dashboard texts={texts} state={state} all={all} times={times} manages={manages} />}
+        page={
+          <Dashboard
+            texts={texts}
+            state={state}
+            all={all}
+            times={times}
+            manages={manages}
+            load={load}
+          />
+        }
       />
     );
 
@@ -446,15 +456,18 @@ function Dashboard({
   all,
   times,
   manages,
+  load,
 }: {
   readonly texts: Texts;
   readonly state: HomeState;
   readonly all: readonly Found[];
   readonly times: Times;
   readonly manages: boolean;
+  readonly load: () => Promise<void>;
 }) {
   const { t } = texts;
   const { services, failure, from, at } = state;
+  const fresh = { texts, state, manages, load };
   const connect = manages && (
     <p>
       <a className="ba-button ba-button--primary" href="/workbench/connection">
@@ -463,9 +476,7 @@ function Dashboard({
     </p>
   );
   const head = (
-    <PageHead title={t("status.dashboard")} over={t("app.work")} texts={texts} help={false}>
-      {at ? t("status.checked", { when: times.ago(at) }) : t("status.never")}
-    </PageHead>
+    <PageHead title={t("status.dashboard")} over={t("app.work")} texts={texts} help={false} />
   );
   if (from === "nowhere")
     return (
@@ -513,12 +524,16 @@ function Dashboard({
             })}
           </p>
           {connect}
+          <Freshness {...fresh} />
         </>
       ) : services.length === 0 ? (
-        <p className="app-quiet">{t("status.nothing-watched")}</p>
+        <>
+          <p className="app-quiet">{t("status.nothing-watched")}</p>
+          <Freshness {...fresh} />
+        </>
       ) : (
         <>
-          <ul className="ba-wb-cards">
+          <Freshness {...fresh}>
             {cards.map(({ id, tone, value, sub }) => {
               const content = (
                 <>
@@ -537,7 +552,7 @@ function Dashboard({
                 </li>
               );
             })}
-          </ul>
+          </Freshness>
           <h2 className="app-title">{t("todo.title")}</h2>
           {open.length === 0 && <Notice tone="good">{t("todo.none")}</Notice>}
           <ul className="app-todo">
