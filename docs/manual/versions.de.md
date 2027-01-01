@@ -37,6 +37,19 @@ Sich selbst, CustosHome und deinen Reverse-Proxy aktualisiert DomusVigil nicht: 
 
    Steht in deiner Compose-Datei eine feste Version, ändere sie vorher dort.
 
+## Ungenutzte Images löschen
+
+Jedes Update lässt das alte Image zurück. Die Seite von Docker zählt sie unter **Images, die kein Container nutzt**; wähle dort **Bereinigen**. Ein Fenster listet sie auf, und es passiert nichts, bevor du bestätigst:
+
+- **Ohne Tag** sind alte Versionen, die bei Updates übrig geblieben sind. Sie sind schon ausgewählt, nach ihrer Herkunft geordnet; einzelne kannst du behalten.
+- **Mit Tag** sind Images, die du vielleicht mit Absicht behalten hast. Die wählst du selbst aus. Eines mit mehreren Tags bleibt, weil Docker es nur mit Zwang löscht.
+
+**Gelöschte Images kommen nicht zurück.** Eines mit Tag lässt sich meist neu laden, eine alte Version ohne Tag vielleicht nicht. Frei wird weniger, als die Größen zusammen ergeben, weil Images sich Teile teilen.
+
+CustosHome fragt dich einmal für bis zu 100 Images. Direkt davor sieht DomusVigil noch einmal nach: Was inzwischen ein Container nutzt, laufend oder gestoppt, bleibt. Solange ein Update läuft, wird nichts gelöscht, und umgekehrt. Danach steht auf der Seite, wie viele weg sind und was geblieben ist, und auch im Protokoll.
+
+Das können nur Konten, die verwalten dürfen, und CustosHome muss es vorher [erlauben](../deploy.de.md#löschen-von-images-erlauben).
+
 ## Eine Version überspringen
 
 Interessiert dich eine neue Version nicht, wähle **Überspringen**. Der Dienst verschwindet dann aus **Neue Versionen**, und die nächste Version wird wieder angezeigt. Ohne Nummer richtet sich DomusVigil nach dem Image: Sobald es ein anderes gibt, erfährst du davon. **Wieder anzeigen** auf der Seite des Dienstes nimmt es zurück. Überspringen können nur Konten, die verwalten dürfen.

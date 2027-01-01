@@ -4,12 +4,13 @@
  */
 import { pageRule, rule } from "@basis-app/workbench/server";
 import { areas } from "../../shared/areas.ts";
-import { NOTE_MAX, QUIET_HOURS } from "../../shared/watch.ts";
+import { type ChosenImage, NOTE_MAX, QUIET_HOURS } from "../../shared/watch.ts";
 import { type Monitor, readUrl } from "./monitor.ts";
 import { readChecks, readChoice, readLookups } from "./settings.ts";
 
 const API = "/api/watch";
 const KEY_MAX = 500;
+const IMAGES_MAX = 2000;
 
 export const watchRules = [
   rule("*", `${API}/connection`, "connection"),
@@ -22,6 +23,8 @@ export const watchRules = [
   rule("PUT", `${API}/versions/*`, "monitoring"),
   rule("GET", `${API}/update-plans/*`, "monitoring"),
   rule("*", `${API}/updates/*`, "monitoring"),
+  rule("GET", `${API}/cleanup-plans/*`, "monitoring"),
+  rule("*", `${API}/cleanups/*`, "monitoring"),
 ];
 
 const json = (body: unknown, status = 200) =>
@@ -32,6 +35,21 @@ const json = (body: unknown, status = 200) =>
 const wrong = (error: string) => json({ error }, 422);
 const done = (found: boolean) =>
   found ? new Response(null, { status: 204 }) : json({ error: "not-found" }, 404);
+
+/** The images a person chose, each with the tags it had on the page; null for anything else. */
+function readChosen(input: unknown): readonly ChosenImage[] | null {
+  if (!Array.isArray(input) || !input.length || input.length > IMAGES_MAX) return null;
+  const chosen = (input as unknown[]).flatMap((one): ChosenImage[] => {
+    const { id, tags } = (one ?? {}) as Record<string, unknown>;
+    return typeof id === "string" &&
+      /^[0-9a-f]{64}$/u.test(id) &&
+      Array.isArray(tags) &&
+      tags.every((tag) => typeof tag === "string")
+      ? [{ id, tags }]
+      : [];
+  });
+  return chosen.length === input.length ? chosen : null;
+}
 
 export function watchRoutes(options: {
   readonly monitor: Monitor;
@@ -90,6 +108,19 @@ export function watchRoutes(options: {
     return done(await monitor.decideUpdate(slug, next));
   }
 
+  /** POST removes the chosen images, PUT puts the result away. */
+  async function cleanup(request: Request, slug: string): Promise<Response> {
+    const { images, next } = await bodyOf(request);
+    if (request.method === "POST") {
+      const chosen = readChosen(images);
+      if (!chosen) return wrong("images");
+      const begun = await monitor.cleanUp(slug, { chosen, by: await actor(request) });
+      return begun ? done(true) : json({ error: "not-now" }, 409);
+    }
+    if (request.method !== "PUT") return new Response(null, { status: 405 });
+    return next === "seen" ? done(await monitor.cleanupSeen(slug)) : wrong("next");
+  }
+
   return {
     /** Before the guard of the Workbench: for everyone who is signed in. */
     async open(request: Request): Promise<Response | null> {
@@ -118,6 +149,11 @@ export function watchRoutes(options: {
         return plan ? json(plan) : done(false);
       }
       if (area === "updates" && slug) return update(request, slug);
+      if (area === "cleanup-plans" && slug && method === "GET") {
+        const plan = await monitor.cleanupPlan(slug);
+        return plan ? json(plan) : done(false);
+      }
+      if (area === "cleanups" && slug) return cleanup(request, slug);
       if (area === "check" && !slug) {
         if (method === "POST") await monitor.check("person");
         else if (method !== "GET") return new Response(null, { status: 405 });

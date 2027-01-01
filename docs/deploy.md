@@ -43,10 +43,14 @@ The Docker package locks the four changing tools until **each one is allowed in 
 
 CustosHome may ask you before each step, and changing a file always asks. If you do not answer when the new container does not stay up, the old one waits until you bring it back.
 
+### Allow removing images
+
+To [remove unused images](manual/versions.md#remove-unused-images) from DomusVigil, allow its key `docker.images.list` and `docker.images.remove`. The second one is locked until you allow **delete** for the key, in the row of this tool. CustosHome asks you before, with the whole list, unless you set it otherwise.
+
 ## Run it safely
 
-- **Reading, unless you start an update.** DomusVigil changes something in your home only when a person who may manage starts an update, and only what you allow its key in CustosHome.
-- **The key is the one thing worth stealing.** It is stored sealed with the key of the server (`server.key` in the data folder) and never shown again. Limit it in CustosHome to the group `service` and, if you want updates, to the tools above; then it opens nothing else. If you suspect someone has it, delete it in CustosHome.
+- **Reading, unless you start something.** DomusVigil changes something in your home only when a person who may manage starts an update or removes unused images, and only what you allow its key in CustosHome.
+- **The key is the one thing worth stealing.** It is stored sealed with the key of the server (`server.key` in the data folder) and never shown again. Limit it in CustosHome to the group `service` and, if you want updates or to remove images, to the tools above; then it opens nothing else. If you suspect someone has it, delete it in CustosHome.
 - **Rights of the container.** It starts as root only to hand the data folder to its unprivileged user, then drops root for good before the app runs. That is why the compose file allows `SETUID`, `SETGID` and `CHOWN` and nothing else; the file system of the container is read-only.
 - **Reach.** The compose file opens the port only on the server itself. Do not make DomusVigil reachable from the internet without need: it shows which services run at your home, and in which versions. A VPN is the better way.
 - **Accounts.** Give people who only want to look an account of their own without the Workbench. They see the page **Status** and can change nothing.

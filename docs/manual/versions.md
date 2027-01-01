@@ -37,6 +37,19 @@ DomusVigil does not update itself, CustosHome or your reverse proxy: if one of t
 
    If your compose file names a fixed version, change it there first.
 
+## Remove unused images
+
+Every update leaves the old image behind. The page of Docker counts them under **Images no container uses**; choose **Clean up** there. A window lists them, and nothing happens before you confirm:
+
+- **Without a tag** are old versions left behind by updates. They are chosen already, by where they came from; you can keep single ones.
+- **With a tag** are images you may have kept on purpose. You choose those yourself. One with several tags stays, because Docker removes it only by force.
+
+**Removed images do not come back.** One with a tag can usually be loaded again, an old version without a tag perhaps not. Less gets free than the sizes add up to, because images share parts.
+
+CustosHome asks you once for up to 100 images. Right before, DomusVigil looks again: what a container uses by now, running or stopped, stays. While an update runs nothing is removed, and the other way round. Afterwards the page says how many are gone and what stayed, and the log has it too.
+
+Only accounts that may manage can do this, and CustosHome has to [allow it](../deploy.md#allow-removing-images) first.
+
 ## Skip a version
 
 If a new version does not interest you, choose **Skip**. The service then leaves **New versions**, and the next version is shown again. Without a number, DomusVigil goes by the image: as soon as there is another one, you hear about it. **Show again** on the page of the service takes it back. Only accounts that may manage can skip.

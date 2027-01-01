@@ -7,6 +7,8 @@ import { type ServerKey, seal, unseal } from "@basis-app/server";
 import type { Logger, Store } from "@basis-app/workbench/server";
 import {
   type CheckRun,
+  type ChosenImage,
+  type CleanupPlan,
   type Connection,
   type Failure,
   type HomeState,
@@ -50,6 +52,7 @@ import { findOnline, newerThan } from "./newest.ts";
 import { type Settings, USUAL, choose } from "./settings.ts";
 import { type Steps, stepsOf } from "./steps.ts";
 import { changedKeys, changedOptions, changesOf, count, nameOf } from "./told.ts";
+import { createCleanups, isCleanable } from "./cleanup.ts";
 import { type Candidate, createUpdates } from "./updates.ts";
 
 const MINUTE = 60_000;
@@ -61,7 +64,7 @@ const DEMO_PAUSE = 150;
 const PURPOSE = "domusvigil:custoshome-key";
 
 /** Why a check runs; what a person asks for always leaves a line in the log. */
-type CheckedBy = "plan" | "person" | "update";
+type CheckedBy = "plan" | "person" | "update" | "cleanup";
 
 interface KeptConnection {
   readonly url: string;
@@ -114,15 +117,21 @@ export function createMonitor(options: MonitorOptions) {
   let silent: ReadonlyMap<string, string> = new Map();
 
   const made = demoWorld(clock);
+  const lookAgain = (by: CheckedBy) => () =>
+    void check(by).catch((error: unknown) =>
+      logger.error("A check failed", { error: String(error) }),
+    );
+  const worker = { store, logger, clock, ...(options.sleep ? { sleep: options.sleep } : {}) };
+  // One of them at a time: an image an update has just loaded is used by nobody yet.
   const updates = createUpdates({
-    store,
-    logger,
-    clock,
-    ...(options.sleep ? { sleep: options.sleep } : {}),
-    ended: () =>
-      void check("update").catch((error: unknown) =>
-        logger.error("A check failed", { error: String(error) }),
-      ),
+    ...worker,
+    others: () => cleanups.isBusy(),
+    ended: lookAgain("update"),
+  });
+  const cleanups = createCleanups({
+    ...worker,
+    others: () => updates.isBusy(),
+    ended: lookAgain("cleanup"),
   });
 
   // One change after the other, so none is lost between reading and writing.
@@ -211,6 +220,14 @@ export function createMonitor(options: MonitorOptions) {
         : own.place.name,
       ...(found?.link ? { link: found.link } : {}),
     };
+  }
+
+  /** The Docker behind a value that counts unused images; null for every other value. */
+  async function dockerOf(where: Place, slug: string) {
+    const { sensors } = await memoryOf(where);
+    const sensor = sensors.find((one) => keyOf(one) === fromSlug(slug));
+    const hands = handsOf(where)?.hands;
+    return sensor && hands && isCleanable(sensor) ? { hands, docker: sensor.source } : null;
   }
 
   /** The help changes with the packages only: twice a day, and when a reason is new. */
@@ -393,7 +410,12 @@ export function createMonitor(options: MonitorOptions) {
 
   async function checkHome(where: Place, home: Home, steps: Steps, by: CheckedBy) {
     const began = clock();
-    const wanted = { plan: "by the plan", person: "by hand", update: "after an update" }[by];
+    const wanted = {
+      plan: "by the plan",
+      person: "by hand",
+      update: "after an update",
+      cleanup: "after removing images",
+    }[by];
     logger[by === "plan" ? "debug" : "info"](`Status check ${wanted} started`);
     let answer;
     try {
@@ -531,13 +553,14 @@ export function createMonitor(options: MonitorOptions) {
 
   async function known(language: string) {
     const where = await place();
-    const [memory, cases, settings, looked, trouble, runs] = await Promise.all([
+    const [memory, cases, settings, looked, trouble, runs, removals] = await Promise.all([
       memoryOf(where),
       casesOf(where),
       settingsOf(where),
       lookedOf(where),
       troubleOf(where),
       updates.runs(where.name("updates")),
+      cleanups.runs(where.name("cleanups")),
     ]);
     const counts = trouble && (trouble.times >= TIMES || !memory.at);
     return {
@@ -547,6 +570,7 @@ export function createMonitor(options: MonitorOptions) {
       settings,
       looked,
       updates: runs,
+      cleanups: removals,
       help,
       language,
       now: iso(),
@@ -631,9 +655,11 @@ export function createMonitor(options: MonitorOptions) {
           { lookUp },
         );
         const through = handsOf(where);
-        if (through) await updates.resume(where.name("updates"), through);
+        if (!through) return;
+        await updates.resume(where.name("updates"), through);
+        await cleanups.resume(where.name("cleanups"), through.hands);
       })().catch((error: unknown) =>
-        logger.error("An update does not go on", { error: String(error) }),
+        logger.error("What was begun does not go on", { error: String(error) }),
       );
     },
     /** Resolves once the change that is being written is complete; after it, nothing is written any more. */
@@ -826,6 +852,22 @@ export function createMonitor(options: MonitorOptions) {
     },
     /** When no update runs any more. */
     updated: updates.idle,
+    /** The unused images to choose from; null when the value is not about them. */
+    async cleanupPlan(slug: string): Promise<CleanupPlan | null> {
+      const at = await dockerOf(await place(), slug);
+      return at && cleanups.plan(at.hands, at.docker);
+    },
+    /** False when something speaks against it by now. */
+    async cleanUp(
+      slug: string,
+      wish: { readonly chosen: readonly ChosenImage[]; readonly by: string },
+    ) {
+      const where = await place();
+      const at = await dockerOf(where, slug);
+      return at !== null && cleanups.start(where.name("cleanups"), slug, at, wish);
+    },
+    cleanupSeen: async (slug: string) => cleanups.seen((await place()).name("cleanups"), slug),
+    cleanedUp: cleanups.idle,
     /** Only what is not reported any more can be forgotten. */
     forget: (slug: string) => change(slug, "forgotten", (kept) => (kept.gone ? null : kept)),
 
@@ -844,7 +886,7 @@ export function createMonitor(options: MonitorOptions) {
         await store.set("watch.trouble", null);
         // Another CustosHome is another home; without this everything of the old one would be missing.
         if (before?.url !== url)
-          for (const what of ["memory", "cases", "looked", "updates"])
+          for (const what of ["memory", "cases", "looked", "updates", "cleanups"])
             await store.set(`watch.${what}`, null);
         logger.info("Connection to CustosHome saved", {
           url,
@@ -867,7 +909,15 @@ export function createMonitor(options: MonitorOptions) {
     },
     async disconnect() {
       await inTurn(async () => {
-        for (const what of ["connection", "memory", "cases", "looked", "trouble", "updates"])
+        for (const what of [
+          "connection",
+          "memory",
+          "cases",
+          "looked",
+          "trouble",
+          "updates",
+          "cleanups",
+        ])
           await store.set(`watch.${what}`, null);
         logger.info("Connection to CustosHome removed, with everything remembered about it");
       });

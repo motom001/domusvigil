@@ -296,4 +296,15 @@ describe("the server", () => {
     for (const path of ["log", "errors", "versions", "designs"])
       expect((await call(`/api/workbench/${path}`))?.status, path).toBe(403);
   });
+
+  it("removes unused images only for those who manage, and only images", async () => {
+    const path = "docker~7C~7Cdocker~3Aimages_unused";
+    cookie = "";
+    expect((await call(`/api/watch/cleanup-plans/${path}`))?.status).not.toBe(200);
+    expect((await send(`/api/watch/cleanups/${path}`, "POST", {}))?.status).not.toBe(204);
+    await signIn();
+    expect((await send(`/api/watch/cleanups/${path}`, "POST", { images: ["x"] }))?.status).toBe(
+      422,
+    );
+  });
 });

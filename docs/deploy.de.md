@@ -43,10 +43,14 @@ Die vier ändernden Werkzeuge sperrt das Docker-Paket, bis **jedes in seiner eig
 
 CustosHome kann dich vor jedem Schritt fragen, und beim Ändern einer Datei fragt es immer. Antwortest du nicht, wenn der neue Container nicht anbleibt, wartet der alte, bis du ihn zurückholst.
 
+### Löschen von Images erlauben
+
+Möchtest du mit DomusVigil [ungenutzte Images löschen](manual/versions.de.md#ungenutzte-images-löschen), erlaube seinem Schlüssel `docker.images.list` und `docker.images.remove`. Das zweite ist gesperrt, bis du dem Schlüssel in der Zeile dieses Werkzeugs **Löschen** erlaubst. CustosHome fragt dich vorher mit der ganzen Liste, wenn du es nicht anders einstellst.
+
 ## Sicher betreiben
 
-- **Nur lesen, solange du kein Update startest.** DomusVigil ändert in deinem Zuhause nur etwas, wenn jemand, der verwalten darf, ein Update startet, und nur das, was du seinem Schlüssel in CustosHome erlaubst.
-- **Der Schlüssel ist das Einzige, was zu stehlen lohnt.** Er liegt versiegelt mit dem Schlüssel des Servers (`server.key` im Datenordner) und wird nie wieder angezeigt. Beschränke ihn in CustosHome auf die Gruppe `service` und, wenn du Updates möchtest, auf die Werkzeuge oben, dann öffnet er sonst nichts. Vermutest du, dass ihn jemand hat, lösche ihn in CustosHome.
+- **Nur lesen, solange du nichts startest.** DomusVigil ändert in deinem Zuhause nur etwas, wenn jemand, der verwalten darf, ein Update startet oder ungenutzte Images löscht, und nur das, was du seinem Schlüssel in CustosHome erlaubst.
+- **Der Schlüssel ist das Einzige, was zu stehlen lohnt.** Er liegt versiegelt mit dem Schlüssel des Servers (`server.key` im Datenordner) und wird nie wieder angezeigt. Beschränke ihn in CustosHome auf die Gruppe `service` und, wenn du Updates möchtest oder Images löschen willst, auf die Werkzeuge oben, dann öffnet er sonst nichts. Vermutest du, dass ihn jemand hat, lösche ihn in CustosHome.
 - **Rechte des Containers.** Er startet nur als root, um den Datenordner seinem unprivilegierten Benutzer zu geben, und legt root endgültig ab, bevor die App läuft. Deshalb erlaubt die Compose-Datei `SETUID`, `SETGID` und `CHOWN` und sonst nichts; das Dateisystem des Containers ist schreibgeschützt.
 - **Erreichbarkeit.** Die Compose-Datei öffnet den Port nur auf dem Server selbst. Mach DomusVigil nicht ohne Not aus dem Internet erreichbar: Es zeigt, welche Dienste bei dir laufen und in welchen Versionen. Ein VPN ist der bessere Weg.
 - **Konten.** Gib Menschen, die nur nachsehen wollen, ein eigenes Konto ohne Werkbank. Sie sehen die Seite **Lage** und können nichts ändern.

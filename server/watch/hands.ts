@@ -1,6 +1,6 @@
 /**
- * What DomusVigil may change through CustosHome: move a container to another version of its image, and set
- * that version in a compose file. CustosHome decides per API key whether a step is allowed, and asks the
+ * What DomusVigil may change through CustosHome: move a container to another version of its image, set that
+ * version in a compose file, and remove images no container uses. CustosHome decides per API key whether a step is allowed, and asks the
  * person first where it is set so; here that is an answer like any other.
  */
 import type { Source } from "./home.ts";
@@ -15,6 +15,10 @@ const TOOLS: Readonly<Record<Step, string>> = {
 };
 const STATE = "docker.updates.list";
 const PROJECTS = "docker.projects.list";
+const IMAGES = "docker.images.list";
+const REMOVE = "docker.images.remove";
+/** What removing unused images needs. */
+export const CLEANUP_NEEDED = [IMAGES, REMOVE];
 /** What an update needs at all. */
 export const NEEDED = [STATE, ...Object.values(TOOLS)];
 
@@ -51,6 +55,25 @@ export type Said =
    */
   | { readonly is: "forbidden"; readonly tool: string; readonly says?: string };
 
+export interface Image {
+  readonly id: string;
+  readonly tags: readonly string[];
+  /** Where an image without a tag came from, as far as CustosHome says. */
+  readonly repository: string | null;
+  readonly size: number;
+  readonly created: string | null;
+  /** The containers that use it, also those that do not run. */
+  readonly usedBy: readonly string[];
+}
+/** What became of the images of one call; `kept` says why in the words of CustosHome. */
+export type Removal =
+  | Exclude<Said, { is: "done" }>
+  | {
+      readonly is: "done";
+      readonly removed: readonly string[];
+      readonly kept: readonly { readonly id: string; readonly reason: string }[];
+    };
+
 export interface TextFile {
   /** Where the tools of this storage are. */
   readonly storage: string;
@@ -61,12 +84,15 @@ export interface TextFile {
 
 export interface Hands {
   /** Which of these tools the key may not use for this connection of Docker. */
-  missing(docker: Source): Promise<readonly string[]>;
+  missing(docker: Source, needed?: readonly string[]): Promise<readonly string[]>;
   progress(docker: Source): Promise<Progress>;
   /** Is the person asked before this step? CustosHome holds the call meanwhile, so it is known before. */
-  asks(docker: Source, step: Step): Promise<boolean>;
+  asks(docker: Source, step: Step | "remove"): Promise<boolean>;
   /** Begins a step; `progress` tells how it goes on. */
   take(docker: Source, step: Step, container: string, tag: string | null): Promise<Said>;
+  images(docker: Source): Promise<readonly Image[]>;
+  /** At most 100 in one call. Asked again with the same ids, CustosHome goes on with the same question. */
+  removeImages(docker: Source, ids: readonly string[]): Promise<Removal>;
   /** The compose files a container was made from, as the host of Docker names them. */
   composeFiles(docker: Source, container: string): Promise<readonly string[]>;
   /** The file in every storage the key may change, by every end of its path: the start folder is unknown. */
@@ -81,6 +107,8 @@ const text = (x: unknown) => (typeof x === "string" ? x : "");
 
 /** CustosHome holds a call for 40 seconds while it asks the person. */
 const WAIT_MS = 60_000;
+/** Once the person agreed, the same call goes on and removes one image after the other for up to 120 seconds. */
+const REMOVE_MS = 180_000;
 /** No compose file is nested deeper below a start folder. */
 const DEPTH_MAX = 8;
 
@@ -99,7 +127,11 @@ export function custosHands(options: {
   const get = options.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   let known: Promise<readonly Operation[]> | undefined;
 
-  async function call(path: string, body?: Obj): Promise<{ status: number; body: Obj }> {
+  async function call(
+    path: string,
+    body?: Obj,
+    wait = WAIT_MS,
+  ): Promise<{ status: number; body: Obj }> {
     let response: Response;
     let said: unknown;
     try {
@@ -113,7 +145,7 @@ export function custosHands(options: {
         ...(body ? { body: JSON.stringify(body) } : {}),
         // The key goes to this address only.
         redirect: "error",
-        signal: AbortSignal.timeout(WAIT_MS),
+        signal: AbortSignal.timeout(wait),
       });
       said = await response.json();
     } catch (error) {
@@ -168,6 +200,9 @@ export function custosHands(options: {
 
   async function change(tool: string, path: string, input: Obj): Promise<Said> {
     const { status, body } = await call(path, input);
+    return saidOf(tool, status, body);
+  }
+  function saidOf(tool: string, status: number, body: Obj): Said {
     if (status === 200)
       return body.failed === true ? { is: "refused", says: text(body.text) } : { is: "done" };
     if (status === 202 && body.status === "waiting") {
@@ -183,11 +218,11 @@ export function custosHands(options: {
   }
 
   return {
-    async missing(docker) {
+    async missing(docker, needed = NEEDED) {
       // Asked before every update, so a right given in the meantime counts.
       known = undefined;
-      const paths = await Promise.all(NEEDED.map((tool) => pathOf(tool, docker)));
-      return NEEDED.filter((_, i) => !paths[i]);
+      const paths = await Promise.all(needed.map((tool) => pathOf(tool, docker)));
+      return needed.filter((_, i) => !paths[i]);
     },
     async progress(docker) {
       const said = await read(await pathOf(STATE, docker));
@@ -209,11 +244,48 @@ export function custosHands(options: {
         })),
       };
     },
-    asks: async (docker, step) => (await operationOf(TOOLS[step], docker))?.asks === true,
+    asks: async (docker, step) =>
+      (await operationOf(step === "remove" ? REMOVE : TOOLS[step], docker))?.asks === true,
     async take(docker, step, container, tag) {
       const path = await pathOf(TOOLS[step], docker);
       if (!path) return { is: "forbidden", tool: TOOLS[step] };
       return change(TOOLS[step], path, { container, ...(tag === null ? {} : { tag }) });
+    },
+    async images(docker) {
+      const said = await read(await pathOf(IMAGES, docker));
+      const images = (said?.data as Obj | undefined)?.images;
+      if (!said || !Array.isArray(images)) throw new HomeError("unusable", `answer of ${IMAGES}`);
+      // The data of the Docker package up to 0.13 leave the repository out, its text names it.
+      const from = new Map(
+        [...text(said.text).matchAll(/^- <none> from (\S+), id ([0-9a-f]{12}),/gmu)].map(
+          ([, repository = "", id = ""]) => [id, repository],
+        ),
+      );
+      const words = (x: unknown) =>
+        Array.isArray(x) ? x.filter((one): one is string => typeof one === "string") : null;
+      return list(images).flatMap((one): Image[] => {
+        const [id, tags, usedBy] = [text(one.id), words(one.tags), words(one.used_by)];
+        // Without all three nobody can say that it is not needed.
+        if (!/^[0-9a-f]{64}$/u.test(id) || !tags || !usedBy) return [];
+        const size = typeof one.size_bytes === "number" ? one.size_bytes : 0;
+        const repository = text(one.repository) || from.get(id.slice(0, 12)) || null;
+        return [{ id, tags, usedBy, size, repository, created: text(one.created) || null }];
+      });
+    },
+    async removeImages(docker, ids) {
+      const path = await pathOf(REMOVE, docker);
+      if (!path) return { is: "forbidden", tool: REMOVE };
+      const { status, body } = await call(path, { images: ids }, REMOVE_MS);
+      const data = isObj(body.data) ? body.data : {};
+      // Also when none was removed: then the reasons count.
+      if (status === 200 && Array.isArray(data.removed))
+        return {
+          is: "done",
+          removed: list(data.removed).map((one) => text(one.id)),
+          kept: list(data.kept).map((one) => ({ id: text(one.id), reason: text(one.reason) })),
+        };
+      const said = saidOf(REMOVE, status, body);
+      return said.is === "done" ? { is: "refused", says: "" } : said;
     },
     async composeFiles(docker, container) {
       const said = await read(await pathOf(PROJECTS, docker));
