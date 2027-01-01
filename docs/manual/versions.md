@@ -28,7 +28,7 @@ If a new version does not interest you, choose **Skip**. The service then leaves
 ## How DomusVigil knows
 
 - **From the system itself,** when it reports its updates.
-- **From the internet,** for containers: once a day DomusVigil asks the registry of the image or GitHub.
+- **From the internet,** for containers: daily, unless you [choose otherwise](monitoring.md), DomusVigil asks the registry of the image or GitHub.
 
 For a tag such as `latest` it compares the image behind it; for a fixed version such as `2026.12.2` it looks for a higher one. That is why a newer version can be known although nobody names its number.
 

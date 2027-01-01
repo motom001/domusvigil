@@ -28,7 +28,7 @@ Interessiert dich eine neue Version nicht, wähle **Überspringen**. Der Dienst 
 ## Woher DomusVigil das weiß
 
 - **Vom System selbst,** wenn es seine Updates meldet.
-- **Aus dem Internet,** bei Containern: Einmal am Tag fragt DomusVigil die Registry des Images oder GitHub.
+- **Aus dem Internet,** bei Containern: Täglich, wenn du es nicht [anders einstellst](monitoring.de.md), fragt DomusVigil die Registry des Images oder GitHub.
 
 Bei einem Tag wie `latest` vergleicht es das Image dahinter, bei einer festen Version wie `2026.12.2` sucht es nach einer höheren. Deshalb kann bekannt sein, dass es etwas Neueres gibt, obwohl niemand die Nummer nennt.
 

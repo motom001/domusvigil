@@ -6,7 +6,7 @@ import { type Cases, NO_CASES } from "./cases.ts";
 import type { Answer, Help, Home, Item, Kind, Reason, Sensor, Source, Status } from "./home.ts";
 import { keyOf } from "./home.ts";
 import { EMPTY, type Memory } from "./memory.ts";
-import type { FindNewest, Found } from "./newest.ts";
+import { type FindNewest, type Found, askedHosts, isFixed, newerThan } from "./newest.ts";
 import { type Settings, USUAL } from "./settings.ts";
 
 const from = (id: string, name: string): Source => ({ package: id, connection: null, name });
@@ -216,6 +216,34 @@ export const demoHome: Home = {
 
 export const demoNewest: FindNewest = async ({ lookup }) =>
   (lookup?.from === "image" ? NEWEST[lookup.image] : undefined) ?? { digest: "sha256:0a" };
+
+/** The same with a protocol, as if somebody had been asked; `pause` lets a person follow it. */
+export const demoFind =
+  (watching: (get: typeof fetch) => typeof fetch, pause: number): FindNewest =>
+  async (item) => {
+    const ask = watching(async () => {
+      if (pause) await new Promise((done) => setTimeout(done, pause));
+      return new Response();
+    });
+    const { lookup } = item;
+    const found = await demoNewest(item);
+    const [registry, ...more] = askedHosts(item);
+    if (lookup?.from === "image") {
+      const path = lookup.image.split("/").slice(1).join("/");
+      const fixed = isFixed(lookup.tag);
+      await ask(
+        `https://${registry ?? ""}/v2/${path}/${fixed ? "tags/list" : `manifests/${lookup.tag ?? "latest"}`}`,
+      );
+      if (newerThan(item, found) !== null)
+        for (const host of more)
+          await ask(
+            host === "hub.docker.com"
+              ? `https://${host}/v2/repositories/${path}/tags`
+              : `https://${host}/repos/${path}/releases`,
+          );
+    }
+    return found;
+  };
 
 /** What the home was like before the first look, so that not everything began just now. */
 export function demoMemory(now: number): Memory {

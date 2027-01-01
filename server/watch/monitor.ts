@@ -1,5 +1,5 @@
 /**
- * Looks after the home: asks at regular times, remembers, looks up newer versions once a day, and answers
+ * Looks after the home: asks at regular times, remembers, looks up newer versions by a plan, and answers
  * the page. Without a connection to CustosHome it has a made-up home (demo) or nothing to show.
  */
 import { type ServerKey, seal, unseal } from "@basis-app/server";
@@ -8,6 +8,8 @@ import {
   type Connection,
   type Failure,
   type HomeState,
+  type LookupRun,
+  type Lookups,
   NOTE_MAX,
   type Options,
   type Selection,
@@ -16,7 +18,7 @@ import {
 import { LOOKED_FORM, type Looked, assess, foundFor, selectionOf } from "./assess.ts";
 import { type Cases, NO_CASES, follow, settledOf } from "./cases.ts";
 import { HomeError, custosHome } from "./custoshome.ts";
-import { DEMO_SETTINGS, demoCases, demoHome, demoMemory, demoNewest } from "./demo.ts";
+import { DEMO_SETTINGS, demoCases, demoHome, demoFind, demoMemory } from "./demo.ts";
 import {
   type Help,
   type Home,
@@ -27,14 +29,16 @@ import {
   sourceKey,
 } from "./home.ts";
 import { EMPTY, type Kept, type Mark, type Memory, TIMES, inDoubt, remember } from "./memory.ts";
-import { type FindNewest, findOnline, lookupKey, newerThan } from "./newest.ts";
+import { type Protocol, protocolOf, questionsOf, slotsOf, sourcesOf } from "./lookups.ts";
+import { findOnline, newerThan } from "./newest.ts";
 import { type Settings, USUAL, choose } from "./settings.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const LOOK_AGAIN = 24 * HOUR;
 /** Lookups of one check: an unusual number of images does not flood the registries. */
 const LOOKUPS_MAX = 60;
+/** So that a person can follow the lookup of the made-up home. */
+const DEMO_PAUSE = 150;
 const PURPOSE = "domusvigil:custoshome-key";
 
 interface KeptConnection {
@@ -73,6 +77,9 @@ export function createMonitor(options: MonitorOptions) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running: Promise<void> | null = null;
   let started = false;
+  /** The lookup a person started, while it runs. */
+  let looking: Promise<void> | null = null;
+  let lastLookup: Protocol | null = null;
 
   // One change after the other, so none is lost between reading and writing.
   let last: Promise<unknown> = Promise.resolve();
@@ -134,42 +141,81 @@ export function createMonitor(options: MonitorOptions) {
     helpAt = clock();
   }
 
-  /** At most once a day per image, and again after an update. */
-  async function lookUp(where: Place, items: readonly Item[], find: FindNewest) {
-    const looked = await lookedOf(where);
-    const next: Record<string, Looked> = {};
-    const due = new Map<string, Item[]>();
-    for (const item of items) {
-      if (!item.lookup || item.reported) continue;
-      const name = lookupKey(item.lookup);
+  /**
+   * Once per image at every time of the plan, and again after an update; everything at once when a person
+   * asks for it.
+   */
+  async function lookUp(where: Place, items: readonly Item[], by: LookupRun["by"]) {
+    const [looked, settings] = await Promise.all([lookedOf(where), settingsOf(where)]);
+    const plan = slotsOf(settings, clock());
+    const questions = questionsOf(items);
+    const isDue = (name: string, same: readonly Item[]) => {
+      if (by === "person") return true;
+      if (!plan) return false;
       const before = looked[name];
-      if (before) next[name] = before;
-      const fresh = before?.form === LOOKED_FORM && clock() - Date.parse(before.at) < LOOK_AGAIN;
-      if (!fresh || !foundFor(item, looked)) due.set(name, [...(due.get(name) ?? []), item]);
-    }
-    for (const [name, same] of [...due].slice(0, LOOKUPS_MAX)) {
-      const [first] = same;
-      if (!first) continue;
-      const before = looked[name];
+      if (before?.form !== LOOKED_FORM) return true;
+      const at = Date.parse(before.at);
       // A registry that did not answer is asked again after an hour, not with every check.
-      const failed = before?.form === LOOKED_FORM && !before.found;
-      if (failed && clock() - Date.parse(before.at) < HOUR) continue;
-      const digests = items.flatMap((i) =>
-        i.lookup && lookupKey(i.lookup) === name && i.image?.digest ? [i.image.digest] : [],
-      );
-      try {
-        next[name] = {
-          at: iso(),
-          form: LOOKED_FORM,
-          digests,
-          found: await find(same.find((i) => i.version === null) ?? first, digests),
-        };
-      } catch (error) {
-        logger.info("Newer versions not looked up", { of: name, error: String(error) });
-        next[name] = { at: iso(), form: LOOKED_FORM, digests };
+      if (!before.found) return clock() - at >= HOUR;
+      return at < plan.last || same.some((item) => !foundFor(item, looked));
+    };
+    const due = [...questions]
+      .filter(([name, same]) => isDue(name, same))
+      .slice(0, by === "person" ? undefined : LOOKUPS_MAX);
+    if (!due.length) return;
+
+    const protocol = protocolOf(by, due.length, iso);
+    lastLookup = protocol;
+    const find =
+      where.from === "demo"
+        ? demoFind(protocol.watching, by === "person" ? DEMO_PAUSE : 0)
+        : findOnline(protocol.watching(options.fetch ?? ((...a) => fetch(...a))));
+    const next = Object.fromEntries(Object.entries(looked).filter(([name]) => questions.has(name)));
+    try {
+      for (const [name, same] of due) {
+        const [first] = same;
+        if (!first) continue;
+        const digests = same.flatMap((i) => (i.image?.digest ? [i.image.digest] : []));
+        protocol.begin(first);
+        try {
+          // Of several entries, one whose running version is not known yet.
+          const found = await find(same.find((i) => i.version === null) ?? first, digests);
+          next[name] = { at: iso(), form: LOOKED_FORM, digests, found };
+          const newer = same.map((item) => newerThan(item, found)).find((v) => v !== null);
+          protocol.end({ newer: newer ?? null });
+        } catch (error) {
+          logger.info("Newer versions not looked up", { of: name, error: String(error) });
+          next[name] = { at: iso(), form: LOOKED_FORM, digests };
+          protocol.end({ failed: error instanceof Error ? error.message : String(error) });
+        }
       }
+      await inTurn(async () => {
+        // The connection may have changed in the meantime.
+        if ((await connection())?.key === where.real?.key)
+          await store.set(where.name("looked"), next);
+      });
+    } finally {
+      protocol.finish();
     }
-    await inTurn(() => store.set(where.name("looked"), next));
+  }
+
+  const thereOf = (memory: Memory) =>
+    Object.values(memory.items).flatMap((kept) => (kept.gone ? [] : [kept.item]));
+
+  /** Looks everything up at once, in the background; false when that is switched off. */
+  async function lookUpNow(): Promise<boolean> {
+    const where = await place();
+    if (!(await settingsOf(where)).lookUp) return false;
+    looking ??= (async () => {
+      // A check may be looking something up as well; later ones leave it to this.
+      await running?.catch(() => undefined);
+      await lookUp(where, thereOf(await memoryOf(where)), "person");
+    })()
+      .catch((error: unknown) => logger.error("A lookup failed", { error: String(error) }))
+      .finally(() => {
+        looking = null;
+      });
+    return true;
   }
 
   function tell(before: Memory, after: Memory) {
@@ -220,12 +266,7 @@ export function createMonitor(options: MonitorOptions) {
     } catch (error) {
       logger.info("No help from CustosHome", { error: String(error) });
     }
-    if ((await settingsOf(where)).lookUp)
-      await lookUp(
-        where,
-        answer.items,
-        where.from === "demo" ? demoNewest : findOnline(options.fetch),
-      );
+    if (!looking && (await settingsOf(where)).lookUp) await lookUp(where, answer.items, "plan");
   }
 
   /** One check at a time; who asks while one runs waits for it. */
@@ -240,14 +281,19 @@ export function createMonitor(options: MonitorOptions) {
     clearTimeout(timer);
     if (!started) return;
     const where = await place();
-    const [memory, trouble, { minutes }] = await Promise.all([
+    const [memory, trouble, settings] = await Promise.all([
       memoryOf(where),
       troubleOf(where),
       settingsOf(where),
     ]);
     // Something new is looked at again after a minute, so a real fault shows soon.
     const soon = inDoubt(memory) || (trouble && trouble.times < TIMES);
-    timer = setTimeout(() => void round(), soon ? MINUTE : minutes * MINUTE);
+    const slot = settings.lookUp ? slotsOf(settings, clock()) : null;
+    const wait = Math.min(
+      (soon ? 1 : settings.minutes) * MINUTE,
+      slot ? slot.next - clock() : Infinity,
+    );
+    timer = setTimeout(() => void round(), wait);
     timer.unref();
   }
   async function round() {
@@ -351,6 +397,23 @@ export function createMonitor(options: MonitorOptions) {
         const there = Object.values(memory.items).some((k) => sourceKey(k.item.source) === source);
         return there ? choose(settings, source, choice) : null;
       }),
+    lookUpNow,
+    async lookups(): Promise<Lookups> {
+      const where = await place();
+      const [memory, settings, looked] = await Promise.all([
+        memoryOf(where),
+        settingsOf(where),
+        lookedOf(where),
+      ]);
+      const plan = settings.lookUp ? slotsOf(settings, clock()) : null;
+      return {
+        demo: where.from === "demo",
+        next: plan ? iso(plan.next) : null,
+        busy: looking !== null,
+        run: lastLookup?.read() ?? null,
+        sources: sourcesOf(thereOf(memory), looked),
+      };
+    },
     async setOptions(given: Options) {
       await setSettings((settings) => ({ ...settings, ...given }));
       await again();
@@ -438,6 +501,7 @@ export function createMonitor(options: MonitorOptions) {
       });
       if (done === "ok") {
         helpAt = 0;
+        lastLookup = null;
         // A check that runs still asks the old address.
         await running?.catch(() => undefined);
         await check();
@@ -451,6 +515,7 @@ export function createMonitor(options: MonitorOptions) {
           await store.set(`watch.${what}`, null);
       });
       helpAt = 0;
+      lastLookup = null;
       await running?.catch(() => undefined);
       await check();
       await again();

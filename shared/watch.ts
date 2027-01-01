@@ -188,7 +188,18 @@ export interface System {
   readonly items: readonly SystemItem[];
   readonly values: readonly SystemValue[];
 }
-export interface Options {
+/** When newer versions are looked up. */
+export interface LookupPlan {
+  /** Hours from one lookup to the next; 0 leaves it to a person. */
+  readonly every: (typeof EVERY)[number];
+  /** Time of day, "04:00". */
+  readonly at: string;
+  /** 1 is Monday; counts only once a week. */
+  readonly weekday: number;
+  /** The time zone the time of day is meant in, "Europe/Berlin". */
+  readonly zone: string;
+}
+export interface Options extends LookupPlan {
   /** Minutes between two checks. */
   readonly minutes: number;
   /** Look up newer versions on the internet. */
@@ -211,6 +222,56 @@ export interface Connection {
   readonly hasKey: boolean;
 }
 
+/** One question for the internet: what the next lookup asks, and what came out last time. */
+export interface LookupSource {
+  readonly id: string;
+  /** Who is asked; the first one always, the others when there is more to learn. */
+  readonly hosts: readonly string[];
+  /** The image with its tag, or the repository. */
+  readonly about: string;
+  /** Another image behind the tag, a higher tag, or the newest release? */
+  readonly question: "behind" | "higher" | "release";
+  /** The entries it is asked for. */
+  readonly names: readonly string[];
+  readonly at?: string;
+  readonly result: "never" | "failed" | "newer" | "same";
+}
+
+/** One line of the protocol. */
+export type LookupLine = { readonly at: string; readonly about: string } & (
+  | {
+      readonly what: "ask";
+      readonly address: string;
+      /** The status of HTTP, or none (yet). */
+      readonly answer: number | "waiting" | "none";
+    }
+  | { readonly what: "result"; readonly newer: string | null }
+  | { readonly what: "result"; readonly failed: string }
+);
+
+export interface LookupRun {
+  readonly by: "person" | "plan";
+  readonly from: string;
+  /** Missing while it runs. */
+  readonly to?: string;
+  readonly total: number;
+  readonly done: number;
+  readonly lines: readonly LookupLine[];
+}
+
+export interface Lookups {
+  /** A made-up home asks nobody. */
+  readonly demo: boolean;
+  /** The next time by the plan; null without one. */
+  readonly next: string | null;
+  readonly busy: boolean;
+  /** The last one since DomusVigil started. */
+  readonly run: LookupRun | null;
+  readonly sources: readonly LookupSource[];
+}
+
+/** Hours between two lookups: only by hand, four times, twice and once a day, once a week. */
+export const EVERY = [0, 6, 12, 24, 168] as const;
 export const MINUTES = { min: 1, max: 60, usual: 5 } as const;
 export const QUIET_HOURS = [1, 8, 24, 168] as const;
 export const NOTE_MAX = 2000;

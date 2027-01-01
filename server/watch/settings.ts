@@ -1,5 +1,5 @@
 /** What a person chose in the Workbench. Only what differs from the usual is kept. */
-import { MINUTES, type Options, type SystemChoice } from "../../shared/watch.ts";
+import { EVERY, MINUTES, type Options, type SystemChoice } from "../../shared/watch.ts";
 
 export interface Settings extends Options {
   readonly sources: Readonly<Record<string, { readonly ignore?: true }>>;
@@ -14,6 +14,10 @@ export interface Settings extends Options {
 export const USUAL: Settings = {
   minutes: MINUTES.usual,
   lookUp: true,
+  every: 24,
+  at: "04:00",
+  weekday: 1,
+  zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   sources: {},
   items: {},
   sensors: {},
@@ -22,12 +26,25 @@ export const USUAL: Settings = {
 type Obj = Record<string, unknown>;
 const isObj = (x: unknown): x is Obj => typeof x === "object" && x !== null && !Array.isArray(x);
 
+function isZone(zone: unknown): zone is string {
+  if (typeof zone !== "string" || !zone) return false;
+  try {
+    return Boolean(new Intl.DateTimeFormat("en", { timeZone: zone }));
+  } catch {
+    return false;
+  }
+}
+
 export function readOptions(input: unknown): Options | null {
   if (!isObj(input)) return null;
-  const { minutes, lookUp } = input;
+  const { minutes, lookUp, at, weekday, zone } = input;
   if (typeof minutes !== "number" || !Number.isInteger(minutes)) return null;
   if (minutes < MINUTES.min || minutes > MINUTES.max || typeof lookUp !== "boolean") return null;
-  return { minutes, lookUp };
+  const every = EVERY.find((hours) => hours === input.every);
+  if (every === undefined || !isZone(zone)) return null;
+  if (typeof at !== "string" || !/^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(at)) return null;
+  if (typeof weekday !== "number" || ![1, 2, 3, 4, 5, 6, 7].includes(weekday)) return null;
+  return { minutes, lookUp, every, at, weekday, zone };
 }
 
 export function readChoice(input: unknown): SystemChoice | null {
