@@ -37,6 +37,12 @@ export interface VersionRow {
   readonly newer: string | null;
   /** Who says so: the system itself, DomusVigil on the internet, or nobody (yet). */
   readonly from: "system" | "internet" | "nobody";
+  /**
+   * Why nobody says: CustosHome does not, the search is switched off, it did not work, or it is still to come.
+   */
+  readonly why?: "silent" | "off" | "failed" | "waiting";
+  /** The container of this app, when it has the same newer version: one line, one decision. */
+  readonly also?: string;
   /** How it is known that there is a newer one: another image behind the tag, a higher tag, a release. */
   readonly by?: "system" | "image" | "tag" | "release";
   /** The tag of the image that runs. */
@@ -113,6 +119,9 @@ export interface Part {
     readonly from: string;
     readonly to: string;
   }[];
+  /** The version of this entry. */
+  readonly version?: VersionRow;
+  /** What has something newer, also when that is skipped; the rest stands only with its entry. */
   readonly versions?: readonly VersionRow[];
   /** The values that belong to this entry. */
   readonly values?: readonly ValueRow[];
