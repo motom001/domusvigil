@@ -12,6 +12,7 @@ import {
   keyOf,
   sourceKey,
 } from "./home.ts";
+import { acceptance, stillKnown } from "./accepted.ts";
 
 /** A state counts as real when it was seen this often in a row; the end of it counts at once. */
 export const TIMES = 3;
@@ -21,6 +22,17 @@ export interface Past {
   readonly status: Status;
   readonly from: string;
   readonly to: string;
+}
+
+/** What a person accepted at an entry; it holds until the state changes. */
+export interface Accepted {
+  readonly by: string;
+  readonly at: string;
+  /** The fault it is about; missing in what an older version kept. */
+  readonly status?: Status;
+  readonly reasons?: readonly Reason[];
+  /** The values of the entry at that time: what they say is known with it. */
+  readonly values?: Readonly<Record<string, number | string | boolean>>;
 }
 
 export interface Kept {
@@ -37,7 +49,7 @@ export interface Kept {
   readonly earlier: readonly Past[];
   /** CustosHome does not name it any more. */
   readonly gone?: true;
-  readonly known?: { readonly by: string; readonly at: string };
+  readonly known?: Accepted;
   readonly quietUntil?: string;
   readonly note?: string;
 }
@@ -105,9 +117,9 @@ function follow(before: Kept | undefined, item: Item, now: string, gone = false)
       ...(status === "ok" ? {} : { atFirst: true }),
       ...(gone ? { gone: true } : {}),
     };
-  const { pending, known, gone: _gone, atFirst, ...rest } = before;
+  const { pending, gone: _gone, atFirst, ...rest } = before;
   const kept = { ...rest, item, ...(gone ? { gone: true as const } : {}) };
-  const still = { ...(known ? { known } : {}), ...(atFirst ? { atFirst } : {}) };
+  const still = atFirst ? { atFirst } : {};
   if (status === before.status) return { ...kept, reasons, ...still };
 
   const seen = { times: (pending?.times ?? 0) + 1, since: pending?.since ?? now };
@@ -115,7 +127,6 @@ function follow(before: Kept | undefined, item: Item, now: string, gone = false)
   const since = status === "ok" ? now : seen.since;
   const past: Past = { status: before.status, from: before.since, to: since };
   return {
-    // Who knew about the last trouble does not know about the next.
     ...kept,
     status,
     reasons,
@@ -125,8 +136,20 @@ function follow(before: Kept | undefined, item: Item, now: string, gone = false)
   };
 }
 
+/** A mark of an older version is about the fault of that time, so it has to be noted before the next one. */
+const completed = ({ items, sensors }: Memory): Memory["items"] =>
+  Object.fromEntries(
+    Object.entries(items).map(([key, kept]) => [
+      key,
+      kept.known && !kept.known.reasons
+        ? { ...kept, known: acceptance(kept, sensors, kept.known) }
+        : kept,
+    ]),
+  );
+
 /** The memory after an answer of CustosHome. */
-export function remember(memory: Memory, answer: Answer, now: string): Memory {
+export function remember(given: Memory, answer: Answer, now: string): Memory {
+  const memory = { ...given, items: completed(given) };
   const items: Record<string, Kept> = {};
   const blind = new Set<string>();
   for (const item of answer.items) {
@@ -162,6 +185,7 @@ export function remember(memory: Memory, answer: Answer, now: string): Memory {
       const item = standIn(source, reason);
       items[keyOf(item)] = follow(undefined, item, now);
     }
+  for (const [key, kept] of Object.entries(items)) items[key] = stillKnown(kept);
   const { marks, skipped, names } = memory;
   return {
     at: now,

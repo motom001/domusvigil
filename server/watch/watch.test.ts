@@ -1,4 +1,5 @@
 import type { HomeState } from "../../shared/watch.ts";
+import { acceptance } from "./accepted.ts";
 import { type Known, assess, selectionOf } from "./assess.ts";
 import { type Cases, NO_CASES, follow, settledOf } from "./cases.ts";
 import { HomeError, custosHome } from "./custoshome.ts";
@@ -449,6 +450,95 @@ describe("the list of faults", () => {
     });
     const both = remember(EMPTY, answer([omada, container]), at(0));
     expect(Object.keys(follow(NO_CASES, both, USUAL, at(0)).open)).toEqual([keyOf(container)]);
+  });
+});
+
+describe("a fault somebody accepted", () => {
+  const app = thing(DOCKER, "garden/app");
+  const key = keyOf(app);
+  const sick = (...reasons: Item["reasons"]): Item => ({ ...app, status: "degraded", reasons });
+  const unhealthy = sick({ id: "unhealthy" });
+  const accept = (memory: Memory, name = key): Memory => {
+    const kept = memory.items[name]!;
+    const known = acceptance(kept, memory.sensors, { by: "Sam", at: at(5) });
+    return { ...memory, items: { ...memory.items, [name]: { ...kept, known } } };
+  };
+  const light = (memory: Memory) => see(memory).services[0]?.light;
+  const before = remember(EMPTY, answer([unhealthy]), at(0));
+  const accepted = accept(before);
+
+  it("no longer makes its service noticeable, and stays in sight", () => {
+    expect(light(before)).toBe("warn");
+    expect(light(accepted)).toBe("good");
+    expect(light(again(accepted, answer([unhealthy])))).toBe("good");
+    expect(part(see(accepted), app)).toMatchObject({ light: "warn", known: { by: "Sam" } });
+  });
+
+  it("is reported again once its state has changed", () => {
+    const stopped = { ...app, ...down("stopped") };
+    expect(light(again(accepted, answer([stopped])))).toBe("bad");
+    const back = again(again(accepted, answer([app]), 1), answer([unhealthy]), TIMES, 20);
+    expect(light(back)).toBe("warn");
+    expect(back.items[key]?.known).toBeUndefined();
+  });
+
+  it("waits while nobody can look, which is no change of its state", () => {
+    const failed = answer([], { failed: [{ ...DOCKER, reason: "too slow" }] });
+    const blind = again(accepted, failed);
+    expect(part(see(blind), app)).toMatchObject({ light: "muted" });
+    expect(light(again(blind, answer([unhealthy]), TIMES, 20))).toBe("good");
+  });
+
+  it("is only about what was wrong then, not about more of it", () => {
+    const on = (then: string, now: string, id = "number_not_registered") => {
+      const was = accept(remember(EMPTY, answer([sick({ id, detail: then })]), at(0)));
+      return light(again(was, answer([sick({ id, detail: now })]), 1));
+    };
+    expect(on("2 of 10", "1 of 10")).toBe("good");
+    expect(on("1 of 10", "2 of 10")).toBe("warn");
+    expect(on("3 open, 0 critical, 1 high", "3 open, 1 critical, 0 high")).toBe("warn");
+    expect(on("zha, hue", "hue", "integration_failed")).toBe("good");
+    expect(on("zha", "zha, hue", "integration_failed")).toBe("warn");
+    expect(on("Exited (1) 2 hours ago", "Exited (1) 3 hours ago", "other")).toBe("good");
+    const two = sick({ id: "unhealthy" }, { id: "other" });
+    expect(light(again(accepted, answer([two]), 1))).toBe("warn");
+  });
+
+  it("takes the values along that say the same, but no others", () => {
+    const value = (id: string, now: boolean): Sensor => ({
+      id: `homey:${id}`,
+      item: "homey:core",
+      name: id,
+      name_de: id,
+      value: now,
+      unit: null,
+      normal: { is: true },
+      source: source("homey"),
+    });
+    const core = { ...thing(source("homey"), "core"), ...sick({ id: "x" }), id: "homey:core" };
+    const item: Item = { ...core, source: source("homey") };
+    const said = (b: boolean) => answer([item], { sensors: [value("a", false), value("b", b)] });
+    const memory = accept(remember(EMPTY, said(true), at(0)), keyOf(item));
+    expect(light(memory)).toBe("good");
+    expect(light(again(memory, said(false), 1))).toBe("warn");
+  });
+
+  it("keeps the mark of an older version, for the fault it has now", () => {
+    const kept = { ...before.items[key]!, known: { by: "Sam", at: at(1) } };
+    const old = { ...before, items: { [key]: kept } };
+    expect(light(old)).toBe("good");
+    expect(light(again(old, answer([unhealthy]), 1))).toBe("good");
+    expect(light(again(old, answer([{ ...app, ...down("stopped") }])))).toBe("bad");
+  });
+
+  it("is settled, and open again when taken back", () => {
+    const open = follow(NO_CASES, before, USUAL, at(0));
+    const closed = follow(open, accepted, USUAL, at(5));
+    expect(closed.open).toEqual({});
+    expect(closed.settled.map((c) => c.end)).toEqual(["known"]);
+    const back = follow(closed, before, USUAL, at(6));
+    expect(Object.keys(back.open)).toEqual([key]);
+    expect(back.settled).toEqual([]);
   });
 });
 

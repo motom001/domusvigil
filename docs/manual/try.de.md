@@ -33,7 +33,7 @@ Im ausgedachten Zuhause steht der Omada-Controller still, der Speicher wird knap
 
 1. **Lies den Satz oben auf dem Dashboard.** „Zu Hause funktioniert etwas nicht: Omada.“ Mehr muss niemand wissen, der nur kurz nachsieht.
 2. **Öffne die erste Meldung** unter „Was zu tun ist“. Du siehst, was sie bedeutet und was du tun kannst.
-3. **Drücke „Ist bekannt“.** Der Satz auf dem Dashboard sagt jetzt dazu, dass du Bescheid weißt.
+3. **Drücke „Ist bekannt“.** Die Meldung wandert nach „Erledigt“, und der Satz auf dem Dashboard nennt sie nicht mehr.
 4. **Klappe links Garden auf.** Der Container `import` ist aus, aber grün: Er darf aus sein.
 5. **Öffne Werkbank → Überwachung → Docker** und schalte dort bei `import` „Darf aus sein“ aus. Nach dem Speichern meldet ihn die Lage als gestört.
 

@@ -81,7 +81,6 @@ const en = {
   "sum.bad_other": "{count} things at home do not work: {names}.",
   "sum.warn_one": "Everything works. One thing needs attention soon: {names}.",
   "sum.warn_other": "Everything works. {count} things need attention soon: {names}.",
-  "sum.known": "{by} knows about it.",
   "sum.muted": "DomusVigil cannot see at the moment how the home is doing.",
 
   "card.bad": "act now",
@@ -142,7 +141,10 @@ const en = {
   "part.earlier-row": "{state}, from {from} to {to}",
   "part.know": "I know about it",
   "part.not-know": "No longer known",
-  "part.known-by": "{by} knows about it, since {when}.",
+  "part.know-hint":
+    "“I know about it” hides this problem under Settled until its state changes. Muting is only for the time you choose.",
+  "part.known-by":
+    "{by} knows about it, since {when}. It no longer counts until the state changes.",
   "part.mute": "Mute for",
   "part.unmute": "Unmute",
   "part.muted-until": "Muted until {when}.",
@@ -420,7 +422,6 @@ const de: Record<keyof typeof en, string> = {
   "sum.bad_other": "Zu Hause funktionieren {count} Dinge nicht: {names}.",
   "sum.warn_one": "Alles funktioniert. Etwas braucht bald Aufmerksamkeit: {names}.",
   "sum.warn_other": "Alles funktioniert. {count} Dinge brauchen bald Aufmerksamkeit: {names}.",
-  "sum.known": "{by} weiß Bescheid.",
   "sum.muted": "DomusVigil sieht gerade nicht, wie es zu Hause steht.",
 
   "card.bad": "jetzt handeln",
@@ -481,7 +482,10 @@ const de: Record<keyof typeof en, string> = {
   "part.earlier-row": "{state}, von {from} bis {to}",
   "part.know": "Ist bekannt",
   "part.not-know": "Nicht mehr bekannt",
-  "part.known-by": "{by} weiß Bescheid, seit {when}.",
+  "part.know-hint":
+    "„Ist bekannt“ blendet dieses Problem aus, bis sich der Zustand ändert. Du findest es dann unter „Erledigt“. Stummschalten gilt nur für die gewählte Zeit.",
+  "part.known-by":
+    "{by} weiß Bescheid, seit {when}. Es zählt nicht mehr mit, bis sich der Zustand ändert.",
   "part.mute": "Stummschalten für",
   "part.unmute": "Nicht mehr stumm",
   "part.muted-until": "Stumm bis {when}.",

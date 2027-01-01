@@ -11,7 +11,7 @@ export type Filter = (typeof FILTERS)[number];
 export const isFilter = (view: string | undefined): view is Filter =>
   FILTERS.some((filter) => filter === view);
 
-/** What was up and is over, beside the filters it belongs to. */
+/** What was up and is over, or accepted by a person, beside the filters it belongs to. */
 const SETTLED = "-settled";
 export const settledView = (filter: Filter) => filter + SETTLED;
 /** The filter whose settled faults this view shows. */

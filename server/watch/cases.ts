@@ -53,12 +53,19 @@ const HOUR = 3_600_000;
 /** A value that goes back and forth around its limit is one case, not twenty. */
 const SAME_VALUE = HOUR;
 
-function openNow({ entries, isOff, causeOf, isOneOfSeveral }: Survey): Record<string, Case> {
+function openNow({
+  entries,
+  isOff,
+  causeOf,
+  isKnownFault,
+  isOneOfSeveral,
+}: Survey): Record<string, Case> {
   const open: Record<string, Case> = {};
   for (const entry of entries) {
     const { key, kept, place } = entry;
     const { status, since, reasons, item, note } = kept;
-    if ((status !== "down" && status !== "degraded") || isOff(entry) || causeOf(entry)) continue;
+    if (status !== "down" && status !== "degraded") continue;
+    if (isOff(entry) || causeOf(entry) || isKnownFault(entry)) continue;
     open[key] = {
       light: status === "down" ? "bad" : "warn",
       since,
@@ -88,7 +95,7 @@ function endOf(key: string, one: Case, memory: Memory, seen: Survey): Ending | n
   if (!entry) return "unwatched";
   if (one.value) {
     if (kept.gone) return "gone";
-    if (kept.status !== "ok") return null;
+    if (kept.status !== "ok" && !seen.isKnownFault(entry)) return null;
     const sensor = memory.sensors.find((s) => keyOf(s) === key);
     if (!sensor) return "gone";
     const value = seen.values.find((v) => v.key === key);
@@ -98,6 +105,7 @@ function endOf(key: string, one: Case, memory: Memory, seen: Survey): Ending | n
   }
   if (seen.isOff(entry)) return "allowed";
   if (kept.status === "ok") return "good";
+  if (seen.isKnownFault(entry)) return "known";
   return kept.gone && kept.status === "unknown" ? "gone" : null;
 }
 
@@ -128,6 +136,12 @@ export function follow(before: Cases, memory: Memory, settings: Settings, now: s
       },
     };
   }
+
+  // Taken back, a fault is open again, not a second one.
+  settled = settled.filter(({ key, end, to }) => {
+    const again = open[key];
+    return end !== "known" || !again || to < again.since;
+  });
 
   const closed: Closed[] = [];
   for (const [key, one] of Object.entries(before.open)) {

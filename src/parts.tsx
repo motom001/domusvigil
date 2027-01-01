@@ -134,6 +134,8 @@ export const ValueName = ({
     name
   );
 
+export const KnownTag = ({ t }: { readonly t: Texts["t"] }) => <Tag small>{t("part.known")}</Tag>;
+
 export function LightTag({ part, t }: { readonly part: Part; readonly t: Texts["t"] }) {
   if (hasNewer(part))
     return (
@@ -141,12 +143,12 @@ export function LightTag({ part, t }: { readonly part: Part; readonly t: Texts["
         {t("part.new")}
       </Tag>
     );
+  if (part.known) return <KnownTag t={t} />;
   return (
     <>
       <Tag tone={part.light} dot small>
         {t(part.quietUntil ? "part.quiet" : `light.${part.light}`)}
       </Tag>
-      {part.known && <Tag small>{t("part.known")}</Tag>}
       {part.checking && <Tag small>{t("part.checking")}</Tag>}
     </>
   );

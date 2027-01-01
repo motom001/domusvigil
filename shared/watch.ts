@@ -95,7 +95,7 @@ export interface Part {
   readonly checking?: true;
   /** Something else is to blame, so this is no message of its own. */
   readonly cause?: { readonly service: string; readonly part: string; readonly name: string };
-  /** Somebody knows about it. */
+  /** Somebody accepted the fault it has now: it stays in sight, but counts nowhere until its state changes. */
   readonly known?: { readonly by: string; readonly at: string };
   readonly quietUntil?: string;
   /** Not reported any more: it can be forgotten. */
@@ -122,7 +122,7 @@ export interface Part {
 
 /**
  * How a fault ended: in order again, only noticeable now, not named any more, not watched any more, off and
- * allowed to be, or a value that somebody accepted.
+ * allowed to be, or accepted by somebody.
  */
 export type Ending = "good" | "eased" | "gone" | "unwatched" | "allowed" | "known";
 
@@ -206,6 +206,8 @@ export interface SystemItem {
   readonly trouble?: string;
   /** Off, and allowed to be. */
   readonly off?: true;
+  /** Somebody accepted what is wrong. */
+  readonly known?: true;
 }
 export interface SystemValue {
   readonly key: string;

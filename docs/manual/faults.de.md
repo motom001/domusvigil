@@ -14,9 +14,17 @@ Klicke auf dem Dashboard auf die Meldung. Sie beantwortet immer dieselben Fragen
 
 DomusVigil greift nicht selbst ein. Einen Container startest du dort, wo du es immer tust.
 
-## Sagen, dass du dich kümmerst
+## Ein bekanntes Problem ausblenden
 
-**Ist bekannt** zeigt den anderen im Haus, dass jemand Bescheid weiß. Die Störung bleibt sichtbar, rückt aber ans Ende der Liste. Ist sie vorbei, vergisst DomusVigil den Vermerk, damit die nächste Störung wieder auffällt.
+**Ist bekannt** passt, wenn du das Problem kennst und nichts mehr davon hören willst. Der Eintrag wandert von **Offen** nach **Erledigt**, mit dem Zeichen „bekannt“ und deiner Notiz. Er zählt nirgends mehr mit, und sein Dienst gilt nicht mehr als auffällig.
+
+Das gilt, bis sich der Zustand ändert:
+
+- Kommt etwas anderes dazu oder wird es mehr, steht der Eintrag wieder unter **Offen**. Ein Beispiel: Der Container meldet nicht nur ein Problem, sondern steht still.
+- War zwischendurch alles in Ordnung, zählt das nächste Problem wieder.
+- Antwortet das System eine Weile nicht, bleibt der Vermerk.
+
+Mit **Nicht mehr bekannt** nimmst du es jederzeit zurück.
 
 ## Für eine Weile Ruhe
 
@@ -38,7 +46,7 @@ CustosHome nennt den Eintrag nicht mehr. Hast du ihn entfernt oder umbenannt, dr
 Messwerte stehen auf der Seite des Eintrags, zu dem sie gehören. Bei Messwerten gilt das für jeden Wert einzeln: **Mehr** neben dem Wert öffnet „Ist bekannt“, Stummschalten und Notizen. Ein Beispiel ist ein Reserve-Mobilteil an der FRITZ!Box, das nicht verbunden ist und es auch nicht sein soll.
 
 - Ein bekannter Wert macht seinen Eintrag nicht mehr auffällig. Er bleibt in der Liste, mit „bekannt“ und deiner Notiz. Alle anderen Werte werden weiter überwacht.
-- Anders als bei einer Störung bleibt der Vermerk, auch wenn zwischendurch alles in Ordnung war, bis du **Nicht mehr bekannt** wählst.
+- Anders als beim ganzen Eintrag bleibt der Vermerk, auch wenn zwischendurch alles in Ordnung war, bis du **Nicht mehr bekannt** wählst.
 - Er gilt für den Zustand, den du akzeptiert hast. Wird eine Zahl um mehr als etwa 5 % schlechter, meldet DomusVigil sie wieder.
 
 ## Wer das darf
