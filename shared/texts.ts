@@ -190,7 +190,7 @@ const en = {
   "value.odd-means": "It still works, but something is different from usual.",
   "value.odd-step-1": "Look at the marked value in the system itself.",
   "value.odd-step-2":
-    "If that is meant to be so, choose “I know about it”, or change the limits in the Workbench under Monitoring.",
+    "Is that meant to be so? Then choose “I know about it”, or [set under Monitoring what is normal](monitoring).",
   "value.name": "Value",
   "value.now": "Now",
   "value.then": "Then",
@@ -499,10 +499,10 @@ const de: Record<keyof typeof en, string> = {
   "version.title": "{service} ist aktuell",
   "version.means":
     "Die laufende Version funktioniert weiter. DomusVigil spielt nichts von selbst ein.",
-  "version.step-1": "Lesen, was sich mit der neuen Version ändert.",
-  "version.step-2": "Eine Sicherung anlegen.",
+  "version.step-1": "Lies, was sich mit der neuen Version ändert.",
+  "version.step-2": "Lege eine Sicherung an.",
   "version.step-3":
-    "Das Update einspielen: im System selbst, oder bei einem Container das neue Image laden und den Container neu anlegen.",
+    "Spiele das Update ein: im System selbst, oder lade bei einem Container das neue Image und lege den Container neu an.",
   "version.service": "Dienst",
   "version.running": "Läuft",
   "version.newest": "Neuer",
@@ -522,9 +522,9 @@ const de: Record<keyof typeof en, string> = {
   "version.title-skipped": "Neue Version für {service} übersprungen",
   "value.odd-title": "Ein Messwert von {name} ist ungewöhnlich",
   "value.odd-means": "Noch läuft alles, aber etwas ist anders als sonst.",
-  "value.odd-step-1": "Den markierten Wert im System selbst ansehen.",
+  "value.odd-step-1": "Sieh dir den markierten Wert im System selbst an.",
   "value.odd-step-2":
-    "Ist das so gewollt, „Ist bekannt“ wählen oder die Grenzen in der Werkbank unter Überwachung ändern.",
+    "Ist das so gewollt? Dann wähle „Ist bekannt“ oder [lege in der Überwachung fest, was normal ist](monitoring).",
   "value.name": "Messwert",
   "value.now": "Jetzt",
   "value.then": "Damals",

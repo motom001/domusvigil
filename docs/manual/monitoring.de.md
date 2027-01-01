@@ -14,7 +14,7 @@ Antwortet ein System nicht, liefert es auch keine Messwerte. Die Seite sagt das 
 
 ## Ein Container darf aus sein
 
-Manche Container laufen nur nachts oder nur bei Bedarf. Schalte **Darf aus sein** ein. Ist er gestoppt, bleibt er grün, mit dem Hinweis „aus, so gewollt“. Ist er aus einem anderen Grund gestört, erfährst du es trotzdem.
+Manche Container laufen nur nachts oder nur bei Bedarf. Schalte **Darf aus sein** ein. Ist er gestoppt, bleibt er grün, mit dem Hinweis „aus, so gewollt“. Ist er aus einem anderen Grund gestört, erfährst du es trotzdem. Bei einem gestoppten Container führt der erste Schritt unter „Was du tun kannst“ direkt hierher, in seine Zeile.
 
 ## Etwas nicht überwachen
 

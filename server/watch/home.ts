@@ -3,6 +3,8 @@
  * (https://github.com/motom001/custoshome-registry/blob/main/schema/service/README.md), and the port the
  * monitor asks: CustosHome itself or a made-up home.
  */
+export { toSlug } from "../../shared/watch.ts";
+
 export type Status = "ok" | "degraded" | "down" | "unknown";
 export type Kind = "container" | "device" | "app" | "repository" | "other";
 
@@ -86,12 +88,6 @@ export const sourceKey = (s: Pick<Source, "package" | "connection">) =>
 export const keyOf = (x: { readonly id: string; readonly source: Source }) =>
   `${sourceKey(x.source)}|${x.id}`;
 
-/**
- * A key as one step of an address. "%2F" in an address does not survive every reverse proxy, so "~" takes
- * the place of "%".
- */
-export const toSlug = (key: string) =>
-  encodeURIComponent(key).replaceAll("~", "%7E").replaceAll("%", "~");
 export function fromSlug(slug: string): string {
   try {
     return decodeURIComponent(slug.replaceAll("~", "%"));

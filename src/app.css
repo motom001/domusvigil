@@ -300,6 +300,10 @@ body {
   margin: 0 0 8px;
 }
 
+.app-table .app-table__here > * {
+  background: var(--ba-accent-soft);
+}
+
 .app-table thead th {
   color: var(--ba-muted);
   font-size: 0.875rem;

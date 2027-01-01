@@ -14,7 +14,7 @@ When a system does not answer, it gives no values either. The page then says so 
 
 ## A container may be off
 
-Some containers run only at night or only when needed. Switch on **May be off**. When it is stopped it stays green and says "off, as intended". When it is broken for another reason, you still learn of it.
+Some containers run only at night or only when needed. Switch on **May be off**. When it is stopped it stays green and says "off, as intended". When it is broken for another reason, you still learn of it. For a stopped container, the first step under "What you can do" leads straight here, to its row.
 
 ## Do not watch something
 

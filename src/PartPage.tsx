@@ -16,6 +16,7 @@ import {
   type Found,
   LightTag,
   SettledTag,
+  Step,
   ValueName,
   foundOf,
   partName,
@@ -88,7 +89,9 @@ export function SettledPage({
         <Block title={t("part.steps")}>
           <ol>
             {steps.map((step) => (
-              <li key={step}>{step}</li>
+              <li key={step}>
+                <Step step={step} part={part} linked={manages && now !== undefined} />
+              </li>
             ))}
           </ol>
         </Block>
@@ -227,7 +230,9 @@ export function PartPage({
         <Block title={t("part.steps")}>
           <ol>
             {steps.map((step) => (
-              <li key={step}>{step}</li>
+              <li key={step}>
+                <Step step={step} part={part} linked={manages} />
+              </li>
             ))}
           </ol>
         </Block>
@@ -242,7 +247,9 @@ export function PartPage({
           {help && (
             <ol>
               {help.steps.map((step) => (
-                <li key={step}>{step}</li>
+                <li key={step}>
+                  <Step step={step} part={part} linked={manages} />
+                </li>
               ))}
             </ol>
           )}

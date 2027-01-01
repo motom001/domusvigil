@@ -1,13 +1,17 @@
 /** The parts of a service in words: their names, their state, and the next steps. */
 import { Tag } from "@basis-app/ui";
 import type { Texts } from "@basis-app/workbench";
+import { areas } from "../shared/areas.ts";
 import {
   type Part,
+  STEP_LINK,
   type Settled,
   type Service,
   type VersionRow,
   hasNewer,
   isNewer,
+  plainStep,
+  systemOf,
 } from "../shared/watch.ts";
 
 export interface Found {
@@ -197,6 +201,29 @@ export const partTitle = (found: Found, texts: Texts): string => {
     ? t("part.is-good", { name: full })
     : `${full}: ${partState(found, texts)}`;
 };
+
+/** One step; for who may change what is watched, with the way to just this entry or value. */
+export function Step({
+  step,
+  part,
+  linked,
+}: {
+  readonly step: string;
+  readonly part: Part;
+  readonly linked: boolean;
+}) {
+  const found = STEP_LINK.exec(step);
+  if (!found || !linked) return plainStep(step);
+  const value = part.byValue && part.values?.find((v) => v.odd && !v.accepted);
+  const id = value ? value.id : part.id;
+  return (
+    <>
+      {step.slice(0, found.index)}
+      <a href={`${areas.href("monitoring", systemOf(id))}#${id}`}>{found[1]}</a>
+      {step.slice(found.index + found[0].length)}
+    </>
+  );
+}
 
 export const stepsOf = ({ part }: Found, { t }: Texts): readonly string[] => {
   if (hasNewer(part)) return [t("version.step-1"), t("version.step-2"), t("version.step-3")];
