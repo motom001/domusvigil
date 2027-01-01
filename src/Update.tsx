@@ -88,7 +88,7 @@ export function UpdateDialog({
               <ul>
                 {plan.missing.map((tool) => (
                   <li key={tool}>
-                    <code>{tool}</code>
+                    <Tool tool={tool} t={t} />
                   </li>
                 ))}
               </ul>
@@ -170,6 +170,22 @@ export function UpdateDialog({
     </Dialog>
   );
 }
+
+const NAMED = [
+  "docker.images.pull",
+  "docker.containers.replace",
+  "docker.containers.restore",
+  "docker.containers.forget",
+  "docker.updates.list",
+];
+
+/** A tool as the rights of CustosHome name it, with its id. */
+const Tool = ({ tool, t }: { readonly tool: string; readonly t: Texts["t"] }) => (
+  <>
+    {NAMED.includes(tool) && `${t(`update.tool-${tool}`)} `}
+    <code>{tool}</code>
+  </>
+);
 
 function LastBackup({
   at,
@@ -302,7 +318,7 @@ export function UpdateProgress({
 
 /** Below a step: what it waits for, how far it is, or why it failed. */
 function StepMore({
-  step: { what, state, url, count, total, why, says },
+  step: { what, state, url, count, total, why, says, tool },
   manages,
   t,
 }: {
@@ -327,6 +343,20 @@ function StepMore({
     return <p>{t("update.layers", { count, total })}</p>;
   if (state === "running" && what === "check") return <p>{t("update.checking")}</p>;
   if (state !== "failed" || !why) return null;
+  if (why === "forbidden" && tool)
+    return (
+      <>
+        <p>
+          {t("update.why-forbidden")} <Tool tool={tool} t={t} />
+        </p>
+        {says && (
+          <>
+            <p>{t("update.locked")}</p>
+            <p>{t("update.why-said", { says })}</p>
+          </>
+        )}
+      </>
+    );
   return (
     <p>{says ? t("update.why-said", { says }) : t(`update.why-${says === "" ? "none" : why}`)}</p>
   );

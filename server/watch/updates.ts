@@ -11,7 +11,7 @@ import type { UpdateBlock, UpdatePlan, UpdateRun, UpdateStep } from "../../share
 import { itemName } from "./catalogue.ts";
 import { versionPlace } from "./compose.ts";
 import { HomeError } from "./custoshome.ts";
-import type { Hands, Job, Progress, Step } from "./hands.ts";
+import type { Hands, Job, Progress, Said, Step } from "./hands.ts";
 import { type Home, type Item, type Sensor, type Source, keyOf, toSlug } from "./home.ts";
 import { shortImage } from "./names.ts";
 import { type Found, isFixed, newerThan, runningVersion } from "./newest.ts";
@@ -66,7 +66,12 @@ const shown = (run: Run): UpdateRun => ({
   ...(run.end ? { end: run.end } : {}),
 });
 
-type Outcome = Pick<UpdateStep, "why" | "says"> | null;
+type Outcome = Pick<UpdateStep, "why" | "says" | "tool"> | null;
+const forbidden = ({ tool, says }: Extract<Said, { is: "forbidden" }>): Outcome => ({
+  why: "forbidden",
+  tool,
+  ...(says ? { says } : {}),
+});
 
 /** What is known about the home, for one container. */
 export interface Candidate {
@@ -211,7 +216,7 @@ export function createUpdates(options: {
           await sleep(3 * SECOND);
         }
         if (said?.is === "denied") return { why: "denied" };
-        if (said?.is === "forbidden") return { why: "forbidden" };
+        if (said?.is === "forbidden") return forbidden(said);
         if (said?.is === "refused") return { why: "said", says: said.says };
         if (said?.is === "asked") {
           await tell(step, { state: "asked", ...(said.url ? { url: said.url } : {}) });
@@ -254,6 +259,8 @@ export function createUpdates(options: {
         });
         out = { why: error instanceof HomeError ? "unreachable" : "said" };
       }
+      if (out)
+        logger.warn("A step of an update was not taken", { of: run.key, step: what, ...out });
       await tell(what, out ? { state: "failed", ...out } : { state: "done" });
       return out === null;
     }
@@ -310,6 +317,7 @@ export function createUpdates(options: {
         }
         await hand(there.file.path);
         if (said.is === "asked") return { why: "unanswered" };
+        if (said.is === "forbidden") return forbidden(said);
         return said.is === "refused" ? { why: "said", says: said.says } : { why: said.is };
       }
     }

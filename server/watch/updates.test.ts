@@ -49,6 +49,8 @@ function fake() {
     policy: {} as Record<string, Policy>,
     /** Tools the key may not use. */
     locked: [] as string[],
+    /** Tools it lists as allowed and turns down when they are called, as a package locks them. */
+    closed: [] as string[],
     /** How the new container is doing, by its age in seconds. */
     status: (age: number): [string, string] => ["running", `Up ${String(age)} seconds (healthy)`],
     refuses: {} as Record<string, string>,
@@ -153,6 +155,8 @@ function fake() {
     const step = path.endsWith("/files/edit")
       ? "edit"
       : (STEPS[path.replace("/docker/@nas/", "")] ?? "");
+    if (world.closed.includes(paths[path] ?? ""))
+      return answer({ error: "No such tool, or you may not use it.", code: "not-found" }, 404);
     const held = decide(step);
     if (held) return held;
     world.calls.push(step);
@@ -277,6 +281,32 @@ describe("an update", () => {
     expect(nothing?.end).toBe("unchanged");
     expect(silent.states(nothing)).toEqual(["pull failed unanswered"]);
     expect(silent.world.calls).toEqual([]);
+  });
+
+  it("names the tool a package keeps locked although CustosHome lists it as allowed", async () => {
+    const { world, update } = setUp();
+    world.closed = ["docker.images.pull"];
+    const run = await update(moving, NEWER, "latest");
+    expect(run?.end).toBe("unchanged");
+    expect(run?.steps).toMatchObject([
+      {
+        what: "pull",
+        state: "failed",
+        why: "forbidden",
+        tool: "docker.images.pull",
+        says: "No such tool, or you may not use it. (404, not-found)",
+      },
+    ]);
+  });
+
+  it("leaves the old container to the person when it may not bring it back", async () => {
+    const { world, updates, through, update, run } = setUp();
+    world.status = (age) => ["restarting", `Restarting (1) ${String(age)} seconds ago`];
+    world.closed = ["docker.containers.restore"];
+    expect((await update(moving, NEWER, "latest"))?.end).toBe("open");
+    world.closed = [];
+    await updates.decide(PLACE, through(), keyOf(moving), "restore");
+    expect((await run())?.end).toBe("back");
   });
 
   it("says in the words of CustosHome why it did not work", async () => {
