@@ -1,6 +1,6 @@
 import { selectionOf, assess } from "./assess.ts";
 import type { Item, Sensor, Source } from "./home.ts";
-import { itemLink, readAddress, valueLink } from "./links.ts";
+import { affectedDetail, affectedLink, itemLink, readAddress, valueLink } from "./links.ts";
 import { EMPTY, remember } from "./memory.ts";
 import { USUAL, choose, readChoice } from "./settings.ts";
 
@@ -134,6 +134,17 @@ describe("the way into the system", () => {
     // Connected switches: the number counts those that are there.
     expect(row({ value: 40, normal: { min: 43 } })).not.toHaveProperty("more");
     expect(row({ affected: [] })).not.toHaveProperty("affected");
+  });
+
+  it("opens the very update, and leaves out firmware counted in one long number", () => {
+    const told: Source = { ...HOME, address: "https://ha.example.org" };
+    const update = { id: "update.lamp", name: "Lamp", path: "/config/updates" };
+    expect(affectedLink(update, told)).toBe(
+      "https://ha.example.org/config/updates?more-info-entity-id=update.lamp",
+    );
+    expect(affectedDetail({ ...update, detail: "50331681" }, told)).toBeUndefined();
+    for (const detail of ["v3.0.0", "2026", "Cellar"])
+      expect(affectedDetail({ ...update, detail }, told)).toBe(detail);
   });
 
   it("takes the address CustosHome says, unless a person entered another one", () => {

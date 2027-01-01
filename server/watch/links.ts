@@ -61,15 +61,25 @@ export function valueLink({ id, source }: Sensor, address?: string): string | un
 
 /** The page of one entry behind a number. */
 export function affectedLink(
-  { path, link }: Affected,
+  { id, path, link }: Affected,
   source: Source,
   address?: string,
 ): string | undefined {
   const base = baseOf(source, address);
   if (link || !path || !base) return link;
+  if (source.package !== "home_assistant") return base + path;
+  // The list of updates is one page for all; with this it opens the one that is meant.
+  const one = path === HOME_ASSISTANT.updates && /^update\.\w+$/u.test(id);
   // Home Assistant always lives at the root, see above.
-  return (source.package === "home_assistant" ? new URL(base).origin : base) + path;
+  return new URL(base).origin + path + (one ? `?more-info-entity-id=${id}` : "");
 }
+
+/**
+ * What stands beside the name. Zigbee devices count their firmware in one long number, such as 50331681 for
+ * 3.0.21, and each maker in another way: that tells nobody anything.
+ */
+export const affectedDetail = ({ detail }: Affected, source: Source): string | undefined =>
+  source.package === "home_assistant" && /^\d{5,}$/u.test(detail ?? "") ? undefined : detail;
 
 /** A container is no page of Docker, so it has no way of its own. */
 export function itemLink(item: Item, address?: string): string | undefined {
