@@ -42,7 +42,7 @@ export interface VersionRow {
    */
   readonly why?: "silent" | "off" | "failed" | "waiting";
   /** The container of this app, when it has the same newer version: one line, one decision. */
-  readonly also?: string;
+  readonly also?: { readonly id: string; readonly newer: string };
   /** How it is known that there is a newer one: another image behind the tag, a higher tag, a release. */
   readonly by?: "system" | "image" | "tag" | "release";
   /** The tag of the image that runs. */

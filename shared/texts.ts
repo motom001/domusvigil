@@ -175,8 +175,11 @@ const en = {
   "version.means": "The running version goes on working. DomusVigil installs nothing by itself.",
   "version.step-1": "Read what changes with the new version.",
   "version.step-2": "Make a backup.",
-  "version.step-3":
+  "version.step-3-both":
     "Install the update: in the system itself, or for a container load the new image and create the container again.",
+  "version.step-3-system": "Install the update in the system itself.",
+  "version.step-3-container":
+    "Load the new image and create the container again. If a fixed version is set for it, change that first.",
   "version.service": "Service",
   "version.running": "Running",
   "version.newest": "Newer",
@@ -520,8 +523,11 @@ const de: Record<keyof typeof en, string> = {
     "Die laufende Version funktioniert weiter. DomusVigil spielt nichts von selbst ein.",
   "version.step-1": "Lies, was sich mit der neuen Version ändert.",
   "version.step-2": "Lege eine Sicherung an.",
-  "version.step-3":
+  "version.step-3-both":
     "Spiele das Update ein: im System selbst, oder lade bei einem Container das neue Image und lege den Container neu an.",
+  "version.step-3-system": "Spiele das Update im System selbst ein.",
+  "version.step-3-container":
+    "Lade das neue Image und lege den Container neu an. Ist dafür eine feste Version eingetragen, ändere sie vorher.",
   "version.service": "Dienst",
   "version.running": "Läuft",
   "version.newest": "Neuer",

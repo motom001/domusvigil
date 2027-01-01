@@ -467,8 +467,8 @@ function Versions({
   const skip = async ({ id, also, newer, skipped }: VersionRow) => {
     try {
       // An app and its container with the same new version are one decision.
-      for (const one of also ? [id, also] : [id])
-        await send("PUT", `versions/${one}`, { skip: !skipped, newer });
+      for (const one of [{ id, newer }, ...(also ? [also] : [])])
+        await send("PUT", `versions/${one.id}`, { skip: !skipped, newer: one.newer });
       setError(false);
     } catch {
       setError(true);

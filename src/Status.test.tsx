@@ -187,6 +187,34 @@ describe("the work area", () => {
     expect(screen.getByRole("button", { name: "Wieder anzeigen" })).toBeTruthy();
   });
 
+  it("skips an app and its container at once, and says how to update a container", async () => {
+    const row = {
+      id: "app",
+      name: "app",
+      running: "v1.0.2",
+      newer: "v1.0.3",
+      from: "internet",
+      by: "release",
+      also: { id: "box", newer: "1.0.3" },
+    } as const;
+    show(state({ what: "versions", light: "good", troubles: [], versions: [row] }), {
+      view: "garden",
+    });
+    expect(await screen.findByText(/^Lade das neue Image/u)).toBeTruthy();
+    const sent: unknown[] = [];
+    vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
+      if (init?.method === "PUT") sent.push([path, JSON.parse(String(init.body))]);
+      return Response.json(state());
+    });
+    screen.getByRole("button", { name: "Überspringen" }).click();
+    await vi.waitFor(() =>
+      expect(sent).toEqual([
+        ["/api/watch/versions/app", { skip: true, newer: "v1.0.3" }],
+        ["/api/watch/versions/box", { skip: true, newer: "1.0.3" }],
+      ]),
+    );
+  });
+
   it("names the version with its entry, and leads from an old address of a version to the service", async () => {
     const version = {
       id: "app",
