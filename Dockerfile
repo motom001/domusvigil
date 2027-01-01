@@ -11,7 +11,10 @@ ARG APP_VERSION=""
 RUN APP_VERSION="$APP_VERSION" npm run build && npm prune --omit=dev --no-audit --no-fund
 
 FROM node:26-alpine
-LABEL org.opencontainers.image.title="DomusVigil" \
+# Who this app is (docs/guides/container-labels.md of basis-app).
+LABEL de.basis-app.schema="1" \
+      de.basis-app.id="domusvigil" \
+      org.opencontainers.image.title="DomusVigil" \
       org.opencontainers.image.description="Watches over the devices and services of a home: running, healthy, up to date" \
       org.opencontainers.image.source="https://github.com/motom001/domusvigil" \
       org.opencontainers.image.licenses="Apache-2.0"

@@ -21,6 +21,7 @@ import {
   isFixed,
   lookupKey,
   newerThan,
+  newsLink,
   versionAmong,
 } from "./newest.ts";
 import { spelling } from "./names.ts";
@@ -290,6 +291,85 @@ describe("the services", () => {
       const boxes = ["a", "b"].map((id) => thing(DOCKER, id, image("example/one")));
       const project = thing(DOCKER, "tools/x", image("example/one"));
       expect(named([...boxes, project])).toEqual(["One (a)", "One (b)", "One (tools)"]);
+    });
+  });
+
+  describe("know an app of the family by the labels of its container", () => {
+    const arca = (id: string, more: Partial<Item> = {}) =>
+      thing(DOCKER, id, {
+        ...image("ghcr.io/example/arca"),
+        app: { id: "domusarca", name: "DomusArca", repo: "example/domusarca" },
+        ...more,
+      });
+    const services = (items: Item[], settings = USUAL) =>
+      see(remember(EMPTY, answer(items), at(0)), { settings }).services.map((s) => [
+        s.id,
+        s.name,
+        s.group,
+        s.parts.filter((p) => p.what === "item").length,
+      ]);
+
+    it("with its name, among the own apps, with its database and its connection", () => {
+      const db = thing(DOCKER, "arca/db", image("postgres"));
+      const all = [arca("arca/app"), db, thing(source("domusarca"), "server")];
+      expect(services(all)).toEqual([["domusarca", "DomusArca", "own", 3]]);
+      const called = arca("arca/app", { app: { id: "domusarca", name: "Our budget" } });
+      expect(services([...all.slice(1), called])[0]?.[1]).toBe("Our budget");
+      expect(services([called, ...all.slice(1)])[0]?.[1]).toBe("Our budget");
+    });
+
+    it("the same as before for images without labels", () => {
+      const ablago = ["a/app", "b/app"].map((id) =>
+        thing(DOCKER, id, image("ghcr.io/motom001/ablago")),
+      );
+      expect(services(ablago)).toEqual([["ablago", "Ablago", "own", 2]]);
+      // One image says so now, the other one is older.
+      const [first, second] = ablago;
+      expect(services([{ ...first!, app: { id: "ablago" } }, second!])).toEqual([
+        ["c.a.ablago", "Ablago (a)", "own", 1],
+        ["c.b.ablago", "Ablago (b)", "own", 1],
+      ]);
+    });
+
+    it("each installation by itself, and a connection until a person puts it to one", () => {
+      const [real, test] = [arca("arca/app"), arca("arca-test/app")];
+      const own = thing(source("domusarca"), "server");
+      const db = thing(DOCKER, "arca-test/db", image("postgres"));
+      expect(services([real, arca("arca/job"), test, db])).toEqual([
+        ["c.arca-test.domusarca", "DomusArca (arca-test)", "own", 2],
+        ["c.arca.domusarca", "DomusArca (arca)", "own", 2],
+      ]);
+      const memory = remember(EMPTY, answer([real, test, own]), at(0));
+      expect(see(memory).services.map((s) => [s.name, s.maybe?.services.length])).toEqual([
+        ["DomusArca", undefined],
+        ["DomusArca (arca-test)", 1],
+        ["DomusArca (arca)", 1],
+      ]);
+      const settings = { ...USUAL, items: { [keyOf(real)]: { service: "domusarca" } } };
+      expect(services([real, test, own], settings)).toEqual([
+        ["domusarca", "DomusArca", "own", 2],
+        ["c.arca-test.domusarca", "DomusArca (arca-test)", "own", 1],
+      ]);
+    });
+
+    it("under the title somebody gave one of two installations", () => {
+      const test = arca("arca-test/app", { app: { id: "domusarca", name: "Arca for trying" } });
+      expect(services([arca("arca/app"), test]).map(([, name]) => name)).toEqual([
+        "Arca for trying",
+        "DomusArca",
+      ]);
+    });
+
+    it("but not in the place of another maker's app", () => {
+      const ha = thing(source("home_assistant"), "core", down("not_reachable"));
+      const foreign = arca("x/app", { app: { id: "home_assistant" }, ...down("stopped") });
+      const state = see(remember(EMPTY, answer([ha, foreign]), at(0)));
+      expect(state.services).toHaveLength(2);
+      expect(part(state, ha)).toMatchObject({ light: "bad" });
+    });
+
+    it("and lead to its releases", () => {
+      expect(newsLink(arca("arca/app"))).toBe("https://github.com/example/domusarca/releases");
     });
   });
 
@@ -1040,6 +1120,27 @@ describe("the answer of CustosHome", () => {
     expect(said.items.map((i) => i.id)).toEqual(["docker:app"]);
     expect(said.sensors).toEqual([]);
     expect(said.failed[0]).toMatchObject({ package: "omada", reason: "no answer in time" });
+  });
+
+  it("is read with the labels of an app, as text from a stranger", async () => {
+    const said = async (labels: object, kind = "container") => {
+      const items = [{ ...thing(DOCKER, "app"), kind, labels }];
+      const data = { items, sources: [DOCKER], failed: [] };
+      return (await home(async () => Response.json({ data })).ask()).items[0]?.app;
+    };
+    const mine = { "de.basis-app.schema": "1", "de.basis-app.id": "domusarca" };
+    const title = "org.opencontainers.image.title";
+    const from = "org.opencontainers.image.source";
+    expect(
+      await said({ ...mine, [title]: "DomusArca", [from]: "https://github.com/example/arca" }),
+    ).toEqual({ id: "domusarca", name: "DomusArca", repo: "example/arca" });
+    expect(
+      await said({ ...mine, [title]: `A\n${"b".repeat(99)}`, [from]: "https://example.org/a/b" }),
+    ).toEqual({ id: "domusarca", name: `A ${"b".repeat(58)}` });
+    expect(await said({ [title]: "Ubuntu" })).toBeUndefined();
+    expect(await said({ ...mine, "de.basis-app.schema": "2" })).toBeUndefined();
+    expect(await said({ ...mine, "de.basis-app.id": "../Arca" })).toBeUndefined();
+    expect(await said(mine, "device")).toBeUndefined();
   });
 
   it("is read with the address of a system, and calls entities what CustosHome calls devices", async () => {

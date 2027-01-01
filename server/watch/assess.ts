@@ -19,7 +19,7 @@ import {
   hasNewer,
 } from "../../shared/watch.ts";
 import { type Normal, isAccepted, isKnown } from "./accepted.ts";
-import { type Place, itemName, placesOf, shownAt, appOfImage, differ } from "./catalogue.ts";
+import { type Place, itemName, placesOf, shownAt, appIdOf, differ } from "./catalogue.ts";
 import { fineOf, isGerman, troubleOf } from "./help.ts";
 import {
   type Help,
@@ -339,7 +339,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     const [app, second] = items.filter(({ item }) => item.kind === "app");
     if (!app || second) return null;
     const [container, other] = items.filter(
-      ({ item }) => item.kind === "container" && appOfImage(item) === app.item.source.package,
+      ({ item }) => item.kind === "container" && appIdOf(item) === app.item.source.package,
     );
     if (!container || other) return null;
     const [mine, its] = [app, container].map(({ key }) => rows.find((v) => v.id === toSlug(key)));

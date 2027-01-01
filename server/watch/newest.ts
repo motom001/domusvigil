@@ -141,7 +141,7 @@ interface Manifest {
 }
 
 /** `owner/name` of an address on GitHub; labels are foreign text, so nothing else of it is used. */
-const repoOf = (address: string | undefined): string | null =>
+export const repoOf = (address: string | undefined): string | null =>
   /^(?:git\+)?https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)(?:\.git)?(?:[/#?].*)?$/u.exec(
     address ?? "",
   )?.[1] ?? null;
@@ -411,8 +411,9 @@ export function findOnline(fetcher?: typeof fetch): FindNewest {
 
 /** Where a person reads what is new: the release itself, otherwise the place the image comes from. */
 export function newsLink(item: Item, found?: Found): string | null {
-  const { lookup } = item;
+  const { lookup, app } = item;
   if (found?.link) return found.link;
+  if (app?.repo) return `https://github.com/${app.repo}/releases`;
   if (!lookup) return null;
   if (lookup.from === "github") return `https://github.com/${lookup.repo}/releases`;
   const { image } = lookup;

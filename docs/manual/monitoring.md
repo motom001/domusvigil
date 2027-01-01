@@ -24,6 +24,8 @@ Switch off **Watch**. The entry disappears from the Status page. **Watch this sy
 
 DomusVigil assigns containers by itself, by their image and their compose project. An app it does not know is named after its image; while it looks for newer versions, it asks the registry once how the name is written. A database stays with the app of its project, as long as there is only one. If that does not fit, choose another service under **Belongs to**, or **A service of its own**.
 
+Apps of the family, such as DomusVigil itself, say who they are in the [labels of their container](https://github.com/motom001/basis-app/blob/main/docs/guides/container-labels.md). A new one appears by itself under **Own apps**, with its name. This needs version 0.12.0 or newer of the Docker package in CustosHome; without labels everything stays as described above. Two installations of such an app, for example a test beside the real one, are two services with their compose project behind the name. Which of them a connection of CustosHome belongs to, you choose under **Belongs to**. For a name of its own, set the label `org.opencontainers.image.title` in the compose file.
+
 A connection that CustosHome no longer names, because you removed it or took away the right to read it, disappears after three checks. If it comes back, so do its notes.
 
 With two connections of the same kind, such as an old and a new Home Assistant, a container goes to the one you still watch. If DomusVigil cannot tell, the page of the container asks you. Notes and marks stay when you put things together.
