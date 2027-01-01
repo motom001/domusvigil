@@ -6,6 +6,12 @@ Alles, was CustosHome meldet, wird von selbst überwacht, auch Neues. Unter **We
 
 ![Die Überwachung von Docker](images/monitoring-de.webp)
 
+## Was ein System prüft
+
+Oben bei jedem System steht, was DomusVigil dort prüft und wozu. **Was es melden kann** zählt die möglichen Störungen auf. In der Tabelle ist **Jetzt** das letzte Ergebnis jedes Eintrags. **Gehört zu** ist der Dienst, unter dem der Eintrag in der Lage steht.
+
+Antwortet ein System nicht, liefert es auch keine Messwerte. Die Seite sagt das dann und nennt den Grund.
+
 ## Ein Container darf aus sein
 
 Manche Container laufen nur nachts oder nur bei Bedarf. Schalte **Darf aus sein** ein. Ist er gestoppt, bleibt er grün, mit dem Hinweis „aus, so gewollt“. Ist er aus einem anderen Grund gestört, erfährst du es trotzdem.

@@ -77,12 +77,14 @@ export interface ValueRow {
 export interface Part {
   /** Fit for an address. */
   readonly id: string;
-  readonly what: "item" | "versions" | "values";
+  readonly what: "item" | "versions";
   readonly kind?: "container" | "device" | "app" | "repository" | "other";
-  /** As the system calls it; empty for versions and values, the page names those. */
+  /** As the system calls it; empty for versions, the page names those. */
   readonly name: string;
   readonly light: Light;
   readonly troubles: readonly Trouble[];
+  /** What "in order" means here, while it is. */
+  readonly fine?: string;
   /** When the state began, as far as DomusVigil has seen it. */
   readonly since?: string;
   /** It was so at the first look, so nobody knows when it began. */
@@ -112,7 +114,10 @@ export interface Part {
     readonly to: string;
   }[];
   readonly versions?: readonly VersionRow[];
+  /** The values that belong to this entry. */
   readonly values?: readonly ValueRow[];
+  /** Only a value is noticeable, the entry itself has no fault to report. */
+  readonly byValue?: true;
 }
 
 /**
@@ -174,6 +179,12 @@ export interface SystemItem {
   readonly service: string;
   /** Where DomusVigil would put it. */
   readonly usual: string;
+  /** How it is now, watched or not. */
+  readonly light: Light;
+  /** What is wrong, in words. */
+  readonly trouble?: string;
+  /** Off, and allowed to be. */
+  readonly off?: true;
 }
 export interface SystemValue {
   readonly key: string;
@@ -190,10 +201,18 @@ export interface SystemValue {
   /** The normal state of a value that is yes or no. */
   readonly is: boolean | null;
   readonly usualIs: boolean | null;
+  /** Noticeable right now. */
+  readonly odd: boolean;
+  /** Counts waiting updates: those change no light, whatever the number. */
+  readonly updates?: true;
 }
 export interface System {
   readonly id: string;
   readonly name: string;
+  /** The package of CustosHome, which says what is checked. */
+  readonly package: string;
+  /** What this system can report, in the words of its package. */
+  readonly reports: readonly { readonly name: string; readonly means: string }[];
   readonly watch: boolean;
   /** Where a browser finds it; "" when nobody has entered it. */
   readonly address: string;

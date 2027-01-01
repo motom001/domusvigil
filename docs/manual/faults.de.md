@@ -35,9 +35,9 @@ CustosHome nennt den Eintrag nicht mehr. Hast du ihn entfernt oder umbenannt, dr
 
 ## Einzelne Messwerte
 
-Bei Messwerten gilt das für jeden Wert einzeln: **Mehr** neben dem Wert öffnet „Ist bekannt“, Stummschalten und Notizen. Ein Beispiel ist ein Reserve-Mobilteil an der FRITZ!Box, das nicht verbunden ist und es auch nicht sein soll.
+Messwerte stehen auf der Seite des Eintrags, zu dem sie gehören. Bei Messwerten gilt das für jeden Wert einzeln: **Mehr** neben dem Wert öffnet „Ist bekannt“, Stummschalten und Notizen. Ein Beispiel ist ein Reserve-Mobilteil an der FRITZ!Box, das nicht verbunden ist und es auch nicht sein soll.
 
-- Ein bekannter Wert macht seinen Dienst nicht mehr auffällig. Er bleibt in der Liste, mit „bekannt“ und deiner Notiz. Alle anderen Werte werden weiter überwacht.
+- Ein bekannter Wert macht seinen Eintrag nicht mehr auffällig. Er bleibt in der Liste, mit „bekannt“ und deiner Notiz. Alle anderen Werte werden weiter überwacht.
 - Anders als bei einer Störung bleibt der Vermerk, auch wenn zwischendurch alles in Ordnung war, bis du **Nicht mehr bekannt** wählst.
 - Er gilt für den Zustand, den du akzeptiert hast. Wird eine Zahl um mehr als etwa 5 % schlechter, meldet DomusVigil sie wieder.
 

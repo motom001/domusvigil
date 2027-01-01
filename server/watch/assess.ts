@@ -14,8 +14,8 @@ import {
   type VersionRow,
   hasNewer,
 } from "../../shared/watch.ts";
-import { type Place, placesOf } from "./catalogue.ts";
-import { isGerman, troubleOf } from "./help.ts";
+import { type Place, itemName, placesOf, shownAt } from "./catalogue.ts";
+import { fineOf, isGerman, troubleOf } from "./help.ts";
 import {
   type Help,
   type Item,
@@ -191,8 +191,7 @@ export function survey(memory: Memory, settings: Settings) {
     return undefined;
   }
 
-  /** The numbers stand where their entry stands. */
-  const placeOfItem = new Map(entries.map((e) => [e.key, e.place]));
+  const watched = new Map(entries.map((e) => [e.key, e]));
   const troubled = new Set(
     everything
       .filter(([, { item }]) => item.status !== "ok")
@@ -201,8 +200,10 @@ export function survey(memory: Memory, settings: Settings) {
   const values = memory.sensors.flatMap((sensor) => {
     const key = keyOf(sensor);
     const from = sourceKey(sensor.source);
-    const place = placeOfItem.get(`${from}|${sensor.item}`);
-    if (!place || settings.sensors[key]?.ignore) return [];
+    const owner = watched.get(`${from}|${sensor.item}`);
+    if (!owner || settings.sensors[key]?.ignore) return [];
+    // The numbers stand with their entry.
+    const entry = watched.get(`${from}|${shownAt(sensor)}`) ?? owner;
     const range = limits(sensor, settings);
     // The state of the entry says it already, a newer version changes no light.
     const said =
@@ -212,7 +213,7 @@ export function survey(memory: Memory, settings: Settings) {
     const odd = !said && isOutside(sensor, range);
     const mark = memory.marks?.[key];
     const known = odd && isKnown(mark?.known, sensor, range);
-    return [{ key, sensor, place, said, ...range, odd, known, mark }];
+    return [{ key, sensor, entry, said, ...range, odd, known, mark }];
   });
   return { entries, values, isOff, causeOf, isOneOfSeveral };
 }
@@ -229,26 +230,40 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     const off = isOff(entry);
     const cause = causeOf(entry);
     const link = itemLink(item, settings.sources[sourceKey(item.source)]?.address);
-    const light: Light =
+    const rows = valuesOf(key);
+    const own: Light =
       failure || cause ? "muted" : off ? "good" : isQuiet(entry) ? "muted" : LIGHT[kept.status];
+    // A fault of the entry itself comes first. What is said about the entry is not said about its values.
+    const byValue =
+      !failure &&
+      (own === "good" || own === "muted") &&
+      rows.some((row) => row.odd && !row.accepted);
     return {
       id: toSlug(key),
       what: "item",
       kind: item.kind,
-      name: item.name || place.name,
-      light,
+      name: itemName(item, language) || place.name,
+      light: byValue ? "warn" : own,
       troubles: kept.reasons.map((r) => troubleOf(r, item.source.package, help, language)),
-      since: kept.since,
-      ...(kept.atFirst ? { atFirst: true } : {}),
+      ...(own === "good" && kept.status === "ok" && !kept.pending
+        ? { fine: fineOf(item, language) }
+        : {}),
+      // Since when the value is so, only the list of faults knows.
+      ...(byValue ? { byValue } : { since: kept.since }),
+      ...(kept.atFirst && !byValue ? { atFirst: true } : {}),
       ...(off ? { off } : {}),
       ...(kept.pending ? { checking: true } : {}),
       ...(cause
         ? {
-            cause: { service: cause.place.id, part: toSlug(cause.key), name: cause.kept.item.name },
+            cause: {
+              service: cause.place.id,
+              part: toSlug(cause.key),
+              name: itemName(cause.kept.item, language),
+            },
           }
         : {}),
-      ...(kept.known ? { known: kept.known } : {}),
-      ...(isQuiet(entry) && kept.quietUntil ? { quietUntil: kept.quietUntil } : {}),
+      ...(kept.known && !byValue ? { known: kept.known } : {}),
+      ...(isQuiet(entry) && kept.quietUntil && !byValue ? { quietUntil: kept.quietUntil } : {}),
       ...(kept.gone ? { gone: true } : {}),
       source: item.source.name,
       ...(link ? { link } : {}),
@@ -257,6 +272,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         ? { image: item.image.name + (item.image.tag ? `:${item.image.tag}` : "") }
         : {}),
       ...(kept.note ? { note: kept.note } : {}),
+      ...(rows.length ? { values: rows } : {}),
       ...(kept.earlier.length
         ? {
             earlier: kept.earlier.map((p) => ({ light: LIGHT[p.status], from: p.from, to: p.to })),
@@ -277,7 +293,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         const skip = memory.skipped?.[key];
         return {
           id: toSlug(key),
-          name: item.name,
+          name: itemName(item, language),
           running: runningVersion(item, found),
           newer,
           from: item.reported ? "system" : found ? "internet" : "nobody",
@@ -309,10 +325,9 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     ];
   }
 
-  function valuesOf(id: string): Part[] {
-    const own = values.filter((v) => v.place.id === id);
-    if (!own.length) return [];
-    const rows = own.map(({ key, sensor, min, max, is, odd, known, mark }): ValueRow => {
+  function valuesOf(of: string): ValueRow[] {
+    const own = values.filter((v) => v.entry.key === of);
+    return own.map(({ key, sensor, min, max, is, odd, known, mark }): ValueRow => {
       const quiet = mark?.quietUntil !== undefined && mark.quietUntil > now;
       const link = valueLink(sensor, settings.sources[sourceKey(sensor.source)]?.address);
       return {
@@ -331,17 +346,6 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         ...(mark?.note ? { note: mark.note } : {}),
       };
     });
-    return [
-      {
-        id: `n.${id}`,
-        what: "values",
-        name: "",
-        light: failure ? "muted" : rows.some((r) => r.odd && !r.accepted) ? "warn" : "good",
-        troubles: [],
-        source: [...new Set(own.map((v) => v.sensor.source.name))].join(", "),
-        values: rows,
-      },
-    ];
   }
 
   const byName = new Intl.Collator(language, { numeric: true, sensitivity: "base" }).compare;
@@ -353,9 +357,9 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         .sort(
           (a, b) =>
             Number(a.kept.item.kind === "container") - Number(b.kept.item.kind === "container") ||
-            byName(a.kept.item.name, b.kept.item.name),
+            byName(itemName(a.kept.item, language), itemName(b.kept.item, language)),
         );
-      const parts = [...own.map(partOf), ...versionsOf(place.id, own), ...valuesOf(place.id)];
+      const parts = [...own.map(partOf), ...versionsOf(place.id, own)];
       return {
         ...place,
         parts,
@@ -374,8 +378,13 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
 }
 
 /** For the Workbench: everything CustosHome names, watched or not, by connection. */
-export function selectionOf(known: Pick<Known, "memory" | "settings" | "language">): Selection {
-  const { memory, settings, language } = known;
+export function selectionOf(
+  known: Pick<Known, "memory" | "settings" | "language" | "help" | "failure">,
+): Selection {
+  const { memory, settings, language, help, failure } = known;
+  const { entries: watched, values, isOff } = survey(memory, settings);
+  const off = new Set(watched.filter(isOff).map((e) => e.key));
+  const odd = new Set(values.filter((v) => v.odd && !v.known).map((v) => v.key));
   const entries = Object.entries(memory.items);
   const placeOf = placesOf(entries.map(([, { item }]) => item));
   const byName = new Intl.Collator(language, { numeric: true, sensitivity: "base" }).compare;
@@ -385,6 +394,11 @@ export function selectionOf(known: Pick<Known, "memory" | "settings" | "language
     const system = systems.get(key) ?? {
       id: toSlug(key),
       name: source.name,
+      package: source.package,
+      reports: help
+        .filter((h) => h.package === source.package)
+        .map((h) => (isGerman(language) ? h.de : h))
+        .map(({ name, means }) => ({ name, means })),
       watch: !settings.sources[key]?.ignore,
       address: settings.sources[key]?.address ?? "",
       usualAddress: usualAddress(source),
@@ -397,18 +411,22 @@ export function selectionOf(known: Pick<Known, "memory" | "settings" | "language
       values: "values" in more ? [...system.values, ...more.values] : system.values,
     });
   };
-  for (const [key, { item }] of entries) {
+  for (const [key, { item, status, reasons }] of entries) {
     const own = settings.items[key];
+    const [trouble] = reasons.map((r) => troubleOf(r, item.source.package, help, language));
     add(item.source, {
       items: [
         {
           key,
-          name: item.name,
+          name: itemName(item, language),
           kind: item.kind,
           watch: !own?.ignore,
           mayBeOff: own?.mayBeOff === true,
           service: own?.service ?? "",
           usual: placeOf(item).name,
+          light: failure ? "muted" : off.has(key) ? "good" : LIGHT[status],
+          ...(trouble ? { trouble: trouble.help?.name ?? trouble.detail ?? trouble.reason } : {}),
+          ...(off.has(key) ? { off: true as const } : {}),
         },
       ],
     });
@@ -431,6 +449,8 @@ export function selectionOf(known: Pick<Known, "memory" | "settings" | "language
           usualMax: sensor.normal?.max ?? null,
           is: own?.is ?? null,
           usualIs: typeof sensor.normal?.is === "boolean" ? sensor.normal.is : null,
+          odd: !failure && odd.has(keyOf(sensor)),
+          ...(sensor.id.endsWith(":updates") ? { updates: true as const } : {}),
         },
       ],
     });

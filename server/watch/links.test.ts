@@ -90,8 +90,8 @@ describe("the way into the system", () => {
     const parts = see(settings).services.flatMap((s) => s.parts);
     const link = "https://ha.example.org/config/entities?status=unavailable";
     expect(parts.find((p) => p.what === "item")?.link).toBe("https://ha.example.org");
-    expect(parts.find((p) => p.what === "values")?.values?.[0]?.link).toBe(link);
-    expect(selectionOf({ memory, settings, language: "en" }).systems[0]).toMatchObject({
+    expect(parts.find((p) => p.what === "item")?.values?.[0]?.link).toBe(link);
+    expect(selectionOf({ memory, settings, help: [], language: "en" }).systems[0]).toMatchObject({
       address: "https://ha.example.org",
       values: [{ link }],
     });

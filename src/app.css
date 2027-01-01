@@ -167,6 +167,30 @@ body {
   font-size: 1.05rem;
 }
 
+.app-about {
+  max-width: 44rem;
+}
+
+.app-about > p {
+  margin: 12px 0 8px;
+}
+
+.app-about ul:not([hidden]) {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  padding-inline-start: 20px;
+}
+
+.app-lead {
+  max-width: 44rem;
+  margin: 0 0 8px;
+}
+
+.app-small {
+  font-size: 0.8125rem;
+}
+
 .app-todo {
   display: grid;
   gap: 10px;
