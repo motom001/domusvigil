@@ -99,7 +99,11 @@ export function StatusPage({
       ),
     [state],
   );
-  const isUpdating = all.some(({ part }) => part.updates?.some((run) => !run.to));
+  const isUpdating = all.some(
+    ({ part }) =>
+      part.updates?.some((run) => !run.to) ||
+      part.values?.some(({ cleanup }) => cleanup && !cleanup.to),
+  );
   useLive(load, { on: isUpdating, every: UPDATE_MS });
   // The page of a newer version ends with the update; its old address leads to the service.
   const isOver = asked?.startsWith("v.") && state && !all.some((x) => x.part.id === asked);

@@ -4,6 +4,7 @@
  */
 import {
   type AskedAddress,
+  type CleanupRun,
   GROUPS,
   type HomeState,
   type Light,
@@ -20,6 +21,7 @@ import {
 } from "../../shared/watch.ts";
 import { type Normal, isAccepted, isKnown } from "./accepted.ts";
 import { type Place, itemName, placesOf, shownAt, appIdOf, differ } from "./catalogue.ts";
+import { isCleanable } from "./cleanup.ts";
 import { fineOf, isGerman, troubleOf } from "./help.ts";
 import {
   type Help,
@@ -56,6 +58,7 @@ export interface Known {
   readonly help: readonly Help[];
   readonly looked: Readonly<Record<string, Looked>>;
   readonly updates?: readonly UpdateRun[];
+  readonly cleanups?: readonly CleanupRun[];
   readonly failure?: HomeState["failure"];
   readonly language: string;
   readonly now: string;
@@ -247,7 +250,17 @@ export function survey(memory: Memory, settings: Settings) {
 export type Survey = ReturnType<typeof survey>;
 
 export function assess(known: Known): Pick<HomeState, "at" | "services" | "failure"> {
-  const { memory, settings, help, looked, updates = [], failure, language, now } = known;
+  const {
+    memory,
+    settings,
+    help,
+    looked,
+    updates = [],
+    cleanups = [],
+    failure,
+    language,
+    now,
+  } = known;
   const { entries, values, isOff, causeOf, isKnownFault, isOneOfSeveral, maybe } = survey(
     memory,
     settings,
@@ -441,6 +454,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     const own = values.filter((v) => v.entry.key === of);
     return own.map(({ key, sensor, min, max, is, odd, known, mark }): ValueRow => {
       const quiet = mark?.quietUntil !== undefined && mark.quietUntil > now;
+      const cleanup = cleanups.find((run) => run.id === toSlug(key));
       const address = settings.sources[sourceKey(sensor.source)]?.address;
       const link = valueLink(sensor, address);
       const affected = (sensor.affected ?? [])
@@ -467,6 +481,8 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         ...(affected.length ? { affected } : {}),
         ...(more > 0 ? { more } : {}),
         ...(odd && (known || quiet) ? { accepted: true as const } : {}),
+        ...(isCleanable(sensor) ? { cleanable: true as const } : {}),
+        ...(cleanup && (!cleanup.to || cleanup.to > since) ? { cleanup } : {}),
         ...(mark?.known ? { known: mark.known } : {}),
         ...(quiet && mark?.quietUntil ? { quietUntil: mark.quietUntil } : {}),
         ...(mark?.note ? { note: mark.note } : {}),

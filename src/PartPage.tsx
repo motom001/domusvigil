@@ -13,6 +13,7 @@ import {
 } from "../shared/watch.ts";
 import { workHref } from "../shared/work.ts";
 import { type Times, changed, send } from "./home.ts";
+import { CleanupDialog, CleanupProgress } from "./Cleanup.tsx";
 import { UpdateDialog, UpdateProgress } from "./Update.tsx";
 import {
   type Found,
@@ -627,7 +628,9 @@ function Value({
   readonly manages: boolean;
 }) {
   const { t } = texts;
-  const { id, name, link, odd, accepted, known, quietUntil, note, affected, more } = row;
+  const { id, name, link, odd, accepted, known, quietUntil, note, affected, more, cleanup } = row;
+  const canClean = manages && row.cleanable && (!cleanup || cleanup.to !== undefined);
+  const [cleaning, setCleaning] = useState(false);
   const up = odd && !accepted;
   // What is up shows its buttons at once, everything else on demand.
   const [chosen, setChosen] = useState<boolean>();
@@ -643,7 +646,7 @@ function Value({
     changed();
   };
   const now = valueText(row.value, row.unit, texts);
-  const said = affected || known || quietUntil || (note && !open) || open;
+  const said = affected || cleanup || canClean || known || quietUntil || (note && !open) || open;
   return (
     <>
       <tr {...(said ? { className: "app-table__more" } : {})}>
@@ -694,6 +697,15 @@ function Value({
                 </ul>
               </details>
             )}
+            {cleanup && (
+              <CleanupProgress run={cleanup} texts={texts} times={times} manages={manages} />
+            )}
+            {canClean && (
+              <div className="app-actions">
+                <Button onClick={() => setCleaning(true)}>{t("cleanup.open")}</Button>
+              </div>
+            )}
+            {cleaning && <CleanupDialog id={id} texts={texts} onClose={() => setCleaning(false)} />}
             {known && (
               <p className="app-quiet">
                 {t(up ? "value.known-worse" : odd ? "value.known-by" : "value.known-waits", {

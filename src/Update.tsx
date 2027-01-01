@@ -177,10 +177,12 @@ const NAMED = [
   "docker.containers.restore",
   "docker.containers.forget",
   "docker.updates.list",
+  "docker.images.list",
+  "docker.images.remove",
 ];
 
 /** A tool as the rights of CustosHome name it, with its id. */
-const Tool = ({ tool, t }: { readonly tool: string; readonly t: Texts["t"] }) => (
+export const Tool = ({ tool, t }: { readonly tool: string; readonly t: Texts["t"] }) => (
   <>
     {NAMED.includes(tool) && `${t(`update.tool-${tool}`)} `}
     <code>{tool}</code>
@@ -318,7 +320,7 @@ export function UpdateProgress({
 
 /** Below a step: what it waits for, how far it is, or why it failed. */
 function StepMore({
-  step: { what, state, url, count, total, why, says, tool },
+  step,
   manages,
   t,
 }: {
@@ -326,6 +328,7 @@ function StepMore({
   readonly manages: boolean;
   readonly t: Texts["t"];
 }) {
+  const { what, state, url, count, total } = step;
   if (state === "asked")
     return (
       <>
@@ -342,7 +345,17 @@ function StepMore({
   if (state === "running" && count !== undefined && total !== undefined)
     return <p>{t("update.layers", { count, total })}</p>;
   if (state === "running" && what === "check") return <p>{t("update.checking")}</p>;
-  if (state !== "failed" || !why) return null;
+  return state === "failed" ? <WhyFailed failed={step} t={t} /> : null;
+}
+
+export function WhyFailed({
+  failed: { why, says, tool },
+  t,
+}: {
+  readonly failed: Pick<UpdateStep, "why" | "says" | "tool">;
+  readonly t: Texts["t"];
+}) {
+  if (!why) return null;
   if (why === "forbidden" && tool)
     return (
       <>

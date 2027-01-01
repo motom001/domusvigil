@@ -88,6 +88,10 @@ export interface ValueRow {
   };
   readonly quietUntil?: string;
   readonly note?: string;
+  /** It counts images no container uses, and DomusVigil can remove them. */
+  readonly cleanable?: true;
+  /** The last removal of such images. */
+  readonly cleanup?: CleanupRun;
 }
 
 /** An entry below a service. */
@@ -485,6 +489,57 @@ export interface UpdatePlan {
   /** The last backup the service itself reports; null when there was none. */
   readonly lastBackup?: string | null;
 }
+/** An image no container uses. */
+export interface UnusedImage {
+  readonly id: string;
+  readonly tags: readonly string[];
+  /** Its tags, or where it came from; "" when nobody knows. */
+  readonly name: string;
+  /** In bytes. */
+  readonly size: number;
+  readonly created: string | null;
+  /** Docker removes an image with several tags only by force, and nobody does that here. */
+  readonly stays?: true;
+}
+/** What a person chose: the image with the tags it had then. */
+export type ChosenImage = Pick<UnusedImage, "id" | "tags">;
+
+/** What a person reads before images are removed. */
+export interface CleanupPlan {
+  readonly block?: "busy" | "rights" | "unreachable";
+  /** The tools of CustosHome the API key may not use yet. */
+  readonly missing: readonly string[];
+  readonly images: readonly UnusedImage[];
+}
+
+/** The removal of unused images, as it stands. */
+export interface CleanupRun {
+  /** The value it was started at, fit for an address. */
+  readonly id: string;
+  readonly by: string;
+  readonly from: string;
+  /** Missing while it runs. */
+  readonly to?: string;
+  /** How many a person chose. */
+  readonly chosen: number;
+  readonly removed: number;
+  /** The sizes of the removed ones together, in bytes; less than that gets free. */
+  readonly size: number;
+  /** What stayed: used or changed since it was chosen, gone already, or in the words of CustosHome. */
+  readonly kept: readonly {
+    readonly name: string;
+    readonly why: "used" | "changed" | "gone" | "said";
+    readonly says?: string;
+  }[];
+  /** CustosHome asks the person first. */
+  readonly asked?: true;
+  readonly url?: string;
+  /** Why it ended before its time. */
+  readonly failed?: Pick<UpdateStep, "why" | "says" | "tool">;
+}
+/** So many images CustosHome removes with one question. */
+export const CLEANUP_MAX = 100;
+
 /** A backup older than this is pointed out. */
 export const BACKUP_DAYS = 7;
 

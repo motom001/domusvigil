@@ -9,7 +9,7 @@
 
 DomusVigil watches over the technology of a home: is every service running, does it work properly, are there faults, is it up to date? It is meant for people who run their home network and services themselves, and it runs locally.
 
-**Status:** first version. The page **Status** shows every service of the home with its light, its version and what to do next; the Workbench chooses what is watched. DomusVigil reads everything through [CustosHome](https://github.com/motom001/custoshome) and changes something only when a person starts an update of a container. Until CustosHome is connected, it can show a made-up home.
+**Status:** first version. The page **Status** shows every service of the home with its light, its version and what to do next; the Workbench chooses what is watched. DomusVigil reads everything through [CustosHome](https://github.com/motom001/custoshome) and changes something only when a person starts an update of a container or removes unused images. Until CustosHome is connected, it can show a made-up home.
 
 ![The dashboard with a made-up home](docs/screenshots/dashboard.png)
 

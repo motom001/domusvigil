@@ -4,7 +4,7 @@
  */
 import { type Cases, NO_CASES } from "./cases.ts";
 import type { Answer, Help, Home, Item, Kind, Reason, Sensor, Source, Status } from "./home.ts";
-import type { Hands, Job, Pair } from "./hands.ts";
+import type { Hands, Image, Job, Pair } from "./hands.ts";
 import { keyOf } from "./home.ts";
 import { EMPTY, type Memory } from "./memory.ts";
 import { type FindNewest, type Found, askedHosts, firstAddress, newerThan } from "./newest.ts";
@@ -177,7 +177,44 @@ const SENSORS: readonly Sensor[] = [
   ),
   sensor(ADGUARD, "blocked", "server", "Queries blocked", "Anfragen geblockt", 14.2, "%"),
   sensor(DOCKER, "running", "engine", "Running containers", "Laufende Container", 8),
+  sensor(
+    DOCKER,
+    "images_unused",
+    "engine",
+    "Images no container uses",
+    "Images, die kein Container nutzt",
+    0,
+  ),
+  sensor(
+    DOCKER,
+    "images_unused_size",
+    "engine",
+    "Size of the unused images",
+    "Speicher der ungenutzten Images",
+    0,
+    "GB",
+  ),
 ];
+
+/** Old versions that were left behind: where from, tags, how many, MB each. */
+const IMAGES: readonly Image[] = (
+  [
+    ["ghcr.io/example/garden", [], 6, 310],
+    ["ghcr.io/example/garden-import", [], 3, 95],
+    ["docker.io/jellyfin/jellyfin", [], 1, 1240],
+    ["ghcr.io/koenkk/zigbee2mqtt", ["ghcr.io/koenkk/zigbee2mqtt:2.6.0"], 1, 205],
+    ["docker.io/library/alpine", ["alpine:3.22", "alpine:latest"], 1, 8],
+  ] as const
+).flatMap(([repository, tags, many, mb], row) =>
+  Array.from({ length: many }, (_, i) => ({
+    id: `${String(row + 1)}${String(i)}`.padEnd(64, "a7c3"),
+    tags,
+    repository,
+    size: (mb + i * 2) * 1_000_000,
+    created: new Date(Date.UTC(2026, 11, 20 - row * 6 - i, 9)).toISOString(),
+    usedBy: [],
+  })),
+);
 
 const help = (
   id: string,
@@ -269,6 +306,26 @@ export function demoWorld(clock: () => number): { readonly home: Home; readonly 
   const before = new Map<string, Partial<Item> | undefined>();
   const jobs: { step: keyof typeof TAKES; container: string; from: number; tag: string | null }[] =
     [];
+  let images = IMAGES;
+  let askedAt: number | null = null;
+  const counted = (one: Sensor): Sensor => {
+    if (one.id === "docker:images_unused")
+      return {
+        ...one,
+        value: images.length,
+        affected: [...images]
+          .sort((a, b) => b.size - a.size)
+          .map(({ id, tags, repository, size, created }) => ({
+            id,
+            name: tags.join(", ") || (repository ?? ""),
+            detail: `${String(size / 1e6)} MB, ${(created ?? "").slice(0, 10)}`,
+          })),
+      };
+    const sum = images.reduce((all, { size }) => all + size, 0);
+    return one.id === "docker:images_unused_size"
+      ? { ...one, value: Math.round(sum / 1e7) / 100 }
+      : one;
+  };
   const itemOf = (name: string) => ITEMS.find((i) => i.source === DOCKER && i.name === name);
   const isOver = (job: (typeof jobs)[number]) => clock() - job.from >= TAKES[job.step] * 1000;
   const begunAt = (name: string) =>
@@ -296,12 +353,12 @@ export function demoWorld(clock: () => number): { readonly home: Home; readonly 
       ...demoHome,
       ask: async (tell) => {
         const answer = await demoHome.ask(tell);
-        return { ...answer, items: answer.items.map(world) };
+        return { ...answer, items: answer.items.map(world), sensors: answer.sensors.map(counted) };
       },
     },
     hands: {
       missing: async () => [],
-      asks: async (_, step) => step === "replace",
+      asks: async (_, step) => step === "replace" || step === "remove",
       progress: async () => ({
         jobs: jobs.map((job, id): Job => {
           const layers = Math.floor(((clock() - job.from) / (TAKES.pull * 1000)) * LAYERS);
@@ -338,6 +395,16 @@ export function demoWorld(clock: () => number): { readonly home: Home; readonly 
           before.delete(container);
         }
         return { is: "done" };
+      },
+      images: async () => images,
+      removeImages: async (_, ids) => {
+        // So long "the person" takes to answer.
+        askedAt ??= clock();
+        if (clock() - askedAt < 5000) return { is: "asked" };
+        askedAt = null;
+        const gone = new Set(ids);
+        images = images.filter(({ id }) => !gone.has(id));
+        return { is: "done", removed: ids, kept: [] };
       },
       composeFiles: async () => ["/srv/smarthome/compose.yaml"],
       find: async function* (path) {

@@ -149,10 +149,12 @@ export function createUpdates(options: {
   readonly clock: () => number;
   /** Tests do not wait. */
   readonly sleep?: (ms: number) => Promise<void>;
+  /** Something else changes Docker right now, such as the removal of images. */
+  readonly others?: () => boolean;
   /** After an update the home is looked at anew. */
   readonly ended: () => void;
 }) {
-  const { store, logger, clock, ended } = options;
+  const { store, logger, clock, ended, others: isOtherBusy = () => false } = options;
   const sleep = options.sleep ?? ((ms) => new Promise<void>((done) => setTimeout(done, ms)));
   const iso = () => new Date(clock()).toISOString();
   /** One update at a time, like the steps in CustosHome. */
@@ -453,7 +455,8 @@ export function createUpdates(options: {
         else {
           const now = await hands.progress(item.source);
           if (now.kept.some((one) => one.container === item.name)) block = "kept";
-          else if (working || now.jobs.some((job) => job.state === "running")) block = "busy";
+          else if (working || isOtherBusy() || now.jobs.some((job) => job.state === "running"))
+            block = "busy";
         }
         const [first] = choices;
         if (!block && fixed && own && first) {
@@ -517,7 +520,7 @@ export function createUpdates(options: {
       const asked = await plan(hands, candidate, "en");
       const choice = asked.choices.find((one) => one.tag === wish.tag);
       // Nothing may come between the last look and the beginning.
-      if (asked.block || !choice || working) return false;
+      if (asked.block || !choice || working || isOtherBusy()) return false;
       const { key, item, apps } = candidate;
       const own = composeOf(item);
       const from = item.image?.tag ?? "";

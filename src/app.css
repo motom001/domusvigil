@@ -371,6 +371,25 @@ body {
   overflow-wrap: anywhere;
 }
 
+.app-images {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-images .app-images {
+  padding-left: 28px;
+}
+
+.app-update section + .ba-notice {
+  margin-top: 16px;
+}
+
+.app-images summary {
+  padding-block: 4px;
+  cursor: pointer;
+}
+
 .app-part > .app-update {
   margin-block: 20px;
 }
