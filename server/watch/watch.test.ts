@@ -1025,6 +1025,39 @@ describe("the answer of CustosHome", () => {
     expect(said.failed[0]).toMatchObject({ package: "omada", reason: "no answer in time" });
   });
 
+  it("is read with the address of a system, and calls entities what CustosHome calls devices", async () => {
+    const { ask } = home(async (input) => {
+      const from = {
+        ...source("home_assistant"),
+        address: "https://ha.example.org/?token=made-up",
+      };
+      const value = { item: "home_assistant:core", value: 78, source: from };
+      return Response.json({
+        data: String(input).endsWith("/sensors/list")
+          ? {
+              sensors: [
+                { ...value, id: "home_assistant:unreachable", name: "Devices not reachable" },
+                {
+                  ...value,
+                  id: "home_assistant:updates",
+                  name: "Updates waiting",
+                  source: { ...from, address: "javascript:alert(1)" },
+                },
+              ],
+            }
+          : { items: [], sources: [], failed: [] },
+      });
+    });
+    const [unreachable, updates] = (await ask()).sensors;
+    expect(unreachable).toMatchObject({
+      name: "Entities not reachable",
+      name_de: "Nicht erreichbare Entitäten",
+      source: { address: "https://ha.example.org" },
+    });
+    expect(updates?.name).toBe("Updates waiting");
+    expect(updates?.source).not.toHaveProperty("address");
+  });
+
   it.each([
     [401, "refused"],
     [404, "no-service"],

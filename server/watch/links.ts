@@ -1,6 +1,6 @@
 /**
  * Ways from an entry or a value straight into the system it comes from, to the list behind the number where
- * the system has an address for it. CustosHome names no address, so a person enters it in the Workbench.
+ * the system has an address for it. What a person enters in the Workbench counts first, then what CustosHome says.
  */
 import type { Item, Sensor, Source } from "./home.ts";
 
@@ -26,7 +26,7 @@ const HOME_ASSISTANT: Readonly<Record<string, string>> = {
   updates: "/config/updates",
   repairs: "/config/repairs",
   failed_integrations: "/config/integrations/dashboard",
-  devices: "/config/devices/dashboard",
+  devices: "/config/entities",
   unreachable: "/config/entities?status=unavailable",
 };
 
@@ -39,7 +39,8 @@ const GITHUB: Readonly<Record<string, string>> = {
 
 const REPOSITORY = /^github:([\w.-]+\/[\w.-]+)(?:\/(\w+))?$/u;
 
-const baseOf = (source: Source, address: string | undefined) => address ?? usualAddress(source);
+const baseOf = (source: Source, address: string | undefined) =>
+  address ?? source.address ?? usualAddress(source);
 
 export function valueLink({ id, source }: Sensor, address?: string): string | undefined {
   const base = baseOf(source, address);
