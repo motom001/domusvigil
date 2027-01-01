@@ -22,7 +22,7 @@ DomusVigil läuft als ein Container. Es braucht keinen Docker-Socket und keinen 
 1. Aktualisiere CustosHome und seine Pakete, damit sie die Werkzeuge der Gruppe `service` kennen.
 2. Öffne in CustosHome **Mein Konto** und lege einen API-Schlüssel für DomusVigil an.
 3. Erlaube diesem Schlüssel in der Werkbank von CustosHome bei den Berechtigungen nur die Werkzeuge der Gruppe `service`. Sie lesen nur.
-4. Öffne in DomusVigil **Werkbank → CustosHome**, trage Adresse und Schlüssel ein und speichere. **Jetzt prüfen** zeigt, ob die Verbindung steht.
+4. Öffne in DomusVigil **Werkbank → CustosHome**, trage Adresse und Schlüssel ein und speichere. **Jetzt prüfen** zeigt Schritt für Schritt, ob die Verbindung steht.
 
 Nach der ersten Abfrage wird alles überwacht, was CustosHome meldet. Unter **Werkbank → Überwachung** lässt du weg, was nicht wichtig ist, markierst, was aus sein darf, und ordnest einen Eintrag einem anderen Dienst zu.
 

@@ -22,7 +22,7 @@ DomusVigil runs as one container. It needs no Docker socket and no access to you
 1. Update CustosHome and its packages, so that they know the tools of the group `service`.
 2. In CustosHome open **My account** and create an API key for DomusVigil.
 3. In the Workbench of CustosHome allow this key, under its rights, only the tools of the group `service`. They only read.
-4. In DomusVigil open **Workbench → CustosHome**, enter the address and the key, and save. **Check now** shows whether the connection works.
+4. In DomusVigil open **Workbench → CustosHome**, enter the address and the key, and save. **Check now** shows step by step whether the connection works.
 
 After the first check everything CustosHome reports is watched. Under **Workbench → Monitoring** you leave out what does not matter, mark what may be off, and put an entry with another service.
 

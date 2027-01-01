@@ -8,6 +8,9 @@ import {
   CONNECTION_BAR_TEXTS_EN,
   ConnectionBar,
   type Reachability,
+  QUESTION_TEXTS_DE,
+  QUESTION_TEXTS_EN,
+  Questions,
 } from "@basis-app/ui";
 import {
   BrandMark,
@@ -331,18 +334,21 @@ function WorkbenchPage({
   };
 
   return (
-    <Workbench
-      areas={areas}
-      texts={texts}
-      location={location}
-      frame={frame}
-      notices={overview.notices}
-      shown={view.shown}
-      navNote={<HiddenNote view={view} areas={areas} texts={texts} managed={frame.managed} />}
-      content={content}
-      person={me.account.id}
-      storagePrefix={STORAGE_PREFIX}
-    />
+    <>
+      <Questions texts={texts.language.startsWith("de") ? QUESTION_TEXTS_DE : QUESTION_TEXTS_EN} />
+      <Workbench
+        areas={areas}
+        texts={texts}
+        location={location}
+        frame={frame}
+        notices={overview.notices}
+        shown={view.shown}
+        navNote={<HiddenNote view={view} areas={areas} texts={texts} managed={frame.managed} />}
+        content={content}
+        person={me.account.id}
+        storagePrefix={STORAGE_PREFIX}
+      />
+    </>
   );
 }
 

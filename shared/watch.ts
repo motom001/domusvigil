@@ -291,6 +291,30 @@ export interface Connection {
   readonly hasKey: boolean;
 }
 
+/** One step of a check, in the order it happened. */
+export interface CheckStep {
+  readonly at: string;
+  /** What is asked for, or a system that gave CustosHome no answer. */
+  readonly what: "items" | "values" | "help" | "versions" | "silent";
+  readonly state: "waiting" | "done" | "none";
+  /** How many came back; for the versions, how many are looked up so far. */
+  readonly count?: number;
+  /** How many versions there are to look up. */
+  readonly total?: number;
+  /** The system that is silent. */
+  readonly name?: string;
+}
+
+/** The last check since DomusVigil started, also while it runs. */
+export interface CheckRun {
+  readonly from: string;
+  /** Missing while it runs. */
+  readonly to?: string;
+  /** CustosHome gave no usable answer. */
+  readonly failure?: Failure;
+  readonly steps: readonly CheckStep[];
+}
+
 /** One question for the internet: what the next lookup asks, and what came out last time. */
 export interface LookupSource {
   readonly id: string;

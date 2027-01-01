@@ -12,7 +12,7 @@ const KEY_MAX = 500;
 
 export const watchRules = [
   rule("*", `${API}/connection`, "connection"),
-  rule("POST", `${API}/check`, "monitoring", "connection"),
+  rule("*", `${API}/check`, "monitoring", "connection"),
   rule("*", `${API}/systems*`, "monitoring"),
   rule("PUT", `${API}/options`, "monitoring"),
   rule("*", `${API}/lookups`, "monitoring"),
@@ -96,9 +96,10 @@ export function watchRoutes(options: {
         if (typeof skip !== "boolean" || typeof newer !== "string") return wrong("version");
         return done(await monitor.setSkipped(slug, skip ? await actor(request) : null, newer));
       }
-      if (area === "check" && method === "POST") {
-        await monitor.check();
-        return new Response(null, { status: 204 });
+      if (area === "check" && !slug) {
+        if (method === "POST") await monitor.check();
+        else if (method !== "GET") return new Response(null, { status: 405 });
+        return json(monitor.lastCheck());
       }
       if (area === "lookups" && !slug) {
         if (method === "POST" && !(await monitor.lookUpNow())) return wrong("lookups");
