@@ -27,7 +27,12 @@ interface Case {
   /** The entry it is about, or the one the value belongs to. */
   readonly item: Item;
   readonly reasons: readonly Reason[];
-  readonly value?: { readonly sensor: Sensor; readonly min?: number; readonly max?: number };
+  readonly value?: {
+    readonly sensor: Sensor;
+    readonly min?: number;
+    readonly max?: number;
+    readonly is?: boolean;
+  };
   readonly note?: string;
 }
 interface Closed extends Case {
@@ -101,7 +106,7 @@ export function follow(before: Cases, memory: Memory, settings: Settings, now: s
   const seen = survey(memory, settings);
   const open = openNow(seen);
   let settled = before.settled;
-  for (const { key, sensor, min, max, odd, entry, known } of seen.values) {
+  for (const { key, sensor, min, max, is, odd, entry, known } of seen.values) {
     const item = memory.items[`${sourceKey(sensor.source)}|${sensor.item}`]?.item;
     if (!odd || known || !item) continue;
     const again = settled.find(
@@ -119,6 +124,7 @@ export function follow(before: Cases, memory: Memory, settings: Settings, now: s
         sensor,
         ...(min === undefined ? {} : { min }),
         ...(max === undefined ? {} : { max }),
+        ...(typeof is === "boolean" ? { is } : {}),
       },
     };
   }
@@ -196,6 +202,7 @@ export function settledOf(
                     unit: value.sensor.unit,
                     ...(value.min === undefined ? {} : { min: value.min }),
                     ...(value.max === undefined ? {} : { max: value.max }),
+                    ...(value.is === undefined ? {} : { is: value.is }),
                     odd: true,
                     ...(said ? { note: said } : {}),
                   },

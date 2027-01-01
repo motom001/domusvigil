@@ -216,6 +216,42 @@ describe("the services", () => {
     const settings = { ...USUAL, sensors: { [keyOf(sensor)]: { max: 95 } } };
     expect(see(memory, { settings }).services[0]?.light).toBe("good");
   });
+
+  it("mark a yes or no only against what a person or the package calls normal", () => {
+    const box = source("fritzbox");
+    const wifi = (value: boolean, normal?: Sensor["normal"]): Sensor => ({
+      id: "fritzbox:wifi/1/on",
+      item: "fritzbox:box",
+      name: "Fallback",
+      name_de: "Fallback",
+      value,
+      unit: null,
+      source: box,
+      ...(normal ? { normal } : {}),
+    });
+    const light = (sensor: Sensor, is?: boolean) => {
+      const memory = remember(EMPTY, answer([thing(box, "box")], { sensors: [sensor] }), at(0));
+      const sensors = is === undefined ? {} : { [keyOf(sensor)]: { is } };
+      return see(memory, { settings: { ...USUAL, sensors } }).services[0]?.light;
+    };
+    expect(light(wifi(true))).toBe("good");
+    expect(light(wifi(true), false)).toBe("warn");
+    expect(light(wifi(false), false)).toBe("good");
+    expect(light(wifi(false, { is: true }))).toBe("warn");
+    expect(light(wifi(false, { is: true }), false)).toBe("good");
+  });
+
+  it("keep the normal state of a yes or no, also from a page that does not send it", () => {
+    const key = "fritzbox||fritzbox:wifi/1/on";
+    const value = { key, watch: true, min: null, max: null };
+    const choice = (more: object) =>
+      readChoice({ watch: true, items: [], values: [{ ...value, ...more }] });
+    expect(choose(USUAL, "fritzbox|", choice({ is: false })!).sensors).toEqual({
+      [key]: { is: false },
+    });
+    expect(choose(USUAL, "fritzbox|", choice({})!).sensors).toEqual({});
+    expect(choice({ is: "no" })).toBeNull();
+  });
 });
 
 describe("the list of faults", () => {

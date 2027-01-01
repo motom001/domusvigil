@@ -5,7 +5,15 @@ import { TEXTS } from "../shared/texts.ts";
 import type { Selection } from "../shared/watch.ts";
 import { MonitoringPage } from "./Monitoring.tsx";
 
-const value = { watch: true, min: null, max: null, usualMin: null, usualMax: null };
+const value = {
+  watch: true,
+  min: null,
+  max: null,
+  usualMin: null,
+  usualMax: null,
+  is: null,
+  usualIs: null,
+};
 const selection: Selection = {
   options: { minutes: 5, lookUp: true, every: 24, at: "03:00", weekday: 1, zone: "UTC" },
   services: [],
@@ -28,6 +36,7 @@ const selection: Selection = {
       values: [
         { ...value, key: "down", name: "Download", value: 292, unit: "Mbit/s" },
         { ...value, key: "phones", name: "Telefone", value: 3, unit: null },
+        { ...value, key: "fallback", name: "Fallback", value: false, unit: null },
       ],
     },
   ],
@@ -61,5 +70,12 @@ describe("what is watched of a system", () => {
       "Telefone: Normal ab",
       "Telefone: Normal bis",
     ]);
+  });
+
+  it("lets a person say which state of a yes or no is normal", () => {
+    const normal = screen.getByRole<HTMLSelectElement>("combobox", { name: "Fallback: Normal" });
+    expect(normal.selectedOptions[0]?.text).toBe("egal (keine Meldung)");
+    fireEvent.change(normal, { target: { value: "false" } });
+    expect(normal.selectedOptions[0]?.text).toBe("Nein");
   });
 });
