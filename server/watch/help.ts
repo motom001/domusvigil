@@ -4,7 +4,7 @@
  * to the entry under Monitoring.
  */
 import type { Trouble } from "../../shared/watch.ts";
-import type { Help, Item, Reason } from "./home.ts";
+import type { Help, Item, Reason, Sensor } from "./home.ts";
 import { OWN } from "./memory.ts";
 
 interface Words {
@@ -177,13 +177,45 @@ const FINE: Readonly<Record<string, readonly [en: string, de: string]>> = {
     "AdGuard Home answers, its DNS server runs, and the protection is on.",
     "AdGuard Home antwortet, sein DNS-Server läuft, und der Schutz ist an.",
   ],
-  "github:repository": [
-    "GitHub answers, and no Dependabot alert is open.",
-    "GitHub antwortet, und keine Dependabot-Warnung ist offen.",
-  ],
 };
 
-export function fineOf({ id, kind, source }: Item, language: string): string {
+/** What GitHub reports under "Security and quality" beside the Dependabot alerts, by the end of the value's id. */
+const SCANS: readonly (readonly [id: string, en: string, de: string])[] = [
+  ["code_scanning", "code scanning findings", "Code-Scanning-Funde"],
+  ["secret_scanning", "secret scanning alerts", "Secret-Scanning-Warnungen"],
+];
+
+/** Says what nobody looked at too, so a repository never seems safer than is known. */
+function fineRepository({ id }: Item, values: readonly Sensor[], german: boolean): string {
+  const said = SCANS.map(([scan, en, de]) => ({
+    words: german ? de : en,
+    value: values.find((v) => v.id === `${id}/${scan}`)?.value ?? null,
+  }));
+  const none = [
+    german ? "Dependabot-Warnungen" : "Dependabot alerts",
+    ...said.filter(({ value }) => value === 0).map(({ words }) => words),
+  ];
+  const unknown = said.filter(({ value }) => value === null).map(({ words }) => words);
+  const or = new Intl.ListFormat(german ? "de" : "en", { type: "disjunction" });
+  return [
+    german
+      ? `GitHub antwortet und meldet keine offenen ${or.format(none)}.`
+      : `GitHub answers and reports no open ${or.format(none)}.`,
+    ...(unknown.length
+      ? [
+          german
+            ? `Nicht bekannt ist, ob es ${or.format(unknown)} gibt.`
+            : `It is not known whether there are ${or.format(unknown)}.`,
+        ]
+      : []),
+  ].join(" ");
+}
+
+/** `values` are those of the same connection. */
+export function fineOf(item: Item, values: readonly Sensor[], language: string): string {
+  const { id, kind, source } = item;
+  if (source.package === "github" && kind === "repository")
+    return fineRepository(item, values, isGerman(language));
   const words =
     FINE[kind === "container" ? kind : id] ??
     FINE[id.startsWith("omada:wan/") ? "omada:wan" : `${source.package}:${kind}`];

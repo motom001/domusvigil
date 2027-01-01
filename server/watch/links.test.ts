@@ -47,9 +47,21 @@ describe("the way into the system", () => {
       "https://github.com/dana/garden/security/dependabot",
     );
     expect(itemLink(item(GITHUB, repository))).toBe("https://github.com/dana/garden");
-    expect(itemLink(item(GITHUB, repository, { status: "degraded" }))).toBe(
-      "https://github.com/dana/garden/security/dependabot",
+    expect(valueLink(sensor(GITHUB, repository, `${repository}/code_scanning`))).toBe(
+      "https://github.com/dana/garden/security/code-scanning",
     );
+    const open = (...ids: string[]) =>
+      itemLink(
+        item(GITHUB, repository, { status: "degraded", reasons: ids.map((id) => ({ id })) }),
+      );
+    expect(open("dependabot_alerts")).toBe("https://github.com/dana/garden/security/dependabot");
+    expect(open("code_scanning_alerts")).toBe(
+      "https://github.com/dana/garden/security/code-scanning",
+    );
+    expect(open("dependabot_alerts", "code_scanning_alerts")).toBe(
+      "https://github.com/dana/garden/security",
+    );
+    expect(open("alerts_off")).toBe("https://github.com/dana/garden");
   });
 
   it("gives a container no way, because it has no page of its own", () => {

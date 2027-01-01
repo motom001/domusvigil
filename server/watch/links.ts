@@ -34,9 +34,21 @@ const HOME_ASSISTANT: Readonly<Record<string, string>> = {
 
 const GITHUB: Readonly<Record<string, string>> = {
   alerts: "/security/dependabot",
+  code_scanning: "/security/code-scanning",
+  secret_scanning: "/security/secret-scanning",
+  reported_advisories: "/security/advisories",
+  code_quality: "/security",
   pulls: "/pulls",
   issues: "/issues",
   new_issues: `/issues?q=${encodeURIComponent("is:issue sort:created-desc")}`,
+};
+
+/** The value behind each reason CustosHome gives for a repository with something open. */
+const OPEN: Readonly<Record<string, string>> = {
+  dependabot_alerts: "alerts",
+  code_scanning_alerts: "code_scanning",
+  secret_scanning_alerts: "secret_scanning",
+  reported_advisories: "reported_advisories",
 };
 
 const REPOSITORY = /^github:([\w.-]+\/[\w.-]+)(?:\/(\w+))?$/u;
@@ -83,15 +95,16 @@ export const affectedDetail = ({ detail }: Affected, source: Source): string | u
 
 /** A container is no page of Docker, so it has no way of its own. */
 export function itemLink(item: Item, address?: string): string | undefined {
-  const { id, kind, source, status } = item;
+  const { id, kind, source, reasons } = item;
   const base = baseOf(source, address);
   if (!base || kind === "container") return undefined;
   if (source.package === "home_assistant") return new URL(base).origin;
   if (source.package === "github") {
     const [, repository] = REPOSITORY.exec(id) ?? [];
-    // What CustosHome finds wrong with a repository are its Dependabot alerts.
-    const up = status === "degraded" || status === "down";
-    return repository ? `${base}/${repository}${up ? "/security/dependabot" : ""}` : base;
+    const [open, ...more] = reasons.flatMap((r) => OPEN[r.id] ?? []);
+    // Several kinds at once have one page in common.
+    const page = more.length ? "/security" : open && GITHUB[open];
+    return repository ? `${base}/${repository}${page ?? ""}` : base;
   }
   return base;
 }
