@@ -62,8 +62,9 @@ To [remove unused images](manual/versions.md#remove-unused-images) from DomusVig
 | your CustosHome                                  | states, versions and values, every 5 minutes unless changed | the API key                 |
 | the registry of an image (Docker Hub, ghcr.io …) | which version is the newest, daily unless changed           | names of the images you use |
 | `api.github.com`                                 | the newest release of a known app, daily unless changed     | names of the apps you use   |
+| your sign-in provider                            | only when you set one up under **Sign-in protection**       | who signs in and when       |
 
-The last two know the address of your connection as well. Turn them off under **Workbench → Settings → Version check**; then DomusVigil knows a newer version only where the system itself reports one.
+The registry and `api.github.com` know the address of your connection as well. Turn them off under **Workbench → Settings → Version check**; then DomusVigil knows a newer version only where the system itself reports one.
 
 ## Data folder and backup
 

@@ -8,11 +8,9 @@ import {
   DESIGNS_AREA,
   LANGUAGES_AREA,
   REGION_AREA,
+  SIGN_IN_PROTECTION_AREA,
   USERS_AREA,
 } from "@basis-app/workbench";
-
-/** Whom a second factor or a passkey is required of. */
-export const PROTECTION = "sign-in-protection";
 
 export const areas = createAreaList({
   groups: ["watch", "accounts", "settings", "maintenance"],
@@ -24,7 +22,8 @@ export const areas = createAreaList({
     // Who may choose what is watched may also say how often.
     { path: "checks", group: "settings", icon: "activity", alsoWith: ["monitoring"] },
     { path: "version-check", group: "settings", icon: "package", alsoWith: ["monitoring"] },
-    { path: PROTECTION, group: "settings", icon: "shield" },
+    // Comes along with the users by itself; here it stands with the other settings.
+    { ...SIGN_IN_PROTECTION_AREA, group: "settings" },
     REGION_AREA,
     LANGUAGES_AREA,
     DESIGNS_AREA,

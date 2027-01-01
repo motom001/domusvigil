@@ -44,14 +44,15 @@ Ist das Log weg und noch nichts eingerichtet, fange neu an: Mit `docker compose 
 Passwort vergessen, Handy weg, Passkey passt nicht mehr: Wer an den Server kommt, auf dem DomusVigil läuft, öffnet den Zugang wieder. Setze die E-Mail-Adresse deines Admin-Kontos ein:
 
 ```sh
-docker compose exec --user node domusvigil sh -c 'echo "EMERGENCY_ACCESS admin@example.org" > /data/RESCUE'
+owner=$(docker compose exec -T domusvigil stat -c %u:%g /data)
+docker compose exec --user "$owner" domusvigil sh -c 'echo "EMERGENCY_ACCESS admin@example.org" > /data/RESCUE'
 # eine halbe Minute später steht der Link in der Datei
-docker compose exec --user node domusvigil cat /data/RESCUE
+docker compose exec --user "$owner" domusvigil cat /data/RESCUE
 ```
 
 Öffne den Link und lege ein neues Passwort fest. Er gilt 15 Minuten und einmal. Alle Anmeldungen dieses Kontos enden, sein zweiter Faktor und seine Passkeys sind entfernt; was vorgeschrieben ist, richtest du danach neu ein. Ohne E-Mail-Adresse hinter dem Wort entsteht ein neuer Admin.
 
-Liegt `/data` in einem Ordner deines Servers, kannst du die Datei `RESCUE` auch direkt dort anlegen und lesen. Gehört der Ordner einem anderen Benutzer, nimm statt `node` dessen Nummer (`ls -n` zeigt sie).
+Liegt `/data` in einem Ordner deines Servers, kannst du die Datei `RESCUE` auch direkt dort anlegen und lesen.
 
 ## Was DomusVigil getan hat
 

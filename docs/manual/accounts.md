@@ -26,9 +26,21 @@ A password alone can be guessed or stolen. Under **Workbench → Settings → Si
 
 The requirement counts from the next sign-in: whoever does not meet it yet sees only the setup until it is done. Whoever is signed in already goes on and gets a notice.
 
-**So that you do not lock yourself out:** set up a passkey for yourself first, and best a second one on another device. Whoever manages the sign-in protection can also switch the requirement for administrators off on the setup page after signing in.
+**So that you do not lock yourself out:** set up a passkey for yourself first, and best a second one on another device. Whoever manages the sign-in protection can also switch the requirement for administrators off after signing in, on the page that asks for the setup.
 
 **Lost a device?** An admin opens **Workbench → Users**, chooses the person and resets the second factor or the passkeys there. When no admin gets in any more, there is the [emergency access](problems.md#no-admin-can-sign-in-any-more).
+
+## Sign in with a provider
+
+Whoever already has an account at Google, Microsoft Entra ID, Keycloak, Authentik or Authelia can sign in with it. Set it up under **Workbench → Settings → Sign-in protection → Sign-in through a provider**. The redirect URI the provider needs is shown there too. What to enter at the provider is explained in the [guide of basis-app](https://github.com/motom001/basis-app/blob/main/docs/manual/oidc.md#at-the-provider).
+
+- DomusVigil knows a person by their confirmed e-mail address. Whoever has no account does not get in, unless you allow creating one.
+- What you require holds here too: passkey or second factor.
+- The provider sees who signs in and when, but nothing of your home.
+
+## Wrong passwords and blocks
+
+After too many failed tries DomusVigil blocks signing in for a while. Under **Sign-in protection** you set when and for how long, which addresses are never blocked, and lift a block.
 
 ## My account
 

@@ -8,6 +8,7 @@ import {
   AdminAreas,
   Accounts,
   AuditLog,
+  Oidc,
   Passkeys,
   PasswordLinks,
   PasswordSignIn,
@@ -18,8 +19,10 @@ import {
   SignInGuard,
   accountRoutes,
   chain,
+  oidcRoutes,
   pageRoutes,
   passkeyRoutes,
+  serverKeySecrets,
   sessionOf,
   signInHeaders,
   signInRedirect,
@@ -40,11 +43,9 @@ import {
 import { isAccountPage } from "../shared/account.ts";
 import { APP, shortVersion } from "../shared/app.ts";
 import { areas } from "../shared/areas.ts";
-import { DUTY } from "../shared/duty.ts";
 import { TEXTS } from "../shared/texts.ts";
 import { isWorkPage, WORK } from "../shared/work.ts";
 import { waits } from "../shared/watch.ts";
-import { createDuty } from "./duty.ts";
 import { released } from "./version.ts";
 import { createMonitor } from "./watch/monitor.ts";
 import { watchRoutes, watchRules } from "./watch/routes.ts";
@@ -105,8 +106,28 @@ export function createApp({
     guard,
     sessions,
   }).attach(flow);
+  // Sign-in through a provider (OpenID Connect): off until an admin sets it up under Sign-in protection.
+  const provider = new Oidc({
+    settings,
+    short: store.short,
+    secrets: serverKeySecrets(key),
+    accounts,
+    findAccount: (email) => store.accounts.findByEmail(email),
+    sessions,
+    log: audit,
+    clock,
+    app: APP.name,
+    ...(fetcher ? { fetch: fetcher } : {}),
+  });
   // No mail yet: an admin passes invitation and password links on by hand.
-  const links = new PasswordLinks({ store, log: audit, clock, passwords, publicUrl });
+  const links = new PasswordLinks({
+    store,
+    log: audit,
+    clock,
+    passwords,
+    publicUrl,
+    passwordAllowed: (account) => provider.passwordAllowed(account),
+  });
   const adminAreas = new AdminAreas(store, audit, clock);
   // When no admin can sign in any more: whoever may write into the data folder gets a link.
   const rescue = rescueFile
@@ -122,7 +143,6 @@ export function createApp({
         publicUrl,
       })
     : undefined;
-  const duty = createDuty({ passkeys, secondFactor, adminAreas });
   accounts.onAccessEnded((id) => sessions.endAccount(id));
   accounts.onAccessEnded((id) => links.end(id));
 
@@ -140,6 +160,7 @@ export function createApp({
     links,
     home: WORK,
     passkeys: true,
+    provider,
     ...(rescue ? { rescue } : {}),
     account: { accounts, passwords, secondFactor },
     brand: {
@@ -151,8 +172,19 @@ export function createApp({
     },
   });
   const passkeyPages = passkeyRoutes({ passkeys, flow, sessions, site: APP.name, home: WORK });
+  const providerRoutes = oidcRoutes(provider, {
+    site: APP.name,
+    baseUrl: publicUrl,
+    authenticate,
+    adminAreas,
+    session: async (request) => (await session(request))?.session ?? null,
+    signOut: (ended) => sessions.signOut(ended),
+  });
+  const providerPages: Handler = async (request, info) =>
+    (await providerRoutes(request, info)) ?? null;
   const accountApi = accountRoutes({
     store,
+    guard,
     accounts,
     passwords,
     sessions,
@@ -285,16 +317,14 @@ export function createApp({
     });
 
   /** The JSON routes, for signed-in people only. */
-  const api: Handler = async (request) => {
+  const api: Handler = async (request, info) => {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return null;
     if (url.pathname === "/api/status") return json({ state: "running", version });
-    const who = await session(request);
-    if (!who) return json({ error: "not-signed-in" }, 401);
-    if (url.pathname === DUTY) return json(await duty.of(who));
+    if (!(await session(request))) return json({ error: "not-signed-in" }, 401);
     try {
       return (
-        (await accountApi(request)) ??
+        (await accountApi(request, info)) ??
         (await workbench.handle(request)) ??
         (url.pathname === "/api/client-errors" ? await errors.handle(request) : null) ??
         // The work area is open to everyone who is signed in; from here on the Workbench's rights count.
@@ -327,18 +357,13 @@ export function createApp({
   const handler: Handler = async (request, info: RequestInfo) => {
     people.set(request, sessionOf(sessions, request, info));
     const { pathname } = new URL(request.url);
-    const who = await session(request);
-    const refused = who && (await duty.refuses(who, request.method, pathname));
-    // A page opens nevertheless: it holds no data and shows what is to be set up.
-    if (refused)
-      return pathname.startsWith("/api/") ? json({ error: refused }, 403) : start(request, info);
     // "My account" is a page in the browser; `pages` would answer with its plain one.
     if (request.method === "GET" && isAccountPage(pathname)) return start(request, info);
     // Every line that a request leaves in the log names the person, and the request it belongs to.
-    const account = who?.account.name;
+    const account = (await session(request))?.account.name;
     return log.withContext(
       { request: randomUUID().slice(0, 8), ...(account ? { account } : {}) },
-      () => chain(passkeyPages, pages, api, start)(request, info),
+      () => chain(passkeyPages, providerPages, pages, api, start)(request, info),
     );
   };
 
