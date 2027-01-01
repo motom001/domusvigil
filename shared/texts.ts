@@ -260,6 +260,7 @@ const en = {
   "monitoring.values": "Values",
   "monitoring.min": "Normal from",
   "monitoring.max": "Normal up to",
+  "monitoring.is": "Normal is",
   "monitoring.is-any": "either (no message)",
   "monitoring.minutes": "Minutes between two checks",
   "monitoring.minutes-hint":
@@ -601,6 +602,7 @@ const de: Record<keyof typeof en, string> = {
   "monitoring.values": "Messwerte",
   "monitoring.min": "Normal ab",
   "monitoring.max": "Normal bis",
+  "monitoring.is": "Normal ist",
   "monitoring.is-any": "egal (keine Meldung)",
   "monitoring.minutes": "Minuten zwischen zwei Prüfungen",
   "monitoring.minutes-hint":

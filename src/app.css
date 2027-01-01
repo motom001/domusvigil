@@ -314,6 +314,19 @@ body {
   font-weight: 500;
 }
 
+.app-normal {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+
+.app-normal > span {
+  color: var(--ba-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 .app-table input[type="number"] {
   box-sizing: border-box;
   width: 6.5rem;
