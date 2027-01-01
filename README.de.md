@@ -9,7 +9,7 @@
 
 DomusVigil wacht über die Technik eines Zuhauses: Läuft jeder Dienst, funktioniert er richtig, gibt es Störungen, ist er aktuell? Es ist für Menschen gedacht, die ihr Heimnetz und ihre Dienste selbst betreiben, und läuft lokal.
 
-**Stand:** erste Fassung. Die Seite **Lage** zeigt jeden Dienst des Zuhauses mit seiner Ampel, seiner Version und dem nächsten Schritt; in der Werkbank steht, was überwacht wird. DomusVigil liest alles über [CustosHome](https://github.com/motom001/custoshome) und ändert nichts. Bis CustosHome verbunden ist, kann es ein ausgedachtes Zuhause zeigen.
+**Stand:** erste Fassung. Die Seite **Lage** zeigt jeden Dienst des Zuhauses mit seiner Ampel, seiner Version und dem nächsten Schritt; in der Werkbank steht, was überwacht wird. DomusVigil liest alles über [CustosHome](https://github.com/motom001/custoshome) und ändert nur etwas, wenn ein Mensch das Update eines Containers startet. Bis CustosHome verbunden ist, kann es ein ausgedachtes Zuhause zeigen.
 
 ![Das Dashboard mit einem ausgedachten Zuhause](docs/screenshots/dashboard-de.png)
 

@@ -4,6 +4,7 @@
  */
 import { type Cases, NO_CASES } from "./cases.ts";
 import type { Answer, Help, Home, Item, Kind, Reason, Sensor, Source, Status } from "./home.ts";
+import type { Hands, Job, Pair } from "./hands.ts";
 import { keyOf } from "./home.ts";
 import { EMPTY, type Memory } from "./memory.ts";
 import { type FindNewest, type Found, askedHosts, isFixed, newerThan } from "./newest.ts";
@@ -235,6 +236,7 @@ const NEWEST: Readonly<Record<string, Found>> = {
   },
   "ghcr.io/home-assistant/home-assistant": {
     version: "2026.12.4",
+    higher: ["2026.12.4", "2026.12.3"],
     link: "https://github.com/home-assistant/core/releases/tag/2026.12.4",
   },
   "ghcr.io/koenkk/zigbee2mqtt": { version: null },
@@ -254,6 +256,103 @@ export const demoHome: Home = {
   },
   help: async () => HELP,
 };
+
+/** How long a step of an update takes in the made-up home, in seconds. */
+const TAKES = { pull: 8, replace: 4, restore: 4, forget: 2 } as const;
+/** The layers of a made-up image. */
+const LAYERS = 8;
+
+/** The made-up home with somebody who can change it: an update there goes as it does in a real one. */
+export function demoWorld(clock: () => number): { readonly home: Home; readonly hands: Hands } {
+  /** What runs by now, by the name of the container. */
+  const now = new Map<string, Partial<Item>>();
+  const before = new Map<string, Partial<Item> | undefined>();
+  const jobs: { step: keyof typeof TAKES; container: string; from: number; tag: string | null }[] =
+    [];
+  const itemOf = (name: string) => ITEMS.find((i) => i.source === DOCKER && i.name === name);
+  const isOver = (job: (typeof jobs)[number]) => clock() - job.from >= TAKES[job.step] * 1000;
+  const begunAt = (name: string) =>
+    [...jobs].reverse().find((job) => job.step === "replace" && job.container === name)?.from ?? 0;
+
+  const moved = (item: Item, tag: string | null): Partial<Item> => {
+    const found = item.lookup?.from === "image" ? NEWEST[item.lookup.image] : undefined;
+    const image = { name: null, digest: null, ...item.image, tag: tag ?? item.image?.tag ?? null };
+    return {
+      version: tag ?? found?.version ?? item.version,
+      image: { ...image, digest: found?.digest ?? image.digest },
+      ...(item.lookup?.from === "image" ? { lookup: { ...item.lookup, tag: image.tag } } : {}),
+    };
+  };
+  const world = (one: Item): Item => {
+    const own = one.source === DOCKER ? now.get(one.name) : undefined;
+    if (own) return { ...one, ...own };
+    const core = now.get("homeassistant")?.version;
+    return one.source === HOME_ASSISTANT && core
+      ? { ...one, version: core, reported: { update: core !== "2026.12.4", version: "2026.12.4" } }
+      : one;
+  };
+  return {
+    home: {
+      ...demoHome,
+      ask: async (tell) => {
+        const answer = await demoHome.ask(tell);
+        return { ...answer, items: answer.items.map(world) };
+      },
+    },
+    hands: {
+      missing: async () => [],
+      asks: async (_, step) => step === "replace",
+      progress: async () => ({
+        jobs: jobs.map((job, id): Job => {
+          const layers = Math.floor(((clock() - job.from) / (TAKES.pull * 1000)) * LAYERS);
+          return {
+            id,
+            step: job.step,
+            container: job.container,
+            state: isOver(job) ? "done" : "running",
+            says:
+              job.step === "pull" ? `${String(layers)} of ${String(LAYERS)} layers are here` : "",
+            started: new Date(job.from).toISOString(),
+          };
+        }),
+        kept: [...before.keys()].map((container): Pair => {
+          const age = clock() - begunAt(container);
+          const health = age < 12_000 ? "health: starting" : "healthy";
+          const status = `Up ${String(Math.round(age / 1000))} seconds (${health})`;
+          return { container, state: "running", status };
+        }),
+      }),
+      take: async (_, step, container, tag) => {
+        const item = itemOf(container);
+        if (!item) return { is: "refused", says: "" };
+        // So long "the person" takes to answer.
+        if (step === "replace") await new Promise((done) => setTimeout(done, 4000));
+        jobs.push({ step, container, from: clock(), tag });
+        if (step === "replace") {
+          before.set(container, now.get(container));
+          now.set(container, moved(item, tag));
+        } else if (step !== "pull") {
+          const old = before.get(container);
+          if (step === "restore" && old) now.set(container, old);
+          else if (step === "restore") now.delete(container);
+          before.delete(container);
+        }
+        return { is: "done" };
+      },
+      composeFiles: async () => ["/srv/smarthome/compose.yaml"],
+      find: async function* (path) {
+        const services = ITEMS.filter((i) => i.id.startsWith("docker:smarthome/")).map((i) => {
+          const image = { ...i.image, ...now.get(i.name)?.image };
+          // The file still has the version from before.
+          const tag = i.image?.tag ?? "latest";
+          return `  ${i.name}:\n    image: ${image.name ?? ""}:${tag}\n`;
+        });
+        yield { storage: "", path, text: `services:\n${services.join("")}`, version: "1" };
+      },
+      edit: async () => ({ is: "done" }),
+    },
+  };
+}
 
 export const demoNewest: FindNewest = async ({ lookup }) =>
   (lookup?.from === "image" ? NEWEST[lookup.image] : undefined) ?? { digest: "sha256:0a" };

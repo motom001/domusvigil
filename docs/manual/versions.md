@@ -8,11 +8,27 @@
 
 ## Install an update
 
-DomusVigil installs nothing, not even by itself. The running version goes on working, so you have time.
+DomusVigil installs nothing by itself. The running version goes on working, so you have time.
+
+For a container choose **Update**, beside **Skip**. A window tells you what to know before, and begins only when you say so:
+
+- **The version.** If your compose file names a fixed version, you choose where to go, also to one in between. With a tag such as `latest` it is always the newest.
+- **What changes**, and how long the service is away.
+- **Your backup.** DomusVigil makes none. It asks you to confirm that you have one, or go on without one on purpose. Where the service reports its last backup, the window shows when that was.
+
+Then you see every step: load the new version, change over, look whether the service runs, remove the old container. With a fixed version DomusVigil changes it in the compose file too, or shows you the line to change. If CustosHome asks you first, the page says so and goes on after your answer.
+
+If the new container does not stay up, the old one comes back by itself. If it runs but DomusVigil cannot tell whether the service works, the old container stays and you decide: look again, keep the new version or bring the old one back. **Data the new version has changed do not come back with the old container**; only a backup does that.
+
+Only accounts that may manage can update. CustosHome has to allow it first: [Allow updates](../deploy.md#allow-updates).
+
+### What you update yourself
+
+DomusVigil does not update itself, CustosHome or your reverse proxy: if one of them fails, nobody is left to bring the old version back. A container that does not run, runs several times or is pinned to a digest stays with you too, and so does every system that is no container.
 
 1. Read what changes.
 2. Make a backup.
-3. Install the update: in the system itself, or for a container by loading the new image and creating the container again. With Docker Compose, in the folder of the project:
+3. Install the update in the system itself. For a container with Docker Compose, in the folder of the project:
 
    ```sh
    docker compose pull

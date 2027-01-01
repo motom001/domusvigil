@@ -181,10 +181,9 @@ const en = {
   "version.step-1": "Read what changes with the new version.",
   "version.step-2": "Make a backup.",
   "version.step-3-both":
-    "Install the update: in the system itself, or for a container load the new image and create the container again.",
+    "Choose Update where the button is. Install the others in the system itself.",
   "version.step-3-system": "Install the update in the system itself.",
-  "version.step-3-container":
-    "Load the new image and create the container again. If a fixed version is set for it, change that first.",
+  "version.step-3-container": "Choose Update. Or update the container where you set it up.",
   "version.service": "Service",
   "version.running": "Running",
   "version.newest": "Newer",
@@ -200,6 +199,123 @@ const en = {
   "version.skipped-named": "{version} skipped",
   "version.skipped-by": "Skipped by {by}, {when}. The next version is shown again.",
   "version.title-skipped": "New version for {service} skipped",
+
+  "version.update": "Update",
+  "version.actions": "Update or skip",
+  "update.title": "Update {name}",
+  "update.intro":
+    "DomusVigil loads the new version, moves the service over and looks whether it runs.",
+  "update.looking": "Looking what there is to know …",
+  "update.no-plan": "DomusVigil cannot say anything about this update right now. Please try again.",
+  "update.nothing": "There is no newer version any more.",
+  "update.not-now":
+    "Something has changed in the meantime, so the update did not begin. Close this window and open it again.",
+  "update.cancel": "Cancel",
+  "update.close": "Close",
+  "update.to": "Update to",
+  "update.from": "{version} is running.",
+  "update.newest": "{version} (newest)",
+  "update.from-to": "From {from} to {to}",
+  "update.unnamed": "the newest version",
+  "update.unnamed-now": "the running version",
+  "update.moving":
+    "This container follows the tag “{tag}”, which always stands for the newest version. To choose a version yourself, name a fixed one in the compose file instead of “{tag}”.",
+  "update.know": "Good to know",
+  "update.read": "Read what is new",
+  "update.read-newest": "(page of the newest version)",
+  "update.big":
+    "The first number of the version changes. That often means bigger changes, so read first what is new.",
+  "update.down":
+    "The service is away for a moment while it changes over, usually less than a minute. The new version is loaded before that.",
+  "update.dns":
+    "This service answers the names in your network. While it changes over, the internet and CustosHome may be out of reach for a moment.",
+  "update.siblings": "These containers use the same version and stay on the old one: {names}.",
+  "update.compose-edit": "The fixed version is changed in the compose file too: {file}",
+  "update.compose-hand":
+    "DomusVigil cannot change the fixed version in the compose file. Afterwards it shows you the line to change.",
+  "update.back":
+    "If the new container does not stay up, the old one comes back by itself. Data the new version has changed do not come back.",
+  "update.asks": "CustosHome may ask you before each step. DomusVigil then waits for your answer.",
+  "update.backup":
+    "DomusVigil makes no backup. If the new version changes your data, only a backup brings the old state back.",
+  "update.backup-last": "Last backup: {when}.",
+  "update.backup-old_one": "That is {count} day old, better make a new one.",
+  "update.backup-old_other": "That is {count} days old, better make a new one.",
+  "update.backup-never": "The service knows of no backup so far.",
+  "update.ready": "I have a backup, or I go on without one on purpose.",
+  "update.block-self":
+    "DomusVigil does not update itself: if something went wrong, nobody would be there to bring the old version back. Update it where you set it up.",
+  "update.block-custoshome":
+    "CustosHome does not update itself this way: DomusVigil needs it for every step. Update it where you set it up.",
+  "update.block-proxy":
+    "This looks like your reverse proxy. Without it you could not reach CustosHome to go back, so update it where you set it up.",
+  "update.block-stopped":
+    "The container does not run. Only a running one can be updated, otherwise nobody knows whether it still works.",
+  "update.block-pinned":
+    "The container names no version, only the fingerprint of an image. Update it where you set it up.",
+  "update.block-several":
+    "This service runs several times with one shared version. Update it where you set it up.",
+  "update.block-kept":
+    "The old container of an earlier update is still there. Bring it back or remove it first, in CustosHome.",
+  "update.block-busy": "Another update is running. Try again after it.",
+  "update.block-rights":
+    "The API key may not do this yet. Allow these tools in the Workbench of CustosHome, under Rights. If one is not there, update CustosHome and its Docker package first.",
+  "update.block-old":
+    "CustosHome cannot do this yet. Update CustosHome and its Docker package first.",
+  "update.block-unreachable": "CustosHome does not answer right now. Try again in a moment.",
+  "update.runs": "{name} is moving to {version}",
+  "update.was": "Update of {name} to {version}",
+  "update.by": "Started by {by}, {when}",
+  "update.steps": "Steps of the update",
+  "update.step-pull": "Load the new version",
+  "update.step-replace": "Change over to the new version",
+  "update.step-check": "Look whether the service runs",
+  "update.step-compose": "Set the version in the compose file",
+  "update.step-forget": "Remove the old container",
+  "update.step-restore": "Bring the old container back",
+  "update.state-asked": "waits for your answer",
+  "update.state-running": "running",
+  "update.state-done": "done",
+  "update.state-failed": "failed",
+  "update.state-waiting": "to come",
+  "update.asked":
+    "CustosHome asks for your consent. It goes on as soon as you have answered there.",
+  "update.answer": "Answer in CustosHome",
+  "update.layers": "{count} of {total} parts loaded",
+  "update.checking": "This can take a few minutes. The old container is still there.",
+  "update.why-denied": "Declined in CustosHome.",
+  "update.why-unanswered": "Nobody answered CustosHome in time.",
+  "update.why-forbidden": "The API key may not do this.",
+  "update.why-unreachable": "CustosHome did not answer.",
+  "update.why-down": "The new container does not stay up.",
+  "update.why-unclear": "DomusVigil could not tell for sure.",
+  "update.why-none": "CustosHome does not say why.",
+  "update.why-said": "CustosHome says: {says}",
+  "update.end-done": "The new version runs, the old container is removed.",
+  "update.end-unchanged": "Nothing was changed. The old version goes on running.",
+  "update.end-back": "The old version runs again.",
+  "update.end-open": "The old container is still there, stopped. Look at the service, then decide.",
+  "update.hand":
+    "Change the version in the compose file too, otherwise the next start with Docker Compose brings the old one back.",
+  "update.hand-line": "Replace {old} with",
+  "update.check-again": "Look again",
+  "update.keep": "Keep the new one, remove the old",
+  "update.restore": "Bring the old one back",
+  "update.seen": "Got it",
+  "update.seen-hand": "I have changed it",
+  "update.part-runs": "update running",
+  "update.part-asked": "update waits for your answer in CustosHome",
+  "update.part-open": "update needs your decision",
+  "update.part-hand": "compose file still has the old version",
+  "update.part-done": "updated",
+  "update.part-unchanged": "update not made",
+  "update.part-back": "old version runs again",
+  "update.tag-runs": "updating",
+  "update.tag-asked": "waits for you",
+  "update.next-asked": "Answer the question in CustosHome.",
+  "update.next-open":
+    "Look whether the service works, then keep the new version or bring the old one back.",
+  "update.next-hand": "Change the version in the compose file.",
   "value.odd-title": "A value of {name} is out of the normal range",
   "value.odd-means": "It still works, but something is different from usual.",
   "value.odd-step-1": "Look at the marked value in the system itself.",
@@ -336,7 +452,8 @@ const en = {
   "lookups.result-same": "nothing newer",
   "monitoring.wrong": "Please check your entries.",
 
-  "connection.lead": "DomusVigil learns everything about your home from CustosHome. It only reads.",
+  "connection.lead":
+    "DomusVigil learns everything about your home from CustosHome. It changes something there only when you start an update.",
   "connection.url": "Address of CustosHome",
   "connection.key": "API key",
   "connection.key-kept": "A key is stored. Leave this empty to keep it.",
@@ -344,7 +461,8 @@ const en = {
   "connection.how": "How to get the key",
   "connection.how-1": "Update CustosHome and its packages, so that they know the service tools.",
   "connection.how-2": "In CustosHome open My account and create an API key for DomusVigil.",
-  "connection.how-3": "In its Workbench, under Rights, allow this key only the service tools.",
+  "connection.how-3":
+    "In its Workbench, under Rights, allow this key only the service tools. For updates with one click, also the Docker tools the update window names.",
   "connection.item": "connection",
   "connection.check": "Check now",
   "connection.remove": "Remove connection",
@@ -557,10 +675,10 @@ const de: Record<keyof typeof en, string> = {
   "version.step-1": "Lies, was sich mit der neuen Version ändert.",
   "version.step-2": "Lege eine Sicherung an.",
   "version.step-3-both":
-    "Spiele das Update ein: im System selbst, oder lade bei einem Container das neue Image und lege den Container neu an.",
+    "Wähle „Aktualisieren“, wo der Knopf steht. Die anderen spielst du im System selbst ein.",
   "version.step-3-system": "Spiele das Update im System selbst ein.",
   "version.step-3-container":
-    "Lade das neue Image und lege den Container neu an. Ist dafür eine feste Version eingetragen, ändere sie vorher.",
+    "Wähle „Aktualisieren“. Oder aktualisiere den Container dort, wo du ihn eingerichtet hast.",
   "version.service": "Dienst",
   "version.running": "Läuft",
   "version.newest": "Neuer",
@@ -576,6 +694,126 @@ const de: Record<keyof typeof en, string> = {
   "version.skipped-named": "{version} übersprungen",
   "version.skipped-by": "Übersprungen von {by}, {when}. Die nächste Version wird wieder angezeigt.",
   "version.title-skipped": "Neue Version für {service} übersprungen",
+
+  "version.update": "Aktualisieren",
+  "version.actions": "Aktualisieren oder überspringen",
+  "update.title": "{name} aktualisieren",
+  "update.intro":
+    "DomusVigil lädt die neue Version, stellt den Dienst um und sieht nach, ob er läuft.",
+  "update.looking": "Sieht nach, was du wissen solltest …",
+  "update.no-plan":
+    "DomusVigil kann zu diesem Update gerade nichts sagen. Bitte versuche es noch einmal.",
+  "update.nothing": "Es gibt keine neuere Version mehr.",
+  "update.not-now":
+    "Inzwischen hat sich etwas geändert, deshalb hat das Update nicht begonnen. Schließe das Fenster und öffne es noch einmal.",
+  "update.cancel": "Abbrechen",
+  "update.close": "Schließen",
+  "update.to": "Aktualisieren auf",
+  "update.from": "Es läuft {version}.",
+  "update.newest": "{version} (neueste)",
+  "update.from-to": "Von {from} auf {to}",
+  "update.unnamed": "die neueste Version",
+  "update.unnamed-now": "die laufende Version",
+  "update.moving":
+    "Dieser Container folgt dem Tag „{tag}“, und der steht immer für die neueste Version. Möchtest du eine Version selbst wählen, trage in der Compose-Datei statt „{tag}“ eine feste ein.",
+  "update.know": "Gut zu wissen",
+  "update.read": "Lies, was neu ist",
+  "update.read-newest": "(Seite der neuesten Version)",
+  "update.big":
+    "Die erste Zahl der Version ändert sich. Das heißt oft, dass sich mehr ändert. Lies vorher, was neu ist.",
+  "update.down":
+    "Der Dienst ist beim Umstellen kurz weg, meist weniger als eine Minute. Geladen wird die neue Version schon vorher.",
+  "update.dns":
+    "Dieser Dienst löst in deinem Netz die Namen auf. Beim Umstellen können das Internet und CustosHome kurz nicht erreichbar sein.",
+  "update.siblings": "Diese Container nutzen dieselbe Version und bleiben auf der alten: {names}.",
+  "update.compose-edit": "Die feste Version wird auch in der Compose-Datei geändert: {file}",
+  "update.compose-hand":
+    "Die feste Version in der Compose-Datei kann DomusVigil nicht ändern. Es zeigt dir danach die Zeile, die du ändern musst.",
+  "update.back":
+    "Bleibt der neue Container nicht an, kommt der alte von selbst zurück. Daten, die die neue Version geändert hat, kommen nicht zurück.",
+  "update.asks":
+    "CustosHome kann dich vor jedem Schritt fragen. DomusVigil wartet dann auf deine Antwort.",
+  "update.backup":
+    "DomusVigil legt keine Sicherung an. Ändert die neue Version deine Daten, bringt nur eine Sicherung den alten Stand zurück.",
+  "update.backup-last": "Letzte Sicherung: {when}.",
+  "update.backup-old_one": "Sie ist {count} Tag alt, lege besser eine neue an.",
+  "update.backup-old_other": "Sie ist {count} Tage alt, lege besser eine neue an.",
+  "update.backup-never": "Der Dienst kennt bisher keine Sicherung.",
+  "update.ready": "Ich habe eine Sicherung oder mache bewusst ohne weiter.",
+  "update.block-self":
+    "DomusVigil aktualisiert sich nicht selbst: Ginge etwas schief, wäre niemand da, der die alte Version zurückholt. Aktualisiere es dort, wo du es eingerichtet hast.",
+  "update.block-custoshome":
+    "CustosHome lässt sich so nicht aktualisieren: DomusVigil braucht es für jeden Schritt. Aktualisiere es dort, wo du es eingerichtet hast.",
+  "update.block-proxy":
+    "Das sieht nach deinem Reverse-Proxy aus. Ohne ihn kämst du nicht mehr an CustosHome, um zurückzugehen. Aktualisiere ihn dort, wo du ihn eingerichtet hast.",
+  "update.block-stopped":
+    "Der Container läuft nicht. Nur ein laufender lässt sich aktualisieren, sonst weiß niemand, ob er noch funktioniert.",
+  "update.block-pinned":
+    "Der Container nennt keine Version, nur den Fingerabdruck eines Images. Aktualisiere ihn dort, wo du ihn eingerichtet hast.",
+  "update.block-several":
+    "Dieser Dienst läuft mehrfach mit einer gemeinsamen Version. Aktualisiere ihn dort, wo du ihn eingerichtet hast.",
+  "update.block-kept":
+    "Der alte Container eines früheren Updates ist noch da. Hole ihn zuerst in CustosHome zurück oder entferne ihn.",
+  "update.block-busy": "Gerade läuft ein anderes Update. Versuche es danach noch einmal.",
+  "update.block-rights":
+    "Der API-Schlüssel darf das noch nicht. Erlaube ihm in der Werkbank von CustosHome unter Berechtigungen diese Werkzeuge. Fehlt dort eines, aktualisiere zuerst CustosHome und sein Docker-Paket.",
+  "update.block-old":
+    "CustosHome kann das noch nicht. Aktualisiere zuerst CustosHome und sein Docker-Paket.",
+  "update.block-unreachable": "CustosHome antwortet gerade nicht. Versuche es gleich noch einmal.",
+  "update.runs": "{name} wechselt auf {version}",
+  "update.was": "Update von {name} auf {version}",
+  "update.by": "Gestartet von {by}, {when}",
+  "update.steps": "Schritte des Updates",
+  "update.step-pull": "Neue Version laden",
+  "update.step-replace": "Auf die neue Version umstellen",
+  "update.step-check": "Nachsehen, ob der Dienst läuft",
+  "update.step-compose": "Version in der Compose-Datei eintragen",
+  "update.step-forget": "Alten Container entfernen",
+  "update.step-restore": "Alten Container zurückholen",
+  "update.state-asked": "wartet auf deine Antwort",
+  "update.state-running": "läuft",
+  "update.state-done": "fertig",
+  "update.state-failed": "fehlgeschlagen",
+  "update.state-waiting": "kommt noch",
+  "update.asked":
+    "CustosHome fragt dich, ob es das darf. Sobald du dort geantwortet hast, geht es weiter.",
+  "update.answer": "In CustosHome antworten",
+  "update.layers": "{count} von {total} Teilen geladen",
+  "update.checking": "Das kann ein paar Minuten dauern. Der alte Container ist noch da.",
+  "update.why-denied": "In CustosHome abgelehnt.",
+  "update.why-unanswered": "CustosHome hat nicht rechtzeitig eine Antwort bekommen.",
+  "update.why-forbidden": "Der API-Schlüssel darf das nicht.",
+  "update.why-unreachable": "CustosHome hat nicht geantwortet.",
+  "update.why-down": "Der neue Container bleibt nicht an.",
+  "update.why-unclear": "DomusVigil konnte es nicht sicher feststellen.",
+  "update.why-none": "CustosHome sagt nicht, warum.",
+  "update.why-said": "CustosHome sagt: {says}",
+  "update.end-done": "Die neue Version läuft, der alte Container ist entfernt.",
+  "update.end-unchanged": "Es wurde nichts geändert. Die alte Version läuft weiter.",
+  "update.end-back": "Die alte Version läuft wieder.",
+  "update.end-open":
+    "Der alte Container ist noch da, aber gestoppt. Sieh dir den Dienst an und entscheide dann.",
+  "update.hand":
+    "Ändere die Version auch in der Compose-Datei, sonst bringt der nächste Start mit Docker Compose die alte zurück.",
+  "update.hand-line": "Ersetze {old} durch",
+  "update.check-again": "Noch einmal nachsehen",
+  "update.keep": "Neue behalten, alte entfernen",
+  "update.restore": "Alte zurückholen",
+  "update.seen": "Verstanden",
+  "update.seen-hand": "Ich habe sie geändert",
+  "update.part-runs": "Update läuft",
+  "update.part-asked": "Update wartet auf deine Antwort in CustosHome",
+  "update.part-open": "Update braucht deine Entscheidung",
+  "update.part-hand": "in der Compose-Datei steht noch die alte Version",
+  "update.part-done": "aktualisiert",
+  "update.part-unchanged": "Update nicht ausgeführt",
+  "update.part-back": "alte Version läuft wieder",
+  "update.tag-runs": "wird aktualisiert",
+  "update.tag-asked": "wartet auf dich",
+  "update.next-asked": "Beantworte die Frage in CustosHome.",
+  "update.next-open":
+    "Sieh nach, ob der Dienst funktioniert. Behalte dann die neue Version oder hole die alte zurück.",
+  "update.next-hand": "Ändere die Version in der Compose-Datei.",
   "value.odd-title": "Ein Messwert von {name} ist ungewöhnlich",
   "value.odd-means": "Noch läuft alles, aber etwas ist anders als sonst.",
   "value.odd-step-1": "Sieh dir den markierten Wert im System selbst an.",
@@ -714,7 +952,8 @@ const de: Record<keyof typeof en, string> = {
   "lookups.result-same": "nichts Neueres",
   "monitoring.wrong": "Bitte prüfe deine Eingaben.",
 
-  "connection.lead": "DomusVigil erfährt alles über dein Zuhause von CustosHome. Es liest nur.",
+  "connection.lead":
+    "DomusVigil erfährt alles über dein Zuhause von CustosHome. Es ändert dort nur etwas, wenn du ein Update startest.",
   "connection.url": "Adresse von CustosHome",
   "connection.key": "API-Schlüssel",
   "connection.key-kept": "Ein Schlüssel ist gespeichert. Lass das Feld leer, um ihn zu behalten.",
@@ -725,7 +964,7 @@ const de: Record<keyof typeof en, string> = {
   "connection.how-2":
     "Öffne in CustosHome „Mein Konto“ und lege einen API-Schlüssel für DomusVigil an.",
   "connection.how-3":
-    "Erlaube diesem Schlüssel dort in der Werkbank unter Berechtigungen nur die service-Werkzeuge.",
+    "Erlaube dem Schlüssel dort in der Werkbank unter Berechtigungen nur die service-Werkzeuge. Für Updates per Klick kommen die Docker-Werkzeuge dazu, die das Fenster zum Update nennt.",
   "connection.item": "Verbindung",
   "connection.check": "Jetzt prüfen",
   "connection.remove": "Verbindung entfernen",

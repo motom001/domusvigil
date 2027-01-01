@@ -3,7 +3,7 @@
  * in the middle the parts, on the right one part with its way out.
  */
 import { useMemo, useState } from "react";
-import { EntryList, ListEntry, ListHead, Notice, SideNav } from "@basis-app/ui";
+import { EntryList, ListEntry, ListHead, Notice, SideNav, useLive } from "@basis-app/ui";
 import { PHONE_UP_TO, PageHead, WorkArea, useNarrow, type Texts } from "@basis-app/workbench";
 import { STORAGE_PREFIX } from "../shared/app.ts";
 import {
@@ -40,6 +40,9 @@ import {
   stepsOf,
 } from "./parts.tsx";
 import { PartPage, SettledPage } from "./PartPage.tsx";
+
+/** While an update runs, the page follows it this often. */
+const UPDATE_MS = 1500;
 
 const FITS: Readonly<Record<Filter, (part: Part) => boolean>> = {
   "is-broken": (part) => part.light === "bad" && !part.known,
@@ -86,7 +89,7 @@ export function StatusPage({
   readonly manages: boolean;
 }) {
   const { t } = texts;
-  const { data: state, failed } = useWatch<HomeState>("state", true);
+  const { data: state, failed, load } = useWatch<HomeState>("state", true);
   const narrow = useNarrow(PHONE_UP_TO);
   const times = useTimes(texts.language);
   const all = useMemo(
@@ -96,6 +99,8 @@ export function StatusPage({
       ),
     [state],
   );
+  const isUpdating = all.some(({ part }) => part.updates?.some((run) => !run.to));
+  useLive(load, { on: isUpdating, every: UPDATE_MS });
   // The page of a newer version ends with the update; its old address leads to the service.
   const isOver = asked?.startsWith("v.") && state && !all.some((x) => x.part.id === asked);
   const chosen = isOver ? undefined : asked;

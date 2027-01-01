@@ -59,8 +59,22 @@ export function versionText({ running, newer, why, skipped }: VersionRow, t: Tex
   return `${now}, ${state}`;
 }
 
+/**
+ * What an update makes of the page: it runs, it asks the person, or it is over. One that is over steps back
+ * behind what is newer.
+ */
+function updateOf({ updates = [], versions = [] }: Part) {
+  const now = updates.find((run) => !run.to);
+  if (now) return now.steps.at(-1)?.state === "asked" ? "asked" : "runs";
+  if (updates.some((run) => run.end === "open")) return "open";
+  if (updates.some((run) => run.byHand)) return "hand";
+  return updates[0]?.end && !versions.length ? updates[0].end : null;
+}
+
 /** One line on how it is. */
 export function partState({ part }: Found, { t }: Texts): string {
+  const update = updateOf(part);
+  if (update) return t(`update.part-${update}`);
   if (part.versions) {
     const newer = part.versions.filter(isNewer);
     if (newer.length)
@@ -94,7 +108,13 @@ export function valueText(
 ): string {
   if (value === null) return t("value.unknown");
   if (typeof value === "boolean") return t(value ? "value.yes" : "value.no");
-  if (typeof value === "string") return value;
+  if (typeof value === "string")
+    // A moment, such as the last backup, as people read it.
+    return /^\d{4}-\d\d-\d\dT[\d:.]+Z$/u.test(value) && !Number.isNaN(Date.parse(value))
+      ? new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(
+          new Date(value),
+        )
+      : value;
   if (unit === "s") {
     const hours = value / 3600;
     const [amount, of] =
@@ -156,6 +176,13 @@ export const ValueName = ({
 export const KnownTag = ({ t }: { readonly t: Texts["t"] }) => <Tag small>{t("part.known")}</Tag>;
 
 export function LightTag({ part, t }: { readonly part: Part; readonly t: Texts["t"] }) {
+  const update = updateOf(part);
+  if (update === "runs" || update === "asked")
+    return (
+      <Tag tone={update === "asked" ? "warn" : "info"} dot small>
+        {t(`update.tag-${update}`)}
+      </Tag>
+    );
   if (hasNewer(part))
     return (
       <Tag tone="info" dot small>
@@ -194,6 +221,8 @@ export const SettledTag = ({ t }: { readonly t: Texts["t"] }) => (
 export const partTitle = (found: Found, texts: Texts): string => {
   const { service, part } = found;
   const { t } = texts;
+  const update = updateOf(part);
+  if (update) return `${service.name}: ${t(`update.part-${update}`)}`;
   if (part.versions) {
     const count = part.versions.filter(isNewer).length;
     return count
@@ -244,6 +273,10 @@ export function Step({
 }
 
 export const stepsOf = ({ part }: Found, { t }: Texts): readonly string[] => {
+  const update = updateOf(part);
+  if (update === "asked" || update === "open" || update === "hand")
+    return [t(`update.next-${update}`)];
+  if (update) return [];
   const newer = part.versions?.filter(isNewer) ?? [];
   if (newer.length) {
     const inContainer = newer.filter((row) => row.also ?? row.tag);

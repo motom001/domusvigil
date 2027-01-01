@@ -51,6 +51,8 @@ export interface VersionRow {
   readonly link?: string;
   /** Somebody does not want the newer one; the next one counts again. */
   readonly skipped?: { readonly by: string; readonly at: string };
+  /** The container DomusVigil can move to the newer one. */
+  readonly container?: string;
 }
 
 /** One value a system offers. */
@@ -132,6 +134,8 @@ export interface Part {
   readonly version?: VersionRow;
   /** What has something newer, also when that is skipped; the rest stands only with its entry. */
   readonly versions?: readonly VersionRow[];
+  /** Updates that run, wait for a person, or ended not long ago. */
+  readonly updates?: readonly UpdateRun[];
   /** The values that belong to this entry. */
   readonly values?: readonly ValueRow[];
   /** Only a value is noticeable, the entry itself has no fault to report. */
@@ -189,6 +193,9 @@ export const waits = (part: Part) =>
 
 /** A newer version nobody has skipped. */
 export const isNewer = (row: VersionRow) => row.newer !== null && !row.skipped;
+/** Until when an update that is over stays on the page, in hours; what a person has to do stays. */
+export const UPDATE_SHOWN = 24;
+export const asksPerson = (run: UpdateRun) => run.end === "open" || run.byHand !== undefined;
 export const hasNewer = (part: Part) => part.versions?.some(isNewer) === true;
 
 /** A way into the Workbench inside a step: `[words](monitoring)`. */
@@ -375,6 +382,92 @@ export interface Lookups {
   readonly run: LookupRun | null;
   readonly sources: readonly LookupSource[];
 }
+
+/** The steps of an update in the order they happen; going back takes the place of the last two. */
+export const UPDATE_STEPS = ["pull", "replace", "check", "compose", "forget", "restore"] as const;
+
+/** One step of an update. */
+export interface UpdateStep {
+  readonly what: (typeof UPDATE_STEPS)[number];
+  /** `asked`: CustosHome asks the person first. */
+  readonly state: "asked" | "running" | "done" | "failed";
+  readonly at: string;
+  /** Where the person answers CustosHome. */
+  readonly url?: string;
+  /** Layers of the image that are here. */
+  readonly count?: number;
+  readonly total?: number;
+  /**
+   * Why it failed: the person said no or nothing, the key may not do it, CustosHome does not answer, the
+   * container does not stay up, nobody knows whether it works, or CustosHome says it in its own words.
+   */
+  readonly why?:
+    "denied" | "unanswered" | "forbidden" | "unreachable" | "down" | "unclear" | "said";
+  readonly says?: string;
+}
+
+/** Moving one container to another version, as it stands. */
+export interface UpdateRun {
+  /** The container, fit for an address. */
+  readonly id: string;
+  readonly name: string;
+  readonly by: string;
+  readonly from: string;
+  /** Missing while it runs. */
+  readonly to?: string;
+  readonly image: string;
+  /** What ran before and what comes, as people call it; "" when nobody knows the number. */
+  readonly before: string;
+  readonly after: string;
+  readonly steps: readonly UpdateStep[];
+  /** The line of the compose file a person has to change, because DomusVigil cannot. */
+  readonly byHand?: { readonly file: string | null; readonly old: string; readonly new: string };
+  /**
+   * How it ended: done, nothing changed, the old container is back, or open: both containers are there and
+   * a person decides.
+   */
+  readonly end?: "done" | "unchanged" | "back" | "open";
+}
+
+/** Why DomusVigil does not update a container. */
+export type UpdateBlock =
+  | "self"
+  | "custoshome"
+  | "proxy"
+  | "stopped"
+  | "pinned"
+  | "several"
+  | "kept"
+  | "busy"
+  | "rights"
+  | "old"
+  | "unreachable";
+
+/** What a person reads before an update. */
+export interface UpdatePlan {
+  readonly id: string;
+  readonly name: string;
+  readonly image: string;
+  readonly before: string;
+  /** The tag that moves and stays; null when a fixed version is set. */
+  readonly moving: string | null;
+  /** What it can move to, the newest first. With a moving tag just the newest. */
+  readonly choices: readonly { readonly tag: string; readonly name: string }[];
+  readonly link?: string;
+  readonly block?: UpdateBlock;
+  /** The tools of CustosHome the API key may not use yet. */
+  readonly missing: readonly string[];
+  /** A fixed version: does DomusVigil change it in the compose file, or a person? */
+  readonly compose?: { readonly how: "edit" | "hand"; readonly file: string | null };
+  /** It answers the names in the home: while it is away, CustosHome may be out of reach. */
+  readonly dns?: true;
+  /** Other containers of the same project with the same image and tag. */
+  readonly siblings: readonly string[];
+  /** The last backup the service itself reports; null when there was none. */
+  readonly lastBackup?: string | null;
+}
+/** A backup older than this is pointed out. */
+export const BACKUP_DAYS = 7;
 
 /** Hours between two lookups: only by hand, four times, twice and once a day, once a week. */
 export const EVERY = [0, 6, 12, 24, 168] as const;

@@ -268,9 +268,61 @@ body {
   align-items: center;
 }
 
+@media (min-width: 720px) {
+  .app-actions__group--beside {
+    flex-wrap: nowrap;
+  }
+}
+
+/* On a phone the buttons of a version stand below it, in full. */
+@media (max-width: 719px) {
+  .app-versions tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.4fr;
+  }
+
+  .app-versions th:nth-child(4) {
+    display: none;
+  }
+
+  .app-versions td:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+}
+
 .app-actions {
   gap: 12px 20px;
   margin: 20px 0;
+}
+
+.app-update {
+  line-height: 1.45;
+}
+
+.app-update .ba-notice p {
+  margin: 0;
+}
+
+.app-update .ba-notice p + p,
+.app-update .ba-notice + .ba-field {
+  margin-top: 8px;
+}
+
+.app-update .ba-notice + .ba-dialog-steps,
+.app-update [role="status"]:not(:empty) {
+  margin-bottom: 16px;
+}
+
+.app-update li + li {
+  margin-top: 4px;
+}
+
+.app-update code {
+  overflow-wrap: anywhere;
+}
+
+.app-part > .app-update {
+  margin-block: 20px;
 }
 
 .app-part {

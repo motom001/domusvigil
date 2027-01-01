@@ -21,17 +21,30 @@ DomusVigil runs as one container. It needs no Docker socket and no access to you
 
 1. Update CustosHome and its packages, so that they know the tools of the group `service`.
 2. In CustosHome open **My account** and create an API key for DomusVigil.
-3. In the Workbench of CustosHome allow this key, under its rights, only the tools of the group `service`. They only read.
+3. In the Workbench of CustosHome allow this key, under its rights, only the tools of the group `service`. They only read. For updates see [Allow updates](#allow-updates).
 4. In DomusVigil open **Workbench → CustosHome**, enter the address and the key, and save. **Check now** shows step by step whether the connection works.
 
 After the first check everything CustosHome reports is watched. Under **Workbench → Monitoring** you leave out what does not matter, mark what may be off, and put an entry with another service.
 
 A fault counts only after three checks in a row have seen it, so that a restart does not raise an alarm. The end of a fault counts at once.
 
+### Allow updates
+
+Without this step DomusVigil only reads. If you want to [update containers](manual/versions.md#install-an-update) from it, allow its key more, in the Workbench of CustosHome. The key needs the level **write**, and each changing tool is opened in its own row:
+
+| Tool                                                                                             | For what                                                         |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| `docker.updates.list`                                                                            | see how far a step is                                            |
+| `docker.images.pull`                                                                             | load the new version                                             |
+| `docker.containers.replace`, `docker.containers.restore`, `docker.containers.forget`             | change over, bring the old container back, remove it             |
+| `docker.projects.list`, and `files.read` and `files.edit` of the storage with your compose files | only for fixed versions: change them in the compose file as well |
+
+For every changing tool you decide in CustosHome whether it asks you first. Changing a file always asks. If `docker.images.pull` and `docker.containers.restore` go without asking, an update waits for you less often, and the old container comes back at once when the new one does not stay up. Without `docker.containers.restore` DomusVigil offers no update.
+
 ## Run it safely
 
-- **Reading only.** DomusVigil changes nothing in your home and installs no updates.
-- **The key is the one thing worth stealing.** It is stored sealed with the key of the server (`server.key` in the data folder) and never shown again. Limit it in CustosHome to the group `service`; then it opens nothing else. If you suspect someone has it, delete it in CustosHome.
+- **Reading, unless you start an update.** DomusVigil changes something in your home only when a person who may manage starts an update, and only what you allow its key in CustosHome.
+- **The key is the one thing worth stealing.** It is stored sealed with the key of the server (`server.key` in the data folder) and never shown again. Limit it in CustosHome to the group `service` and, if you want updates, to the tools above; then it opens nothing else. If you suspect someone has it, delete it in CustosHome.
 - **Rights of the container.** It starts as root only to hand the data folder to its unprivileged user, then drops root for good before the app runs. That is why the compose file allows `SETUID`, `SETGID` and `CHOWN` and nothing else; the file system of the container is read-only.
 - **Reach.** The compose file opens the port only on the server itself. Do not make DomusVigil reachable from the internet without need: it shows which services run at your home, and in which versions. A VPN is the better way.
 - **Accounts.** Give people who only want to look an account of their own without the Workbench. They see the page **Status** and can change nothing.
