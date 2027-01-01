@@ -22,6 +22,8 @@ DomusVigil assigns containers by itself, by their image and their compose projec
 
 When a system has values, such as storage used, they stand below the entries. **Normal from** and **Normal up to** decide when a value becomes noticeable, in the unit beside the field. An empty field takes the usual limit, shown in it in grey.
 
+A value that is yes or no has one choice instead: which of the two is normal. When something is meant to stay off, choose **No**, and DomusVigil reports it as soon as it is on.
+
 ## How often DomusVigil looks
 
 Under **How often and what** you set the minutes between two checks, from 1 to 60. The usual is 5. Each check writes a line into the log of CustosHome.
