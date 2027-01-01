@@ -2,7 +2,7 @@
 
 [English](versions.md) · **Deutsch**
 
-Unter **Neue Versionen** steht jeder Dienst, für den es etwas Neueres gibt. Die Tabelle zeigt, was läuft und was neuer ist; **Was ist neu** führt zur Veröffentlichung genau dieser Version, wenn DomusVigil sie auf GitHub findet, sonst dorthin, wo das Image herkommt.
+Unter **Neue Versionen** steht jeder Dienst, für den es etwas Neueres gibt. Die Tabelle zeigt, was läuft und was neuer ist; Darunter steht, woher DomusVigil das weiß; **Was ist neu** führt zur Veröffentlichung genau dieser Version, wenn DomusVigil sie auf GitHub findet, sonst dorthin, wo das Image herkommt.
 
 ![Eine neue Version für Home Assistant](images/versions-de.webp)
 
@@ -34,4 +34,4 @@ Bei einem Tag wie `latest` vergleicht es das Image dahinter, bei einer festen Ve
 
 Die Nummern kommen aus dem Image selbst oder aus der Liste der Tags bei Docker Hub, die Änderungen aus den Veröffentlichungen auf GitHub.
 
-Die gefragten Stellen erfahren, nach welchen Images gefragt wird, und sehen die Adresse deines Anschlusses. Möchtest du das nicht, schalte es unter **Werkbank → Überwachung → Wie oft und was** ab. Dann steht bei diesen Containern „nicht nachgesehen“.
+Die gefragten Stellen erfahren, nach welchen Images gefragt wird, und sehen die Adresse deines Anschlusses. Möchtest du das nicht, schalte es unter **Werkbank → Überwachung → Wie oft und was** ab. Dann steht bei diesen Containern, dass die Suche ausgeschaltet ist.

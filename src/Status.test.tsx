@@ -167,6 +167,19 @@ describe("the work area", () => {
     expect(screen.getByRole("button", { name: "Wieder anzeigen" })).toBeTruthy();
   });
 
+  it("names the version with its entry, and leads from an old address of a version to the service", async () => {
+    const version = {
+      id: "app",
+      name: "app",
+      running: "1.0.0",
+      newer: null,
+      from: "system",
+    } as const;
+    show(state({ light: "good", troubles: [], version }), { view: "garden", part: "v.garden" });
+    expect(await screen.findByText("1.0.0, aktuell")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "1.0.0, aktuell" })).toBeNull();
+  });
+
   it("asks those who manage where a container belongs", async () => {
     const home = state();
     const maybe = { part: "app", services: [{ id: "new", name: "Neu" }] };

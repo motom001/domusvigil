@@ -25,7 +25,7 @@ Die Lage öffnet mit dem **Dashboard**. Von oben nach unten wird es genauer; mei
 
 ## Dienste statt Container
 
-Links steht jeder Dienst einmal, geordnet nach Gruppen wie Netzwerk, Smart Home oder Medien. Klappst du ihn auf, siehst du seine Teile: die Anwendung, ihren Container und die Version. Messwerte stehen bei dem Teil, zu dem sie gehören, etwa Rufnummern und Mobilteile bei der Telefonie. Zugeklappt zeigt er den schlechtesten Zustand seiner Teile, damit nichts verborgen bleibt.
+Links steht jeder Dienst einmal, geordnet nach Gruppen wie Netzwerk, Smart Home oder Medien. Klappst du ihn auf, siehst du seine Teile: die Anwendung, ihren Container und, wenn es etwas Neueres gibt, die Version. Messwerte stehen bei dem Teil, zu dem sie gehören, etwa Rufnummern und Mobilteile bei der Telefonie. Zugeklappt zeigt er den schlechtesten Zustand seiner Teile, damit nichts verborgen bleibt.
 
 Die Seite eines Teils, der in Ordnung ist, sagt, was dafür geprüft wurde, und zeigt seine Version und seine Messwerte.
 
