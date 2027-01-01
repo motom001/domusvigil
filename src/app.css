@@ -231,6 +231,34 @@ body {
   font-size: 1.15rem;
 }
 
+.app-fresh {
+  display: grid;
+  gap: 16px;
+  max-width: 900px;
+  margin: 16px 0;
+}
+
+.app-fresh__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.app-fresh__row p {
+  display: grid;
+  margin: 0;
+}
+
+.app-fresh__row a {
+  justify-self: start;
+  color: var(--ba-accent);
+}
+
+.app-fresh__row .ba-button {
+  flex: none;
+}
+
 .app-title {
   margin: 22px 0 8px;
   font-size: 1.05rem;

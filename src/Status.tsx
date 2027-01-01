@@ -26,6 +26,7 @@ import {
   settledView,
   workHref,
 } from "../shared/work.ts";
+import { Freshness } from "./Freshness.tsx";
 import { type Times, useTimes, useWatch } from "./home.ts";
 import {
   type Found,
@@ -143,7 +144,16 @@ export function StatusPage({
         home={workHref(ALL)}
         open={view === ALL ? undefined : "dashboard"}
         views={nav}
-        page={<Dashboard texts={texts} state={state} all={all} times={times} manages={manages} />}
+        page={
+          <Dashboard
+            texts={texts}
+            state={state}
+            all={all}
+            times={times}
+            manages={manages}
+            load={load}
+          />
+        }
       />
     );
 
@@ -446,12 +456,14 @@ function Dashboard({
   all,
   times,
   manages,
+  load,
 }: {
   readonly texts: Texts;
   readonly state: HomeState;
   readonly all: readonly Found[];
   readonly times: Times;
   readonly manages: boolean;
+  readonly load: () => Promise<void>;
 }) {
   const { t } = texts;
   const { services, failure, from, at } = state;
@@ -463,9 +475,7 @@ function Dashboard({
     </p>
   );
   const head = (
-    <PageHead title={t("status.dashboard")} over={t("app.work")} texts={texts} help={false}>
-      {at ? t("status.checked", { when: times.ago(at) }) : t("status.never")}
-    </PageHead>
+    <PageHead title={t("status.dashboard")} over={t("app.work")} texts={texts} help={false} />
   );
   if (from === "nowhere")
     return (
@@ -503,6 +513,7 @@ function Dashboard({
       {head}
       {from === "demo" && <Notice tone="info">{t("status.demo")}</Notice>}
       <p className="app-dash__sum">{summary(texts, state, all)}</p>
+      <Freshness texts={texts} state={state} manages={manages} load={load} />
       {failure ? (
         <>
           <Notice tone="bad">{t(`failure.${failure.why}`)}</Notice>

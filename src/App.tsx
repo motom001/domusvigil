@@ -73,6 +73,7 @@ import { isWorkPage, WORK, workPlace } from "../shared/work.ts";
 import { AccountWindow } from "./Account.tsx";
 import { ChecksPage } from "./Checks.tsx";
 import { ConnectionPage } from "./Connection.tsx";
+import { FreshnessOverview } from "./Freshness.tsx";
 import { VersionCheckPage } from "./Lookups.tsx";
 import { MonitoringPage, SystemList } from "./Monitoring.tsx";
 import { ProtectionPage } from "./Protection.tsx";
@@ -88,6 +89,10 @@ export interface Me {
   readonly picture?: string | null | undefined;
   readonly adminAreas: readonly string[] | null;
 }
+
+/** May this person change what is watched, and start a check? */
+const managesWatch = ({ adminAreas }: Me) =>
+  adminAreas === null || adminAreas.includes("monitoring");
 
 interface AreaProps {
   readonly texts: Texts;
@@ -193,7 +198,7 @@ export function App({
             texts={texts}
             {...workPlace(below.pathname)}
             person={me.account.id}
-            manages={me.adminAreas === null || me.adminAreas.includes("monitoring")}
+            manages={managesWatch(me)}
           />
         ) : (
           <WorkbenchPage
@@ -264,7 +269,14 @@ function WorkbenchPage({
     const props: AreaProps = { texts, entry, narrow, router, me };
     switch (path) {
       case "overview":
-        return { list: <Overview state={overview} texts={texts} /> };
+        return {
+          list: (
+            <>
+              <Overview state={overview} texts={texts} />
+              <FreshnessOverview texts={texts} manages={managesWatch(me)} />
+            </>
+          ),
+        };
       case "customise":
         return {
           page: (

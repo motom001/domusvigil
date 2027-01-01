@@ -179,6 +179,17 @@ export interface Service {
 
 export type Failure = "unreachable" | "refused" | "no-service" | "unusable";
 
+export interface LookupState {
+  /** Everything was asked at this time or later; null before the first search. */
+  readonly at: string | null;
+  /** So many gave no answer the last time. */
+  readonly failed: number;
+  /** The search is switched off. */
+  readonly off?: true;
+  /** A search a person started runs. */
+  readonly busy?: true;
+}
+
 export interface HomeState {
   /** Where the data comes from: a made-up home, CustosHome, or nowhere yet. */
   readonly from: "demo" | "custoshome" | "nowhere";
@@ -186,6 +197,8 @@ export interface HomeState {
   readonly at: string | null;
   /** CustosHome does not answer, so nothing here is current. */
   readonly failure?: { readonly why: Failure; readonly since: string };
+  /** How fresh the versions are; missing when there is nothing to look up. */
+  readonly lookup?: LookupState;
   readonly services: readonly Service[];
   /** What was up and is over, the last one first. */
   readonly settled: readonly Settled[];
