@@ -7,11 +7,15 @@ import {
   Notice,
   SAVE_BAR_TEXTS_DE,
   SAVE_BAR_TEXTS_EN,
+  SWITCH_TEXTS_DE,
+  SWITCH_TEXTS_EN,
   SaveBar,
+  Switch,
   useDraft,
 } from "@basis-app/ui";
 import { PageHead, type Texts } from "@basis-app/workbench";
 import {
+  EVERY,
   MINUTES,
   type Options,
   type Selection,
@@ -19,6 +23,7 @@ import {
   type SystemChoice,
 } from "../shared/watch.ts";
 import { changed, send, useWatch } from "./home.ts";
+import { Lookups } from "./Lookups.tsx";
 import { valueText } from "./parts.tsx";
 
 const OPTIONS = "options";
@@ -117,6 +122,12 @@ function useSaving(path: string) {
   };
 }
 
+/** 5 January 2026 was a Monday. */
+const weekdayName = (day: number, language: string) =>
+  new Intl.DateTimeFormat(language, { weekday: "long", timeZone: "UTC" }).format(
+    Date.UTC(2026, 0, 4 + day),
+  );
+
 function OptionsForm({
   texts,
   narrow,
@@ -132,52 +143,112 @@ function OptionsForm({
   const { busy, error, save } = useSaving("options");
   const draft = useDraft(saved, form, { isNew: false, reset: () => setForm(saved) });
   const fits =
-    Number.isInteger(form.minutes) && form.minutes >= MINUTES.min && form.minutes <= MINUTES.max;
+    Number.isInteger(form.minutes) &&
+    form.minutes >= MINUTES.min &&
+    form.minutes <= MINUTES.max &&
+    form.at !== "";
+  /** A time of day is meant by the clock of the person who sets it. */
+  const setPlan = (plan: Partial<Options>) =>
+    setForm({ ...form, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...plan });
   return (
-    <form
-      className="app-form"
-      onKeyDown={draft.onKeyDown}
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save(form).then((ok) => ok && setSaved(form));
-      }}
-    >
-      <PageHead
-        title={t("monitoring.options")}
-        over={t("workbench.area.monitoring.name")}
-        narrow={narrow}
-        texts={texts}
-        help={false}
-      />
-      {error && <Notice tone="bad">{t("monitoring.wrong")}</Notice>}
-      <label className="app-field">
-        <span>{t("monitoring.minutes")}</span>
-        <input
-          type="number"
-          min={MINUTES.min}
-          max={MINUTES.max}
-          required
-          value={Number.isNaN(form.minutes) ? "" : form.minutes}
-          onChange={(event) => setForm({ ...form, minutes: event.target.valueAsNumber })}
+    <>
+      <form
+        className="app-form"
+        onKeyDown={draft.onKeyDown}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save(form).then((ok) => ok && setSaved(form));
+        }}
+      >
+        <PageHead
+          title={t("monitoring.options")}
+          over={t("workbench.area.monitoring.name")}
+          narrow={narrow}
+          texts={texts}
+          help={false}
         />
-        <small className="app-quiet">{t("monitoring.minutes-hint")}</small>
-      </label>
-      <div>
-        <Check
+        {error && <Notice tone="bad">{t("monitoring.wrong")}</Notice>}
+        <label className="app-field">
+          <span>{t("monitoring.minutes")}</span>
+          <input
+            type="number"
+            min={MINUTES.min}
+            max={MINUTES.max}
+            required
+            value={Number.isNaN(form.minutes) ? "" : form.minutes}
+            onChange={(event) => setForm({ ...form, minutes: event.target.valueAsNumber })}
+          />
+          <small className="app-quiet">{t("monitoring.minutes-hint")}</small>
+        </label>
+        <Switch
           label={t("monitoring.look-up")}
+          hint={t("monitoring.look-up-hint")}
           checked={form.lookUp}
           onChange={(lookUp) => setForm({ ...form, lookUp })}
+          texts={texts.language.startsWith("de") ? SWITCH_TEXTS_DE : SWITCH_TEXTS_EN}
         />
-        <small className="app-quiet">{t("monitoring.look-up-hint")}</small>
-      </div>
-      <SaveBar
-        draft={draft}
-        item={t("monitoring.options")}
-        texts={barTexts(texts)}
-        busy={busy}
-        invalid={!fits}
-      />
-    </form>
+        {form.lookUp && (
+          <div className="app-plan">
+            <label className="app-field">
+              <span>{t("monitoring.every")}</span>
+              <select
+                value={form.every}
+                onChange={(event) => {
+                  const every = EVERY.find((hours) => hours === Number(event.target.value));
+                  if (every !== undefined) setPlan({ every });
+                }}
+              >
+                {EVERY.map((hours) => (
+                  <option key={hours} value={hours}>
+                    {t(`monitoring.every-${String(hours)}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {form.every === 168 && (
+              <label className="app-field">
+                <span>{t("monitoring.weekday")}</span>
+                <select
+                  value={form.weekday}
+                  onChange={(event) => setPlan({ weekday: Number(event.target.value) })}
+                >
+                  {[1, 2, 3, 4, 5, 6, 7].map((day) => (
+                    <option key={day} value={day}>
+                      {weekdayName(day, texts.language)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {form.every !== 0 && (
+              <label className="app-field">
+                <span>{t("monitoring.at")}</span>
+                <input
+                  type="time"
+                  required
+                  value={form.at}
+                  onChange={(event) => setPlan({ at: event.target.value })}
+                />
+                <small className="app-quiet">
+                  {t(form.every < 24 ? "monitoring.at-hint-hours" : "monitoring.at-hint", {
+                    zone: form.zone,
+                    hours: form.every,
+                  })}
+                </small>
+              </label>
+            )}
+          </div>
+        )}
+        <SaveBar
+          draft={draft}
+          item={t("monitoring.options")}
+          texts={barTexts(texts)}
+          busy={busy}
+          invalid={!fits}
+        />
+      </form>
+      <Lookups texts={texts} on={saved.lookUp} plan={saved} />
+    </>
   );
 }
 

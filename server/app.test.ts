@@ -204,7 +204,7 @@ describe("the server", () => {
     await signIn("lea@example.org");
     expect((await call("/api/watch/state"))?.status).toBe(200);
     expect(await json(call("/api/workbench/frame"))).toMatchObject({ managed: [] });
-    for (const path of ["connection", "systems"])
+    for (const path of ["connection", "systems", "lookups"])
       expect((await call(`/api/watch/${path}`))?.status, path).toBe(403);
     for (const path of ["check", "parts/x", "values/x", "versions/x", "options", "systems/x"])
       expect(

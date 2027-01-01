@@ -22,9 +22,9 @@
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run site"
   },
   "dependencies": {
-    "@basis-app/server": "1.4.1-next.202612300939",
-    "@basis-app/ui": "0.11.1-next.202612300939",
-    "@basis-app/workbench": "0.12.1-next.202612300939",
+    "@basis-app/server": "1.4.1-next.202612312011",
+    "@basis-app/ui": "0.11.1-next.202612312011",
+    "@basis-app/workbench": "0.12.1-next.202612312011",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

@@ -422,7 +422,14 @@ export function selectionOf(known: Pick<Known, "memory" | "settings" | "language
     systems: [...systems.values()]
       .map((s) => ({ ...s, items: [...s.items].sort((a, b) => byName(a.name, b.name)) }))
       .sort((a, b) => byName(a.name, b.name)),
-    options: { minutes: settings.minutes, lookUp: settings.lookUp },
+    options: {
+      minutes: settings.minutes,
+      lookUp: settings.lookUp,
+      every: settings.every,
+      at: settings.at,
+      weekday: settings.weekday,
+      zone: settings.zone,
+    },
     services: [...services]
       .map(([id, name]) => ({ id, name }))
       .sort((a, b) => byName(a.name, b.name)),
