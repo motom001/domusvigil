@@ -2,6 +2,7 @@
  * The app's server, put together from the packages: accounts and sign-in pages, the Workbench, and the
  * app's own part (`watch/`). It knows no port and no folder, so tests run it as a function.
  */
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
   AdminAreas,
@@ -167,7 +168,25 @@ export function createApp({
     ),
     logger: log.module("workbench"),
   });
-  const logServer = createLogServer({ log, store: settings, actor });
+  const logServer = createLogServer({
+    log,
+    store: settings,
+    actor,
+    // Sign-ins and changes to accounts are kept for good; the page shows names instead of ids.
+    audit: async (request, query) => {
+      const who = (await session(request))?.account;
+      if (!who) return [];
+      const names = new Map((await store.accounts.list()).map(({ id, name }) => [id, name]));
+      const nameOf = (id: string | null) => (id === null ? null : (names.get(id) ?? id));
+      return (await audit.read(who, query)).map(
+        ({ seq, at, actor: by, action, target, result, via }) => ({
+          ...{ seq, at, action, result, via },
+          actor: nameOf(by),
+          target: nameOf(target),
+        }),
+      );
+    },
+  });
   const workbench = createWorkbenchServer({
     areas,
     store: settings,
@@ -286,7 +305,12 @@ export function createApp({
     // "My account" is a page in the browser; `pages` would answer with its plain one.
     if (request.method === "GET" && isAccountPage(new URL(request.url).pathname))
       return start(request, info);
-    return chain(passkeyPages, pages, api, start)(request, info);
+    // Every line that a request leaves in the log names the person, and the request it belongs to.
+    const account = (await session(request))?.account.name;
+    return log.withContext(
+      { request: randomUUID().slice(0, 8), ...(account ? { account } : {}) },
+      () => chain(passkeyPages, pages, api, start)(request, info),
+    );
   };
 
   return {
