@@ -500,7 +500,7 @@ describe("the choice in the Workbench", () => {
   it("keeps what differs from the usual, only for its own connection", () => {
     const app = thing(DOCKER, "garden/app");
     const memory = remember(EMPTY, answer([app]), at(0));
-    const [system] = selectionOf({ memory, settings: USUAL, language: "en" }).systems;
+    const [system] = selectionOf({ memory, settings: USUAL, language: "en", help: [] }).systems;
     expect(system).toMatchObject({ watch: true, items: [{ usual: "Garden", watch: true }] });
     const key = keyOf(app);
     const choice = readChoice({
@@ -514,6 +514,17 @@ describe("the choice in the Workbench", () => {
     const settings = choose(USUAL, "docker|", choice!);
     expect(settings.items).toEqual({ [key]: { mayBeOff: true } });
     expect(readChoice({ watch: true, items: [{ key }], values: [] })).toBeNull();
+  });
+
+  it("says how each entry is now and what its system can report", async () => {
+    const memory = demoMemory(Date.parse(at(0)));
+    const known = { memory, settings: DEMO_SETTINGS, language: "de", help: await demoHome.help() };
+    const docker = selectionOf(known).systems.find((s) => s.package === "docker");
+    expect(docker?.reports.map((r) => r.name)).toEqual(["Container läuft nicht"]);
+    const item = (name: string) => docker?.items.find((i) => i.name === name);
+    expect(item("omada")).toMatchObject({ light: "bad", trouble: "Container läuft nicht" });
+    expect(item("import")).toMatchObject({ light: "good", off: true });
+    expect(item("db")?.trouble).toBeUndefined();
   });
 });
 

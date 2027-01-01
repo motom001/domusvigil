@@ -216,6 +216,29 @@ const en = {
   "monitoring.watched": "{on} of {all} watched",
   "monitoring.off": "not watched",
   "monitoring.watch-system": "Watch this system",
+  "monitoring.about.adguard_home":
+    "Checks whether AdGuard Home answers, its DNS server runs and the protection is on. Without it, devices find no addresses or see advertising again.",
+  "monitoring.about.docker":
+    "Checks for every container whether it runs, whether its own health check passes, and whether it restarts again and again. So you notice when a service is down before somebody misses it.",
+  "monitoring.about.fritzbox":
+    "Checks whether the FRITZ!Box answers, the internet is connected and the phone numbers are registered.",
+  "monitoring.about.github":
+    "Checks every repository for open Dependabot alerts, that is for packages with a known vulnerability. So you learn of security holes without opening each repository. Pull requests and issues are only counted.",
+  "monitoring.about.home_assistant":
+    "Checks whether Home Assistant runs, all integrations load and no serious repair is open. Single devices that are not reachable are only counted.",
+  "monitoring.about.omada":
+    "Checks whether the Omada controller answers, gateways, switches and access points are connected, and the internet line works.",
+  "monitoring.about-other": "Checks whether {name} answers and what it says about its own state.",
+  "monitoring.reports": "What it can report",
+  "monitoring.entries-lead":
+    "“Now” is the last result. When an entry is broken or noticeable, it stands on the Status page, under the service it belongs to.",
+  "monitoring.now": "Now",
+  "monitoring.values-lead":
+    "A value is reported only when it leaves its normal range. Without limits it is just shown.",
+  "monitoring.values-unread":
+    "There are no values at the moment, because this system cannot be read: {why}.",
+  "monitoring.values-none": "This system offers no values.",
+  "monitoring.updates": "never changes the light",
   "monitoring.entries": "Entries",
   "monitoring.entry": "Entry",
   "monitoring.watch": "Watch",
@@ -523,6 +546,30 @@ const de: Record<keyof typeof en, string> = {
   "monitoring.watched": "{on} von {all} überwacht",
   "monitoring.off": "nicht überwacht",
   "monitoring.watch-system": "Dieses System überwachen",
+  "monitoring.about.adguard_home":
+    "Prüft, ob AdGuard Home antwortet, sein DNS-Server läuft und der Schutz an ist. Sonst finden Geräte keine Adressen oder sehen wieder Werbung.",
+  "monitoring.about.docker":
+    "Prüft bei jedem Container, ob er läuft, ob seine eigene Gesundheitsprüfung besteht und ob er immer wieder neu startet. So merkst du, dass ein Dienst ausgefallen ist, bevor ihn jemand vermisst.",
+  "monitoring.about.fritzbox":
+    "Prüft, ob die FRITZ!Box antwortet, das Internet verbunden ist und die Rufnummern angemeldet sind.",
+  "monitoring.about.github":
+    "Prüft jedes Repository auf offene Dependabot-Warnungen, also auf Pakete mit bekannten Schwachstellen. So erfährst du von Sicherheitslücken, ohne jedes Repository zu öffnen. Pull Requests und Issues werden nur gezählt.",
+  "monitoring.about.home_assistant":
+    "Prüft, ob Home Assistant läuft, alle Integrationen laden und keine ernste Reparatur offen ist. Einzelne nicht erreichbare Geräte werden nur gezählt.",
+  "monitoring.about.omada":
+    "Prüft, ob der Omada-Controller antwortet, Gateways, Switches und Access Points verbunden sind und die Internetleitung geht.",
+  "monitoring.about-other":
+    "Prüft, ob {name} antwortet und was es über seinen eigenen Zustand sagt.",
+  "monitoring.reports": "Was es melden kann",
+  "monitoring.entries-lead":
+    "„Jetzt“ ist das letzte Ergebnis. Ist ein Eintrag gestört oder auffällig, steht er in der Lage, und zwar bei dem Dienst, zu dem er gehört.",
+  "monitoring.now": "Jetzt",
+  "monitoring.values-lead":
+    "Ein Messwert wird nur gemeldet, wenn er seinen Normalbereich verlässt. Ohne Grenzen wird er nur angezeigt.",
+  "monitoring.values-unread":
+    "Gerade gibt es keine Messwerte, weil sich dieses System nicht lesen lässt: {why}.",
+  "monitoring.values-none": "Dieses System liefert keine Messwerte.",
+  "monitoring.updates": "ändert die Ampel nie",
   "monitoring.entries": "Einträge",
   "monitoring.entry": "Eintrag",
   "monitoring.watch": "Überwachen",

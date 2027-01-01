@@ -373,8 +373,13 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
 }
 
 /** For the Workbench: everything CustosHome names, watched or not, by connection. */
-export function selectionOf(known: Pick<Known, "memory" | "settings" | "language">): Selection {
-  const { memory, settings, language } = known;
+export function selectionOf(
+  known: Pick<Known, "memory" | "settings" | "language" | "help" | "failure">,
+): Selection {
+  const { memory, settings, language, help, failure } = known;
+  const { entries: watched, values, isOff } = survey(memory, settings);
+  const off = new Set(watched.filter(isOff).map((e) => e.key));
+  const odd = new Set(values.filter((v) => v.odd && !v.known).map((v) => v.key));
   const entries = Object.entries(memory.items);
   const placeOf = placesOf(entries.map(([, { item }]) => item));
   const byName = new Intl.Collator(language, { numeric: true, sensitivity: "base" }).compare;
@@ -384,6 +389,11 @@ export function selectionOf(known: Pick<Known, "memory" | "settings" | "language
     const system = systems.get(key) ?? {
       id: toSlug(key),
       name: source.name,
+      package: source.package,
+      reports: help
+        .filter((h) => h.package === source.package)
+        .map((h) => (isGerman(language) ? h.de : h))
+        .map(({ name, means }) => ({ name, means })),
       watch: !settings.sources[key]?.ignore,
       items: [],
       values: [],
@@ -394,8 +404,9 @@ export function selectionOf(known: Pick<Known, "memory" | "settings" | "language
       values: "values" in more ? [...system.values, ...more.values] : system.values,
     });
   };
-  for (const [key, { item }] of entries) {
+  for (const [key, { item, status, reasons }] of entries) {
     const own = settings.items[key];
+    const [trouble] = reasons.map((r) => troubleOf(r, item.source.package, help, language));
     add(item.source, {
       items: [
         {
@@ -406,6 +417,9 @@ export function selectionOf(known: Pick<Known, "memory" | "settings" | "language
           mayBeOff: own?.mayBeOff === true,
           service: own?.service ?? "",
           usual: placeOf(item).name,
+          light: failure ? "muted" : off.has(key) ? "good" : LIGHT[status],
+          ...(trouble ? { trouble: trouble.help?.name ?? trouble.detail ?? trouble.reason } : {}),
+          ...(off.has(key) ? { off: true as const } : {}),
         },
       ],
     });
@@ -426,6 +440,8 @@ export function selectionOf(known: Pick<Known, "memory" | "settings" | "language
           usualMax: sensor.normal?.max ?? null,
           is: own?.is ?? null,
           usualIs: typeof sensor.normal?.is === "boolean" ? sensor.normal.is : null,
+          odd: !failure && odd.has(keyOf(sensor)),
+          ...(sensor.id.endsWith(":updates") ? { updates: true as const } : {}),
         },
       ],
     });
