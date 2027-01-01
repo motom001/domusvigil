@@ -148,7 +148,10 @@ export function UpdateDialog({
                   </li>
                 )}
                 <li>{t("update.back")}</li>
-                <li>{t("update.asks")}</li>
+                <li>
+                  {t(plan.once ? "update.asks-once" : "update.asks")}{" "}
+                  {plan.once && plan.compose?.how === "edit" && t("update.asks-file")}
+                </li>
               </ul>
             </section>
             <Notice tone="warn">

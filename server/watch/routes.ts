@@ -99,7 +99,11 @@ export function watchRoutes(options: {
     const { tag, next } = await bodyOf(request);
     if (request.method === "POST") {
       if (typeof tag !== "string") return wrong("tag");
-      const begun = await monitor.update(slug, { tag, by: await actor(request) });
+      const begun = await monitor.update(slug, {
+        tag,
+        by: await actor(request),
+        language: await language(request),
+      });
       return begun ? done(true) : json({ error: "not-now" }, 409);
     }
     if (request.method !== "PUT") return new Response(null, { status: 405 });
@@ -114,7 +118,11 @@ export function watchRoutes(options: {
     if (request.method === "POST") {
       const chosen = readChosen(images);
       if (!chosen) return wrong("images");
-      const begun = await monitor.cleanUp(slug, { chosen, by: await actor(request) });
+      const begun = await monitor.cleanUp(slug, {
+        chosen,
+        by: await actor(request),
+        language: await language(request),
+      });
       return begun ? done(true) : json({ error: "not-now" }, 409);
     }
     if (request.method !== "PUT") return new Response(null, { status: 405 });

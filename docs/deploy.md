@@ -41,11 +41,11 @@ Without this step DomusVigil only reads. If you want to [update containers](manu
 
 The Docker package locks the four changing tools until **each one is allowed in its own row**, in the column of the key; allowing the package or a group does not open them. The table may show them in green all the same, because that is the general right of the key. Then take the right away in the row of the tool and allow it again. If one is still locked, the update stops at that step and names it.
 
-CustosHome may ask you before each step, and changing a file always asks. If you do not answer when the new container does not stay up, the old one waits until you bring it back.
+If a step is set to ask, DomusVigil hands in all of them as **one plan** before it begins, and you say yes once. The request names the service and the version, and covers bringing the old container back, too. It allows exactly these calls. Changing a compose file always asks by itself. A CustosHome that takes no plans from an API key yet asks before each step; if you do not answer there when the new container does not stay up, the old one waits until you bring it back.
 
 ### Allow removing images
 
-To [remove unused images](manual/versions.md#remove-unused-images) from DomusVigil, allow its key `docker.images.list` and `docker.images.remove`. The second one is locked until you allow **delete** for the key, in the row of this tool. CustosHome asks you before, with the whole list, unless you set it otherwise.
+To [remove unused images](manual/versions.md#remove-unused-images) from DomusVigil, allow its key `docker.images.list` and `docker.images.remove`. The second one is locked until you allow **delete** for the key, in the row of this tool. CustosHome asks you once before, unless you set it otherwise, also for more than 100 images. The plan names how many they are, their size and where they come from, and the images by their ids; you see them by name in DomusVigil before you start.
 
 ## Run it safely
 
