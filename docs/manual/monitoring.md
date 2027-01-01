@@ -44,12 +44,16 @@ The name of a value is a link, here and on its page, and an entry shows **Open i
 
 ## How often DomusVigil looks
 
-Under **Workbench → Settings → Checks** you set the minutes between two checks, from 1 to 60. The usual is 5. Each check writes a line into the log of CustosHome.
+Under **Workbench → Settings → Status check** you set how often DomusVigil asks CustosHome how your home is doing: from every minute to once a day. The usual is every 5 minutes. Each status check writes a line into the log of CustosHome.
+
+Between two checks DomusVigil notices nothing. With one a day, a fault can go unnoticed for up to 24 hours. When something new turns up, it looks again after a minute all the same. Every version check by plan begins with a status check, too.
 
 ## When DomusVigil looks for newer versions
 
-Under **Workbench → Settings → Version check** you choose whether DomusVigil looks for newer versions on the internet, and when: every 6 or 12 hours, daily, weekly, or only by hand. The time is meant in the time zone shown below it. An image that is new or was updated is looked up with the next check, and a source that gave no answer is asked again after an hour; neither happens with "only by hand".
+Under **Workbench → Settings → Version check** you choose whether DomusVigil looks for newer versions on the internet, and when: every 6 or 12 hours, daily, weekly, or only by hand. The time is meant in the time zone shown below it. An image that is new or was updated is looked up with the next status check, and after a failure DomusVigil asks again with the first status check after an hour; neither happens with "only by hand".
 
-**Search now** asks everything at once. The protocol shows while it runs which address is asked, what it answers and what came out. It stays until the next search or a restart of DomusVigil.
+**Search now** asks everything at once. The protocol, which you can open, shows while it runs which address is asked, what it answers and what came out. It stays until the next search or a restart of DomusVigil.
 
-**Sources that are asked** shows beforehand whom the next search asks, about which image and for which entry, and what came out last time.
+**Who is asked** has one line for each address, such as `ghcr.io`. Without opening it you see how many entries are asked about there, when last, and whether something is newer or failed. Open it, and each entry says what is asked, what for and what came out, and below that every address DomusVigil called for it last time.
+
+GitHub answers only 60 questions an hour without an account. When that limit is reached, the entry says so, and DomusVigil tries again later. What it found out before stays until then.

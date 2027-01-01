@@ -9,6 +9,7 @@
  * For what is newer it also finds the version behind a digest and the release on GitHub, so a person sees
  * which version it is and reads what changes.
  */
+import { LIMIT } from "../../shared/watch.ts";
 import type { Item, Lookup } from "./home.ts";
 import { spelling } from "./names.ts";
 
@@ -191,6 +192,16 @@ export function askedHosts({ lookup, reported }: Item): readonly string[] {
   return [registryHost(host), ...(host === "docker.io" ? ["hub.docker.com"] : []), github];
 }
 
+/** The address every lookup of an entry begins with. */
+export function firstAddress({ lookup }: Item): string {
+  if (!lookup) return "";
+  if (lookup.from === "github") return `api.github.com/repos/${lookup.repo}/releases/latest`;
+  const [host = "", ...path] = lookup.image.split("/");
+  const tag = lookup.tag ?? "latest";
+  const rest = isFixed(tag) ? "tags/list" : `manifests/${tag}`;
+  return `${registryHost(host)}/v2/${path.join("/")}/${rest}`;
+}
+
 export function findOnline(fetcher?: typeof fetch): FindNewest {
   const get = fetcher ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   const wait = () => AbortSignal.timeout(WAIT_MS);
@@ -290,11 +301,20 @@ export function findOnline(fetcher?: typeof fetch): FindNewest {
     return new Map([...tags].map(([digest, names]) => [digest, versionAmong(names)]));
   }
 
-  const github = (path: string) =>
-    get(`https://api.github.com/repos/${path}`, {
+  /** Without an account GitHub answers 60 questions an hour; after that it is left alone. */
+  let limited = false;
+  const github = async (path: string): Promise<Response> => {
+    if (limited) throw new Error(LIMIT);
+    const response = await get(`https://api.github.com/repos/${path}`, {
       headers: { accept: "application/vnd.github+json", "user-agent": "DomusVigil" },
       signal: wait(),
     });
+    limited =
+      response.status === 429 ||
+      (response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0");
+    if (limited) throw new Error(LIMIT);
+    return response;
+  };
 
   /** The release of just this version; otherwise all releases, when the repository is surely the right one. */
   async function releaseLink(image: string, version: string | null, repo: string | null) {

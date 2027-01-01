@@ -2,10 +2,16 @@
  * When newer versions are looked up, who is asked, and the protocol of it: what a person sees under
  * "Version check". The questions themselves are in `newest.ts`.
  */
-import type { LookupLine, LookupPlan, LookupRun, LookupSource } from "../../shared/watch.ts";
+import type {
+  AskedAddress,
+  LookupLine,
+  LookupPlan,
+  LookupRun,
+  LookupSource,
+} from "../../shared/watch.ts";
 import { type Looked, foundFor } from "./assess.ts";
 import type { Item } from "./home.ts";
-import { askedHosts, isFixed, lookupKey, newerThan } from "./newest.ts";
+import { askedHosts, firstAddress, isFixed, lookupKey, newerThan } from "./newest.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -50,7 +56,10 @@ export function slotsOf(
   return { last, next };
 }
 
-/** One question for every image and tag, or repository, with everything it is asked for. */
+/**
+ * One question for every image and tag, or repository, with everything it is asked for. Releases come
+ * first: GitHub answers only so many questions an hour, and for an image it is only asked what is new.
+ */
 export function questionsOf(items: readonly Item[]): Map<string, Item[]> {
   const questions = new Map<string, Item[]>();
   for (const item of items) {
@@ -59,7 +68,8 @@ export function questionsOf(items: readonly Item[]): Map<string, Item[]> {
     const key = lookupKey(item.lookup);
     questions.set(key, [...(questions.get(key) ?? []), item]);
   }
-  return questions;
+  const isRelease = ([, [first]]: [string, Item[]]) => first?.lookup?.from === "github";
+  return new Map([...questions].sort((a, b) => Number(isRelease(b)) - Number(isRelease(a))));
 }
 
 /** What is asked about, in the words of the registry. */
@@ -77,7 +87,8 @@ export function sourcesOf(
       if (!first?.lookup) return [];
       const last = looked[key];
       const answers = same.map((item) => foundFor(item, looked));
-      const newer = same.some((item, i) => newerThan(item, answers[i]) !== null);
+      const newer = same.map((item, i) => newerThan(item, answers[i])).find((v) => v !== null);
+      const entries = new Map(same.map(({ name, kind }) => [`${kind} ${name}`, { name, kind }]));
       return [
         {
           id: key,
@@ -89,15 +100,18 @@ export function sourcesOf(
               : isFixed(first.lookup.tag)
                 ? "higher"
                 : "behind",
-          names: [...new Set(same.map((item) => item.name))],
+          for: [...entries.values()],
+          asked: last?.asked?.length ? last.asked : [{ address: firstAddress(first) }],
           ...(last ? { at: last.at } : {}),
+          ...(newer ? { newer } : {}),
+          ...(last?.failed === undefined ? {} : { failed: last.failed }),
           result: !last
             ? "never"
-            : !last.found
+            : last.failed !== undefined || !last.found
               ? "failed"
               : answers.includes(undefined)
                 ? "never"
-                : newer
+                : newer !== undefined
                   ? "newer"
                   : "same",
         },
@@ -113,6 +127,7 @@ export function sourcesOf(
 export function protocolOf(by: LookupRun["by"], total: number, iso: () => string) {
   const lines: LookupLine[] = [];
   let about = "";
+  let begun = 0;
   let done = 0;
   const from = iso();
   let to: string | undefined;
@@ -141,6 +156,15 @@ export function protocolOf(by: LookupRun["by"], total: number, iso: () => string
     },
     begin(item: Item) {
       about = aboutOf(item);
+      begun = lines.length;
+    },
+    /** Whom this entry took, each address once: with a token the same one is asked again. */
+    asked(): AskedAddress[] {
+      const asked = lines.slice(begun).flatMap((l) => (l.what === "ask" ? [l] : []));
+      return [...new Map(asked.map((l) => [l.address, l.answer]))].map(([address, answer]) => ({
+        address,
+        answer,
+      }));
     },
     end(result: { readonly newer: string | null } | { readonly failed: string }) {
       done += 1;
