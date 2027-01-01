@@ -1,8 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { memoryStore } from "@basis-app/server";
-import type { LookupChoice, LookupPlan } from "../../shared/watch.ts";
-import { slotsOf } from "./lookups.ts";
+import { LIMIT, type LookupChoice, type LookupPlan } from "../../shared/watch.ts";
+import type { Item } from "./home.ts";
+import { questionsOf, slotsOf } from "./lookups.ts";
 import { createMonitor } from "./monitor.ts";
+import { findOnline } from "./newest.ts";
 import { USUAL, readChecks, readLookups } from "./settings.ts";
 
 const plan = (more: Partial<LookupPlan> = {}): LookupPlan => ({
@@ -46,8 +48,8 @@ describe("the plan of the lookups", () => {
     expect(readLookups(given)).toEqual(given);
     for (const wrong of [{ at: "24:00" }, { every: 5 }, { weekday: 0 }, { zone: "Nowhere/Here" }])
       expect(readLookups({ ...given, ...wrong })).toBeNull();
-    expect(readChecks({ minutes: 5 })).toEqual({ minutes: 5 });
-    for (const minutes of [0, 61, 1.5, "5"]) expect(readChecks({ minutes })).toBeNull();
+    for (const minutes of [5, 7, 1440]) expect(readChecks({ minutes })).toEqual({ minutes });
+    for (const minutes of [0, 1441, 1.5, "5"]) expect(readChecks({ minutes })).toBeNull();
   });
 });
 
@@ -132,6 +134,42 @@ describe("a lookup", () => {
     });
     expect(run?.lines.at(-1)).toMatchObject({ what: "result", newer: "1.3.0" });
     expect(sources[0]?.result).toBe("newer");
+  });
+
+  it("keeps what was found when a later search fails, and says why", async () => {
+    const { monitor, breakDown, finished } = await start({ every: 0 });
+    await monitor.lookUpNow();
+    await finished();
+    breakDown();
+    await monitor.lookUpNow();
+    await finished();
+    expect((await monitor.lookups()).sources).toMatchObject([
+      {
+        result: "failed",
+        failed: "no way out",
+        newer: "1.3.0",
+        asked: [{ address: "ghcr.io/v2/example/app/tags/list", answer: "none" }],
+      },
+    ]);
+  });
+
+  it("asks for releases first and leaves GitHub alone once its limit is reached", async () => {
+    const about = (repo: string): Item => ({
+      ...(item as Item),
+      id: repo,
+      lookup: { from: "github", repo },
+    });
+    expect([...questionsOf([item as Item, about("example/one")]).keys()][0]).toBe(
+      "github:example/one",
+    );
+    let asked = 0;
+    const find = findOnline(async () => {
+      asked += 1;
+      return new Response(null, { status: 403, headers: { "x-ratelimit-remaining": "0" } });
+    });
+    await expect(find(about("example/one"))).rejects.toThrow(LIMIT);
+    await expect(find(about("example/two"))).rejects.toThrow(LIMIT);
+    expect(asked).toBe(1);
   });
 
   it("says when nobody answers, and ends all the same", async () => {

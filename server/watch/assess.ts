@@ -3,6 +3,7 @@
  * its trouble and the way out. Pure, so a whole home can be tested as data.
  */
 import {
+  type AskedAddress,
   GROUPS,
   type HomeState,
   type Light,
@@ -40,7 +41,11 @@ export interface Looked {
   /** What is kept of an answer; one in another form is asked for again at once. */
   readonly form?: number;
   readonly digests: readonly string[];
+  /** Stays when a later lookup fails. */
   readonly found?: Found;
+  /** Why the last lookup failed. */
+  readonly failed?: string;
+  readonly asked?: readonly AskedAddress[];
 }
 
 export const LOOKED_FORM = 4;
@@ -322,7 +327,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     if (!lookup) return "silent";
     if (!settings.lookUp) return "off";
     const last = looked[lookupKey(lookup)];
-    return last && !last.found ? "failed" : "waiting";
+    return last && (last.failed !== undefined || !last.found) ? "failed" : "waiting";
   };
 
   /**

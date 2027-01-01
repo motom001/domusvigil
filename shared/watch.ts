@@ -291,7 +291,7 @@ export interface LookupChoice extends LookupPlan {
   readonly lookUp: boolean;
 }
 export interface CheckChoice {
-  /** Minutes between two checks. */
+  /** Minutes between two status checks. */
   readonly minutes: number;
 }
 export interface Selection {
@@ -334,6 +334,17 @@ export interface CheckRun {
   readonly steps: readonly CheckStep[];
 }
 
+/** One address that was asked; without an answer it is the one that will be asked first. */
+export interface AskedAddress {
+  /** Without what follows the "?". */
+  readonly address: string;
+  /** The status of HTTP, or none (yet). */
+  readonly answer?: number | "waiting" | "none";
+}
+
+/** Why a lookup failed, when GitHub answers no more questions for now; otherwise it is in plain words. */
+export const LIMIT = "limit";
+
 /** One question for the internet: what the next lookup asks, and what came out last time. */
 export interface LookupSource {
   readonly id: string;
@@ -344,9 +355,15 @@ export interface LookupSource {
   /** Another image behind the tag, a higher tag, or the newest release? */
   readonly question: "behind" | "higher" | "release";
   /** The entries it is asked for. */
-  readonly names: readonly string[];
+  readonly for: readonly { readonly name: string; readonly kind: string }[];
+  /** Every address of the last time. */
+  readonly asked: readonly AskedAddress[];
   readonly at?: string;
   readonly result: "never" | "failed" | "newer" | "same";
+  /** The newer version, where its number is known. */
+  readonly newer?: string;
+  /** Why it failed: `LIMIT`, or in the words of the program. */
+  readonly failed?: string;
 }
 
 /** One line of the protocol. */
@@ -473,6 +490,12 @@ export const BACKUP_DAYS = 7;
 
 /** Hours between two lookups: only by hand, four times, twice and once a day, once a week. */
 export const EVERY = [0, 6, 12, 24, 168] as const;
-export const MINUTES = { min: 1, max: 60, usual: 5 } as const;
+/** Minutes between two status checks, up to once a day; `offered` are those of the page. */
+export const MINUTES = {
+  min: 1,
+  max: 1440,
+  usual: 5,
+  offered: [1, 5, 10, 15, 30, 60, 120, 240, 360, 720, 1440],
+} as const;
 export const QUIET_HOURS = [1, 8, 24, 168] as const;
 export const NOTE_MAX = 2000;

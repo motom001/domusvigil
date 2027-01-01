@@ -262,7 +262,7 @@ export function createMonitor(options: MonitorOptions) {
       if (before?.form !== LOOKED_FORM) return true;
       const at = Date.parse(before.at);
       // A registry that did not answer is asked again after an hour, not with every check.
-      if (!before.found) return clock() - at >= HOUR;
+      if (before.failed !== undefined || !before.found) return clock() - at >= HOUR;
       return at < plan.last || same.some((item) => !foundFor(item, looked));
     };
     const due = [...questions]
@@ -277,7 +277,7 @@ export function createMonitor(options: MonitorOptions) {
     // Who did not answer is asked again every hour; that alone is no news.
     const failedBefore = (name: string) => {
       const last = looked[name];
-      return last !== undefined && !last.found;
+      return last !== undefined && (last.failed !== undefined || !last.found);
     };
     const level = by === "plan" && due.every(([name]) => failedBefore(name)) ? "debug" : "info";
     logger[level](`Version search ${wanted} started: ${count(due.length, "question")}`);
@@ -305,7 +305,8 @@ export function createMonitor(options: MonitorOptions) {
           const about = same.find((i) => i.version === null) ?? first;
           const { name: title, ...found } = await find(about, digests, named);
           if (named && title !== undefined) names[image] = title;
-          next[name] = { at: iso(), form: LOOKED_FORM, digests, found };
+          const asked = protocol.asked();
+          next[name] = { at: iso(), form: LOOKED_FORM, digests, found, asked };
           const newer = same.map((item) => newerThan(item, found)).find((v) => v !== null);
           const before = same
             .map((item) => newerThan(item, foundFor(item, looked)))
@@ -324,8 +325,18 @@ export function createMonitor(options: MonitorOptions) {
               error: String(error),
             },
           );
-          next[name] = { at: iso(), form: LOOKED_FORM, digests };
-          protocol.end({ failed: error instanceof Error ? error.message : String(error) });
+          const why = error instanceof Error ? error.message : String(error);
+          const before = looked[name];
+          // What was found before is still the best there is.
+          const kept = before?.form === LOOKED_FORM && before.found ? before : { digests };
+          next[name] = {
+            ...kept,
+            at: iso(),
+            form: LOOKED_FORM,
+            failed: why,
+            asked: protocol.asked(),
+          };
+          protocol.end({ failed: why });
         }
         told(protocol.read().done, due.length);
       }

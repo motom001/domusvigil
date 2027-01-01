@@ -44,12 +44,16 @@ Der Name eines Messwerts ist ein Link, hier und auf seiner Seite, und an einem E
 
 ## Wie oft DomusVigil nachsieht
 
-Unter **Werkbank → Einstellungen → Prüfung** stellst du die Minuten zwischen zwei Prüfungen ein, von 1 bis 60. Üblich sind 5. Jede Prüfung schreibt eine Zeile ins Protokoll von CustosHome.
+Unter **Werkbank → Einstellungen → Statusabfrage** stellst du ein, wie oft DomusVigil bei CustosHome nach dem Zustand deines Zuhauses fragt: von jeder Minute bis einmal am Tag. Üblich sind alle 5 Minuten. Jede Statusabfrage schreibt eine Zeile ins Protokoll von CustosHome.
+
+Zwischen zwei Abfragen merkt DomusVigil nichts. Fragst du nur einmal am Tag, kann eine Störung also bis zu 24 Stunden unbemerkt bleiben. Fällt etwas Neues auf, sieht es unabhängig davon nach einer Minute wieder nach. Auch jede geplante Versionsprüfung beginnt mit einer Statusabfrage.
 
 ## Wann DomusVigil nach neueren Versionen sucht
 
-Unter **Werkbank → Einstellungen → Versionsprüfung** legst du fest, ob DomusVigil im Internet nach neueren Versionen sucht, und wann: alle 6 oder 12 Stunden, täglich, wöchentlich oder nur von Hand. Die Uhrzeit gilt in der Zeitzone, die darunter steht. Ein neues oder aktualisiertes Image wird mit der nächsten Prüfung nachgesehen, und eine Quelle ohne Antwort wird nach einer Stunde wieder gefragt; bei „nur von Hand“ geschieht beides nicht.
+Unter **Werkbank → Einstellungen → Versionsprüfung** legst du fest, ob DomusVigil im Internet nach neueren Versionen sucht, und wann: alle 6 oder 12 Stunden, täglich, wöchentlich oder nur von Hand. Die Uhrzeit gilt in der Zeitzone, die darunter steht. Ein neues oder aktualisiertes Image wird mit der nächsten Statusabfrage nachgesehen, und nach einem Fehler fragt DomusVigil mit der ersten Statusabfrage nach einer Stunde wieder; bei „nur von Hand“ geschieht beides nicht.
 
-**Jetzt suchen** fragt alles auf einmal ab. Das Protokoll zeigt schon währenddessen, welche Adresse gefragt wird, was sie antwortet und was herauskam. Es bleibt bis zur nächsten Suche oder bis zu einem Neustart von DomusVigil stehen.
+**Jetzt suchen** fragt alles auf einmal ab. Das aufklappbare Protokoll zeigt schon währenddessen, welche Adresse gefragt wird, was sie antwortet und was herauskam. Es bleibt bis zur nächsten Suche oder bis zu einem Neustart von DomusVigil stehen.
 
-**Quellen, die abgefragt werden** zeigt vorab, wen die nächste Suche fragt, nach welchem Image und für welchen Eintrag, und was beim letzten Mal herauskam.
+**Wer gefragt wird** hat eine Zeile für jede Adresse, etwa `ghcr.io`. Schon zugeklappt siehst du, wie viele Einträge dort abgefragt werden, wann zuletzt, und ob etwas neuer oder fehlgeschlagen ist. Aufgeklappt steht bei jedem Eintrag, wonach und wofür gefragt wird und was herauskam, und darunter jede Adresse, die DomusVigil dafür beim letzten Mal abgerufen hat.
+
+GitHub beantwortet ohne Konto nur 60 Abfragen in der Stunde. Ist die Grenze erreicht, steht das am Eintrag, und DomusVigil versucht es später noch einmal. Was es vorher herausgefunden hat, bleibt so lange stehen.

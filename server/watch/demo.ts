@@ -7,7 +7,7 @@ import type { Answer, Help, Home, Item, Kind, Reason, Sensor, Source, Status } f
 import type { Hands, Job, Pair } from "./hands.ts";
 import { keyOf } from "./home.ts";
 import { EMPTY, type Memory } from "./memory.ts";
-import { type FindNewest, type Found, askedHosts, isFixed, newerThan } from "./newest.ts";
+import { type FindNewest, type Found, askedHosts, firstAddress, newerThan } from "./newest.ts";
 import { type Settings, USUAL } from "./settings.ts";
 
 const from = (id: string, name: string): Source => ({ package: id, connection: null, name });
@@ -367,13 +367,10 @@ export const demoFind =
     });
     const { lookup } = item;
     const found = await demoNewest(item);
-    const [registry, ...more] = askedHosts(item);
+    const [, ...more] = askedHosts(item);
     if (lookup?.from === "image") {
       const path = lookup.image.split("/").slice(1).join("/");
-      const fixed = isFixed(lookup.tag);
-      await ask(
-        `https://${registry ?? ""}/v2/${path}/${fixed ? "tags/list" : `manifests/${lookup.tag ?? "latest"}`}`,
-      );
+      await ask(`https://${firstAddress(item)}`);
       if (newerThan(item, found) !== null)
         for (const host of more)
           await ask(
