@@ -152,6 +152,10 @@ const en = {
   "part.note": "Your notes",
   "part.note-hint": "For example, what helped last time.",
   "part.note-save": "Save notes",
+  "belongs.lead":
+    "This container may belong to a connection you already watch. Put together, both are one service with one message about new versions. Notes and marks stay.",
+  "belongs.to": "Belongs to {name}",
+  "belongs.alone": "Is a service of its own",
   "part.failed": "That did not work. Please try again.",
 
   "version.up-to-date": "up to date",
@@ -224,6 +228,7 @@ const en = {
   "monitoring.no": "No",
   "monitoring.service": "Belongs to",
   "monitoring.usual": "{name} (automatic)",
+  "monitoring.alone": "A service of its own",
   "monitoring.values": "Values",
   "monitoring.min": "Normal from",
   "monitoring.max": "Normal up to",
@@ -456,6 +461,10 @@ const de: Record<keyof typeof en, string> = {
   "part.note": "Deine Notizen",
   "part.note-hint": "Zum Beispiel, was beim letzten Mal geholfen hat.",
   "part.note-save": "Notizen speichern",
+  "belongs.lead":
+    "Dieser Container gehört vielleicht zu einer Verbindung, die du schon überwachst. Zusammengelegt sind beide ein Dienst mit einer Meldung zu neuen Versionen. Notizen und Markierungen bleiben.",
+  "belongs.to": "Gehört zu {name}",
+  "belongs.alone": "Ist ein eigener Dienst",
   "part.failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
 
   "version.up-to-date": "aktuell",
@@ -530,6 +539,7 @@ const de: Record<keyof typeof en, string> = {
   "monitoring.no": "Nein",
   "monitoring.service": "Gehört zu",
   "monitoring.usual": "{name} (automatisch)",
+  "monitoring.alone": "Ein eigener Dienst",
   "monitoring.values": "Messwerte",
   "monitoring.min": "Normal ab",
   "monitoring.max": "Normal bis",

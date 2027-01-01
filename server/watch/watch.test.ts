@@ -154,6 +154,73 @@ describe("the services", () => {
     expect(later).not.toHaveProperty("atFirst");
   });
 
+  describe("with two connections of one app and a container", () => {
+    const named = (id: string, name: string) => ({ ...source("home_assistant", id), name });
+    const old = thing(named("default", "Old"), "core", down("not_reachable"));
+    const fresh = thing(named("new", "New"), "core", { version: "2026.12.2" });
+    const box = (id: string, version: string | null = "2026.12.2") =>
+      thing(DOCKER, id, { ...image("ghcr.io/home-assistant/home-assistant"), version });
+    const ha = box("ha/ha");
+    const memory = remember(EMPTY, answer([old, fresh, ha]), at(0));
+    const off = { ...USUAL, sources: { "home_assistant|default": { ignore: true as const } } };
+    const names = (...given: Parameters<typeof see>) => see(...given).services.map((s) => s.name);
+    const into = (service: string, settings = USUAL) => ({
+      ...settings,
+      items: { [keyOf(ha)]: { service } },
+    });
+
+    it("put the container to the only one that is watched, and keep its notes", () => {
+      const kept = { ...memory.items[keyOf(ha)]!, note: "Runs on the NAS." };
+      const noted = { ...memory, items: { ...memory.items, [keyOf(ha)]: kept } };
+      const [service, ...others] = see(noted, { settings: off }).services;
+      expect(others).toEqual([]);
+      expect(service).toMatchObject({ id: "home_assistant.new", name: "New" });
+      expect(service).not.toHaveProperty("maybe");
+      expect(service?.parts.filter((p) => p.what === "versions")).toHaveLength(1);
+      expect(part({ services: [service!] }, ha)?.note).toBe("Runs on the NAS.");
+    });
+
+    it("do the same once CustosHome no longer names the old one", () => {
+      expect(names(again(memory, answer([fresh, ha]), 1))).toContain("Ha");
+      const later = again(memory, answer([fresh, ha]));
+      expect(
+        part({ services: see(later).services.filter((s) => s.name === "New") }, ha),
+      ).toBeTruthy();
+    });
+
+    it("ask instead of guessing while both are watched", () => {
+      const alone = see(memory).services.find((s) => s.name === "Ha");
+      expect(alone?.maybe).toEqual({
+        part: toSlug(keyOf(ha)),
+        services: [
+          { id: "home_assistant.default", name: "Old" },
+          { id: "home_assistant.new", name: "New" },
+        ],
+      });
+      expect(names(memory, { settings: into("home_assistant.new") })).toEqual(["New", "Old"]);
+    });
+
+    it("keep real second installations apart", () => {
+      // Another version is another installation.
+      const other = remember(EMPTY, answer([old, fresh, box("ha/ha", "2025.1.0")]), at(0));
+      const state = see(other, { settings: off });
+      expect(state.services.map((s) => s.name)).toEqual(["New", "Ha"]);
+      expect(state.services.some((s) => s.maybe)).toBe(false);
+      // Two containers: which one is the watched connection?
+      const two = remember(EMPTY, answer([old, fresh, ha, box("ha2/second")]), at(0));
+      const asked = see(two, { settings: off }).services.filter((s) => s.maybe);
+      expect(asked.map((s) => s.name)).toEqual(["Ha", "Second"]);
+    });
+
+    it("leave a container alone when a person says so, whatever happens to the connections", () => {
+      const settings = into(toSlug("c.ha"), off);
+      expect(see(memory, { settings }).services.map((s) => [s.name, s.maybe])).toEqual([
+        ["New", undefined],
+        ["Ha", undefined],
+      ]);
+    });
+  });
+
   it("name one cause instead of its effects", () => {
     const omada = thing(source("omada"), "controller", down("not_reachable"));
     const container = thing(DOCKER, "net/omada", {

@@ -151,6 +151,19 @@ describe("the work area", () => {
     expect(screen.getByRole("button", { name: "Wieder anzeigen" })).toBeTruthy();
   });
 
+  it("asks those who manage where a container belongs", async () => {
+    const home = state();
+    const maybe = { part: "app", services: [{ id: "new", name: "Neu" }] };
+    const unclear = { ...home, services: home.services.map((s) => ({ ...s, maybe })) };
+    show(unclear, { view: "garden" });
+    expect(await screen.findByRole("button", { name: "Gehört zu Neu" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ist ein eigener Dienst" })).toBeTruthy();
+    cleanup();
+    show(unclear, { view: "garden", manages: false });
+    expect(await screen.findByText("Er ist gestoppt.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Gehört zu Neu" })).toBeNull();
+  });
+
   it("does not claim that all is well without an answer", async () => {
     show(state({}, { failure: { why: "unreachable", since: "2026-01-01T12:05:00Z" } }));
     expect(await screen.findByText(/CustosHome antwortet nicht/u)).toBeTruthy();

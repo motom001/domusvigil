@@ -325,7 +325,7 @@ function SystemForm({
             </tr>
           </thead>
           <tbody>
-            {system.items.map(({ key, name, kind, usual }) => {
+            {system.items.map(({ key, name, kind, usual, alone }) => {
               const own = items.get(key);
               // New since the form was opened.
               if (!own) return null;
@@ -364,6 +364,7 @@ function SystemForm({
                       onChange={(event) => setItem(key, { service: event.target.value })}
                     >
                       <option value="">{t("monitoring.usual", { name: usual })}</option>
+                      {alone && <option value={alone}>{t("monitoring.alone")}</option>}
                       {services.map((service) => (
                         <option key={service.id} value={service.id}>
                           {service.name}

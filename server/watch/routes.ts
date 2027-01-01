@@ -47,7 +47,8 @@ export function watchRoutes(options: {
     const [setKnown, setQuiet, setNote] = value
       ? [monitor.setValueKnown, monitor.setValueQuiet, monitor.setValueNote]
       : [monitor.setKnown, monitor.setQuiet, monitor.setNote];
-    const { known, quietHours, note } = await bodyOf(request);
+    const { known, quietHours, note, service } = await bodyOf(request);
+    if (typeof service === "string" && !value) return done(await monitor.setService(slug, service));
     if (typeof known === "boolean")
       return done(await setKnown(slug, known ? await actor(request) : null));
     if (typeof quietHours === "number") {

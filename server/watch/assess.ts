@@ -123,12 +123,35 @@ interface Entry {
   readonly place: Place;
 }
 
+/** Which services there are, and which of them a person may choose for an entry. */
+export function servicesOf({ items }: Memory, settings: Settings) {
+  const everything = Object.entries(items);
+  const usual = placesOf(
+    everything.map(([key, { item, gone, pending }]) => ({
+      item,
+      // What is missing for one check is not gone yet.
+      counts:
+        !(gone && !pending) &&
+        !settings.sources[sourceKey(item.source)]?.ignore &&
+        !settings.items[key]?.ignore,
+    })),
+  );
+  const services = new Map(everything.map(([, { item }]) => [usual.of(item).id, usual.of(item)]));
+  const choices = new Map(services);
+  for (const [, { item }] of everything)
+    if (item.kind === "container") {
+      const alone = usual.alone(item);
+      if (!choices.has(alone.id)) choices.set(alone.id, alone);
+    }
+  const chosen = (key: string) => choices.get(settings.items[key]?.service ?? "");
+  return { usual, services, choices, chosen };
+}
+
 /** What is watched, and what is wrong with it: the same for the page and for the list of faults. */
 export function survey(memory: Memory, settings: Settings) {
   const watchedSource = (key: string) => !settings.sources[key]?.ignore;
   const everything = Object.entries(memory.items);
-  const usual = placesOf(everything.map(([, kept]) => kept.item));
-  const places = new Map(everything.map(([, { item }]) => [usual(item).id, usual(item)]));
+  const { usual, chosen } = servicesOf(memory, settings);
   const entries: Entry[] = everything
     .filter(
       ([key, { item }]) => watchedSource(sourceKey(item.source)) && !settings.items[key]?.ignore,
@@ -136,8 +159,10 @@ export function survey(memory: Memory, settings: Settings) {
     .map(([key, kept]) => ({
       key,
       kept,
-      place: places.get(settings.items[key]?.service ?? "") ?? usual(kept.item),
+      place: chosen(key) ?? usual.of(kept.item),
     }));
+  /** The connections a container may belong to, until a person has chosen. */
+  const maybe = ({ key, kept }: Entry) => (kept.gone || chosen(key) ? [] : usual.maybe(kept.item));
 
   const connections = new Map<string, Set<string>>();
   for (const [, { item }] of everything) {
@@ -207,13 +232,13 @@ export function survey(memory: Memory, settings: Settings) {
     const known = odd && isKnown(mark?.known, sensor, range);
     return [{ key, sensor, place, said, ...range, odd, known, mark }];
   });
-  return { entries, values, isOff, causeOf, isOneOfSeveral };
+  return { entries, values, isOff, causeOf, isOneOfSeveral, maybe };
 }
 export type Survey = ReturnType<typeof survey>;
 
 export function assess(known: Known): Pick<HomeState, "at" | "services" | "failure"> {
   const { memory, settings, help, looked, failure, language, now } = known;
-  const { entries, values, isOff, causeOf, isOneOfSeveral } = survey(memory, settings);
+  const { entries, values, isOff, causeOf, isOneOfSeveral, maybe } = survey(memory, settings);
   const isQuiet = ({ kept }: Entry) => kept.quietUntil !== undefined && kept.quietUntil > now;
 
   function partOf(entry: Entry): Part {
@@ -344,8 +369,17 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
             byName(a.kept.item.name, b.kept.item.name),
         );
       const parts = [...own.map(partOf), ...versionsOf(place.id, own), ...valuesOf(place.id)];
+      const unclear = own.find((e) => maybe(e).length > 0);
       return {
         ...place,
+        ...(unclear
+          ? {
+              maybe: {
+                part: toSlug(unclear.key),
+                services: maybe(unclear).map(({ id, name }) => ({ id, name })),
+              },
+            }
+          : {}),
         parts,
         light: worst(parts.map((p) => p.light)),
         newer: parts.some(hasNewer),
@@ -365,7 +399,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
 export function selectionOf(known: Pick<Known, "memory" | "settings" | "language">): Selection {
   const { memory, settings, language } = known;
   const entries = Object.entries(memory.items);
-  const placeOf = placesOf(entries.map(([, { item }]) => item));
+  const { usual, services } = servicesOf(memory, settings);
   const byName = new Intl.Collator(language, { numeric: true, sensitivity: "base" }).compare;
   const systems = new Map<string, System>();
   const add = (source: Item["source"], more: Pick<System, "items"> | Pick<System, "values">) => {
@@ -394,7 +428,10 @@ export function selectionOf(known: Pick<Known, "memory" | "settings" | "language
           watch: !own?.ignore,
           mayBeOff: own?.mayBeOff === true,
           service: own?.service ?? "",
-          usual: placeOf(item).name,
+          usual: usual.of(item).name,
+          ...(item.kind === "container" && usual.alone(item).id !== usual.of(item).id
+            ? { alone: usual.alone(item).id }
+            : {}),
         },
       ],
     });
@@ -417,7 +454,6 @@ export function selectionOf(known: Pick<Known, "memory" | "settings" | "language
       ],
     });
   }
-  const services = new Map(entries.map(([, { item }]) => [placeOf(item).id, placeOf(item).name]));
   return {
     systems: [...systems.values()]
       .map((s) => ({ ...s, items: [...s.items].sort((a, b) => byName(a.name, b.name)) }))
@@ -430,8 +466,8 @@ export function selectionOf(known: Pick<Known, "memory" | "settings" | "language
       weekday: settings.weekday,
       zone: settings.zone,
     },
-    services: [...services]
-      .map(([id, name]) => ({ id, name }))
+    services: [...services.values()]
+      .map(({ id, name }) => ({ id, name }))
       .sort((a, b) => byName(a.name, b.name)),
   };
 }

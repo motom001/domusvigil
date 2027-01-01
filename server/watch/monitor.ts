@@ -15,7 +15,7 @@ import {
   type Selection,
   type SystemChoice,
 } from "../../shared/watch.ts";
-import { LOOKED_FORM, type Looked, assess, foundFor, selectionOf } from "./assess.ts";
+import { LOOKED_FORM, type Looked, assess, foundFor, selectionOf, servicesOf } from "./assess.ts";
 import { type Cases, NO_CASES, follow, settledOf } from "./cases.ts";
 import { HomeError, custosHome } from "./custoshome.ts";
 import { DEMO_SETTINGS, demoCases, demoHome, demoFind, demoMemory } from "./demo.ts";
@@ -396,6 +396,18 @@ export function createMonitor(options: MonitorOptions) {
         const source = fromSlug(slug);
         const there = Object.values(memory.items).some((k) => sourceKey(k.item.source) === source);
         return there ? choose(settings, source, choice) : null;
+      }),
+    /** Puts one entry into a service; "" makes a service of its own of it. False when there is no such one. */
+    setService: (slug: string, service: string) =>
+      setSettings((settings, memory) => {
+        const name = fromSlug(slug);
+        const item = Object.hasOwn(memory.items, name) ? memory.items[name]?.item : undefined;
+        if (item?.kind !== "container") return null;
+        const { usual, choices } = servicesOf(memory, settings);
+        const id = service || usual.alone(item).id;
+        if (!choices.has(id)) return null;
+        const items = { ...settings.items, [name]: { ...settings.items[name], service: id } };
+        return { ...settings, items };
       }),
     lookUpNow,
     async lookups(): Promise<Lookups> {

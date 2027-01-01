@@ -132,6 +132,11 @@ export interface Service {
   readonly light: Light;
   /** At least one part has a newer version. */
   readonly newer: boolean;
+  /** Its container runs an app that several connections are made for; a person says which one. */
+  readonly maybe?: {
+    readonly part: string;
+    readonly services: readonly Pick<Service, "id" | "name">[];
+  };
   readonly parts: readonly Part[];
 }
 
@@ -168,6 +173,8 @@ export interface SystemItem {
   readonly service: string;
   /** Where DomusVigil would put it. */
   readonly usual: string;
+  /** The service a container would be by itself, when DomusVigil puts it elsewhere. */
+  readonly alone?: string;
 }
 export interface SystemValue {
   readonly key: string;

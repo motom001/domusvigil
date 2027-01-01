@@ -162,6 +162,27 @@ describe("the server", () => {
     expect((await jellyfin())?.newer).toBe(true);
   });
 
+  it("puts a container into another service, or makes one of its own of it", async () => {
+    await signIn();
+    await app.monitor.check();
+    const where = async (part: string) =>
+      (await json<HomeState>(call("/api/watch/state"))).services.find((s) =>
+        s.parts.some((p) => p.id === part),
+      )?.name;
+    const box = "docker~7C~7Cdocker~3Asmarthome~2Fhomeassistant";
+    expect(await where(box)).toBe("Home Assistant");
+    expect((await send(`/api/watch/parts/${box}`, "PUT", { service: "" }))?.status).toBe(204);
+    expect(await where(box)).toBe("Homeassistant");
+    const back = { service: "home_assistant" };
+    expect((await send(`/api/watch/parts/${box}`, "PUT", back))?.status).toBe(204);
+    expect(await where(box)).toBe("Home Assistant");
+    for (const [id, service] of [
+      [box, "nowhere"],
+      ["home_assistant~7C~7Chome_assistant~3Acore", "garden"],
+    ])
+      expect((await send(`/api/watch/parts/${id ?? ""}`, "PUT", { service }))?.status).toBe(404);
+  });
+
   it("moves a fault to the settled ones when its entry is not watched any more", async () => {
     await signIn();
     await app.monitor.check();
