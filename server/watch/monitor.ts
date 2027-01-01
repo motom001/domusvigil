@@ -5,6 +5,7 @@
 import { type ServerKey, seal, unseal } from "@basis-app/server";
 import type { Logger, Store } from "@basis-app/workbench/server";
 import {
+  type CheckRun,
   type Connection,
   type Failure,
   type HomeState,
@@ -34,6 +35,7 @@ import { unnamedImage } from "./catalogue.ts";
 import { type Protocol, protocolOf, questionsOf, slotsOf, sourcesOf } from "./lookups.ts";
 import { findOnline, newerThan } from "./newest.ts";
 import { type Settings, USUAL, choose } from "./settings.ts";
+import { type Steps, stepsOf } from "./steps.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -82,6 +84,7 @@ export function createMonitor(options: MonitorOptions) {
   /** The lookup a person started, while it runs. */
   let looking: Promise<void> | null = null;
   let lastLookup: Protocol | null = null;
+  let lastCheck: Steps | null = null;
 
   // One change after the other, so none is lost between reading and writing.
   let last: Promise<unknown> = Promise.resolve();
@@ -129,7 +132,7 @@ export function createMonitor(options: MonitorOptions) {
   }
 
   /** The help changes with the packages only: twice a day, and when a reason is new. */
-  async function refreshHelp(home: Home, memory: Memory) {
+  async function refreshHelp(home: Home, memory: Memory, steps: Steps) {
     const unknown = Object.values(memory.items).some(({ item, reasons }) =>
       reasons.some(
         (r) =>
@@ -139,7 +142,14 @@ export function createMonitor(options: MonitorOptions) {
     );
     const age = clock() - helpAt;
     if (helpAt && age < (unknown ? HOUR : 12 * HOUR)) return;
-    help = await home.help();
+    steps.tell("help");
+    try {
+      help = await home.help();
+      steps.tell("help", { state: "done", count: help.length });
+    } catch (error) {
+      steps.tell("help", { state: "none" });
+      throw error;
+    }
     helpAt = clock();
   }
 
@@ -147,7 +157,12 @@ export function createMonitor(options: MonitorOptions) {
    * Once per image at every time of the plan, and again after an update; everything at once when a person
    * asks for it.
    */
-  async function lookUp(where: Place, items: readonly Item[], by: LookupRun["by"]) {
+  async function lookUp(
+    where: Place,
+    items: readonly Item[],
+    by: LookupRun["by"],
+    told: (done: number, total: number) => void = () => {},
+  ) {
     const [looked, settings, memory] = await Promise.all([
       lookedOf(where),
       settingsOf(where),
@@ -173,6 +188,7 @@ export function createMonitor(options: MonitorOptions) {
 
     const protocol = protocolOf(by, due.length, iso);
     lastLookup = protocol;
+    told(0, due.length);
     const find =
       where.from === "demo"
         ? demoFind(protocol.watching, by === "person" ? DEMO_PAUSE : 0)
@@ -200,6 +216,7 @@ export function createMonitor(options: MonitorOptions) {
           next[name] = { at: iso(), form: LOOKED_FORM, digests };
           protocol.end({ failed: error instanceof Error ? error.message : String(error) });
         }
+        told(protocol.read().done, due.length);
       }
       await inTurn(async () => {
         // The connection may have changed in the meantime.
@@ -247,11 +264,26 @@ export function createMonitor(options: MonitorOptions) {
     const where = await place();
     const home = homeOf(where);
     if (!home) return;
+    const steps = stepsOf(iso);
+    lastCheck = steps;
+    try {
+      await checkHome(where, home, steps);
+    } finally {
+      steps.finish();
+    }
+  }
+
+  async function checkHome(where: Place, home: Home, steps: Steps) {
     let answer;
     try {
-      answer = await home.ask();
+      steps.tell("items");
+      steps.tell("values");
+      answer = await home.ask((what, count) =>
+        steps.tell(what, count === null ? { state: "none" } : { state: "done", count }),
+      );
     } catch (error) {
       const why = error instanceof HomeError ? error.why : "unusable";
+      steps.fail(why);
       await inTurn(async () => {
         const before = await troubleOf(where);
         if (before?.why !== why)
@@ -264,6 +296,7 @@ export function createMonitor(options: MonitorOptions) {
       });
       return;
     }
+    for (const { name } of answer.failed) steps.tell("silent", { state: "none", name });
     const memory = await inTurn(async () => {
       // The connection may have changed while CustosHome was thinking.
       if ((await connection())?.key !== where.real?.key) return null;
@@ -277,11 +310,14 @@ export function createMonitor(options: MonitorOptions) {
     });
     if (!memory) return;
     try {
-      await refreshHelp(home, memory);
+      await refreshHelp(home, memory, steps);
     } catch (error) {
       logger.info("No help from CustosHome", { error: String(error) });
     }
-    if (!looking && (await settingsOf(where)).lookUp) await lookUp(where, answer.items, "plan");
+    if (!looking && (await settingsOf(where)).lookUp)
+      await lookUp(where, answer.items, "plan", (count, total) =>
+        steps.tell("versions", { state: count < total ? "waiting" : "done", count, total }),
+      );
   }
 
   /** One check at a time; who asks while one runs waits for it. */
@@ -398,6 +434,8 @@ export function createMonitor(options: MonitorOptions) {
       started = false;
       clearTimeout(timer);
     },
+
+    lastCheck: (): CheckRun | null => lastCheck?.read() ?? null,
 
     async state(language: string): Promise<HomeState> {
       const all = await known(language);
@@ -534,6 +572,7 @@ export function createMonitor(options: MonitorOptions) {
         lastLookup = null;
         // A check that runs still asks the old address.
         await running?.catch(() => undefined);
+        lastCheck = null;
         await check();
         await again();
       }
@@ -547,6 +586,7 @@ export function createMonitor(options: MonitorOptions) {
       helpAt = 0;
       lastLookup = null;
       await running?.catch(() => undefined);
+      lastCheck = null;
       await check();
       await again();
     },

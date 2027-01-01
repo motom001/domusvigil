@@ -13,7 +13,7 @@ The connection to CustosHome does not work. Your services may still run. The not
 | CustosHome does not offer its service tools                | Update CustosHome and its packages, and allow the key the tools of the group `service` |
 | CustosHome answers in a way DomusVigil does not understand | Check the address: does it really lead to CustosHome?                                  |
 
-**Check now** under **Workbench → CustosHome** tries again at once.
+**Check now** under **Workbench → CustosHome** tries again at once. Below the buttons you see step by step what DomusVigil asks for, what came back and which system gave no answer.
 
 ## I see a home that is not mine
 

@@ -13,7 +13,7 @@ Die Verbindung zu CustosHome klappt nicht. Deine Dienste können trotzdem laufen
 | CustosHome bietet die service-Werkzeuge nicht an           | Aktualisiere CustosHome und seine Pakete und erlaube dem Schlüssel die Werkzeuge der Gruppe `service` |
 | CustosHome antwortet so, dass DomusVigil es nicht versteht | Prüfe die Adresse: Führt sie wirklich zu CustosHome?                                                  |
 
-**Jetzt prüfen** unter **Werkbank → CustosHome** versucht es sofort noch einmal.
+**Jetzt prüfen** unter **Werkbank → CustosHome** versucht es sofort noch einmal. Unter den Knöpfen steht Schritt für Schritt, was DomusVigil gerade abfragt, was zurückkam und welches System nicht geantwortet hat.
 
 ## Ich sehe ein Zuhause, das nicht meins ist
 

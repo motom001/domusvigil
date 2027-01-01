@@ -78,7 +78,8 @@ export interface Answer {
 
 /** The port: one question for the state, one for the help. Both throw `HomeError`. */
 export interface Home {
-  ask(): Promise<Answer>;
+  /** `tell` hears of each list as it arrives; null stands for none. */
+  ask(tell?: (what: "items" | "values", count: number | null) => void): Promise<Answer>;
   help(): Promise<readonly Help[]>;
 }
 

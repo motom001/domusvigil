@@ -215,12 +215,16 @@ const NEWEST: Readonly<Record<string, Found>> = {
 };
 
 export const demoHome: Home = {
-  ask: async (): Promise<Answer> => ({
-    items: ITEMS,
-    sensors: SENSORS,
-    sources: [DOCKER, FRITZBOX, OMADA, HOME_ASSISTANT, ADGUARD, NAS],
-    failed: [],
-  }),
+  ask: async (tell = () => {}): Promise<Answer> => {
+    tell("items", ITEMS.length);
+    tell("values", SENSORS.length);
+    return {
+      items: ITEMS,
+      sensors: SENSORS,
+      sources: [DOCKER, FRITZBOX, OMADA, HOME_ASSISTANT, ADGUARD, NAS],
+      failed: [],
+    };
+  },
   help: async () => HELP,
 };
 

@@ -50,6 +50,25 @@ body {
   max-width: 34rem;
 }
 
+/* Four buttons stand side by side in the bar, so it is wider than the fields. */
+.app-connection {
+  max-width: 50rem;
+}
+
+.app-connection > :not(.ba-savebar) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 34rem;
+}
+
+.app-connection .app-actions__group {
+  max-width: 100%;
+}
+
+.app-steps > p {
+  margin: 0;
+}
+
 .app-address {
   margin-block: 14px;
 }

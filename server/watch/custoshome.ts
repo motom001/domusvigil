@@ -157,11 +157,19 @@ export function custosHome(options: {
   }
 
   return {
-    async ask() {
+    async ask(tell = () => {}) {
       const [said, values] = await Promise.all([
-        call("service/items/list"),
+        call("service/items/list").then((body) => {
+          tell("items", Array.isArray(body?.items) ? all(body.items, readItem).length : null);
+          return body;
+        }),
         // Without the numbers there is still the state.
-        call("service/sensors/list").catch(() => null),
+        call("service/sensors/list")
+          .catch(() => null)
+          .then((body) => {
+            tell("values", body && all(body.sensors, readSensor).length);
+            return body;
+          }),
       ]);
       if (!said) throw new HomeError("no-service", "service.items.list is not offered");
       if (!Array.isArray(said.items)) throw new HomeError("unusable", "no list of items");
