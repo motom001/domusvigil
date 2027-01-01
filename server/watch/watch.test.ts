@@ -505,6 +505,7 @@ describe("the choice in the Workbench", () => {
     const key = keyOf(app);
     const choice = readChoice({
       watch: true,
+      address: "",
       items: [
         { key, watch: true, mayBeOff: true, service: "" },
         { key: "omada||omada:x", watch: false, mayBeOff: false, service: "" },
@@ -513,7 +514,7 @@ describe("the choice in the Workbench", () => {
     });
     const settings = choose(USUAL, "docker|", choice!);
     expect(settings.items).toEqual({ [key]: { mayBeOff: true } });
-    expect(readChoice({ watch: true, items: [{ key }], values: [] })).toBeNull();
+    expect(readChoice({ watch: true, address: "", items: [{ key }], values: [] })).toBeNull();
   });
 
   it("says how each entry is now and what its system can report", async () => {

@@ -12,7 +12,8 @@
   color: var(--app-new);
 }
 
-.app-part a {
+.app-part a,
+.app-table a {
   color: var(--ba-accent);
 }
 html,
@@ -47,6 +48,10 @@ body {
   display: grid;
   gap: 14px;
   max-width: 34rem;
+}
+
+.app-address {
+  margin-block: 14px;
 }
 
 .app-field {

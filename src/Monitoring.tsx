@@ -26,7 +26,7 @@ import {
 } from "../shared/watch.ts";
 import { changed, send, useWatch } from "./home.ts";
 import { Lookups } from "./Lookups.tsx";
-import { valueText } from "./parts.tsx";
+import { ValueName, valueText } from "./parts.tsx";
 
 const OPTIONS = "options";
 const barTexts = ({ language }: Texts) =>
@@ -256,8 +256,9 @@ function OptionsForm({
   );
 }
 
-const choiceOf = ({ watch, items, values }: System): SystemChoice => ({
+const choiceOf = ({ watch, address, items, values }: System): SystemChoice => ({
   watch,
+  address,
   items: items.map(({ key, watch: on, mayBeOff, service }) => ({
     key,
     watch: on,
@@ -370,6 +371,19 @@ function SystemForm({
         onChange={(watch) => setForm({ ...form, watch })}
       />
       <About system={system} t={t} />
+      <div className="app-form app-address">
+        <label className="app-field">
+          <span>{t("monitoring.address")}</span>
+          <input
+            type="url"
+            maxLength={500}
+            placeholder={system.usualAddress || "https://"}
+            value={form.address}
+            onChange={(event) => setForm({ ...form, address: event.target.value })}
+          />
+          <small className="app-quiet">{t("monitoring.address-hint")}</small>
+        </label>
+      </div>
       <h2 className="app-title">{t("monitoring.entries")}</h2>
       <p className="app-quiet app-lead">{t("monitoring.entries-lead")}</p>
       <div className="app-scroll">
@@ -485,7 +499,9 @@ function SystemForm({
                     );
                   return (
                     <tr key={row.key}>
-                      <th scope="row">{row.name}</th>
+                      <th scope="row">
+                        <ValueName name={row.name} link={row.link} t={t} />
+                      </th>
                       <td>
                         {valueText(row.value, row.unit, texts)}{" "}
                         {row.odd && (

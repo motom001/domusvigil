@@ -30,6 +30,14 @@ When a system has values, such as storage used, they stand below the entries. **
 
 A value that is yes or no has one choice instead: which of the two is normal. When something is meant to stay off, choose **No**, and DomusVigil reports it as soon as it is on.
 
+## Jump straight into the system
+
+Enter under **Address in the browser** where you open the system yourself, such as `https://homeassistant.example.org`. From then on the name of a value is a link, here and on its page, and an entry shows **Open in …**.
+
+- **Home Assistant:** “Devices not reachable” opens the list of entities, filtered by “unavailable”. It has more rows than DomusVigil counts devices, because most devices have several entities. Updates, repairs, integrations and devices open their own page. Integrations that do not load are marked there; Home Assistant has no filter for them.
+- **GitHub:** The links work without an address and lead to the Dependabot alerts, pull requests and issues of the repository.
+- **Other systems** open their start page.
+
 ## How often DomusVigil looks
 
 Under **How often and what** you set the minutes between two checks, from 1 to 60. The usual is 5. Each check writes a line into the log of CustosHome.
