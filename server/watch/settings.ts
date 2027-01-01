@@ -1,8 +1,10 @@
 /** What a person chose in the Workbench. Only what differs from the usual is kept. */
 import { EVERY, MINUTES, type Options, type SystemChoice } from "../../shared/watch.ts";
+import { readAddress } from "./links.ts";
 
 export interface Settings extends Options {
-  readonly sources: Readonly<Record<string, { readonly ignore?: true }>>;
+  /** `address` is where a browser finds the system. */
+  readonly sources: Readonly<Record<string, { readonly ignore?: true; readonly address?: string }>>;
   readonly items: Readonly<
     Record<string, { readonly ignore?: true; readonly mayBeOff?: true; readonly service?: string }>
   >;
@@ -50,6 +52,8 @@ export function readOptions(input: unknown): Options | null {
 export function readChoice(input: unknown): SystemChoice | null {
   if (!isObj(input) || typeof input.watch !== "boolean") return null;
   if (!Array.isArray(input.items) || !Array.isArray(input.values)) return null;
+  const address = input.address === "" ? "" : readAddress(input.address);
+  if (address === null) return null;
   const limit = (x: unknown): x is number | null =>
     x === null || (typeof x === "number" && Number.isFinite(x));
   const items: SystemChoice["items"][number][] = [];
@@ -65,7 +69,7 @@ export function readChoice(input: unknown): SystemChoice | null {
     if (x.min !== null && x.max !== null && x.min > x.max) return null;
     values.push({ key: x.key, watch: x.watch, min: x.min, max: x.max });
   }
-  return { watch: input.watch, items, values };
+  return { watch: input.watch, address, items, values };
 }
 
 /** Takes over the choice for one connection; keys of other connections are left alone. */
@@ -75,7 +79,11 @@ export function choose(settings: Settings, source: string, choice: SystemChoice)
   const items = { ...settings.items };
   const sensors = { ...settings.sensors };
   delete sources[source];
-  if (!choice.watch) sources[source] = { ignore: true };
+  if (!choice.watch || choice.address)
+    sources[source] = {
+      ...(choice.watch ? {} : { ignore: true }),
+      ...(choice.address ? { address: choice.address } : {}),
+    };
   for (const { key, watch, mayBeOff, service } of choice.items) {
     if (!own(key)) continue;
     delete items[key];

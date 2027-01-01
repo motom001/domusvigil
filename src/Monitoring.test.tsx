@@ -14,6 +14,8 @@ const selection: Selection = {
       id: "box",
       name: "Box",
       watch: true,
+      address: "",
+      usualAddress: "",
       items: [
         {
           key: "app",

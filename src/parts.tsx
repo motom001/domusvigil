@@ -77,6 +77,30 @@ export function valueText(
   return value.toLocaleString(language) + (unit ? ` ${unit}` : "");
 }
 
+/** The name of a value, and with an address the way to what is behind it. */
+export const ValueName = ({
+  name,
+  link,
+  t,
+}: {
+  readonly name: string;
+  readonly link: string | undefined;
+  readonly t: Texts["t"];
+}) =>
+  link ? (
+    <a
+      href={link}
+      target="_blank"
+      rel="noreferrer"
+      title={t("value.open")}
+      aria-label={`${name}: ${t("value.open")}`}
+    >
+      {name} <span aria-hidden="true">↗</span>
+    </a>
+  ) : (
+    name
+  );
+
 export function LightTag({ part, t }: { readonly part: Part; readonly t: Texts["t"] }) {
   if (hasNewer(part))
     return (

@@ -22,6 +22,14 @@ DomusVigil ordnet Container von selbst zu, nach ihrem Image und ihrem Compose-Pr
 
 Hat ein System Messwerte, etwa belegten Speicher, stehen sie unter den Einträgen. **Normal ab** und **Normal bis** legen fest, wann ein Wert auffällig wird, in der Einheit neben dem Feld. Ein leeres Feld übernimmt die übliche Grenze, die grau darin steht.
 
+## Direkt ins System springen
+
+Trage unter **Adresse im Browser** ein, unter welcher Adresse du das System selbst öffnest, etwa `https://homeassistant.example.org`. Danach ist der Name eines Messwerts ein Link, hier und auf seiner Seite, und an einem Eintrag steht **In … öffnen**.
+
+- **Home Assistant:** „Nicht erreichbare Geräte“ öffnet die Liste der Entitäten, gefiltert auf „nicht verfügbar“. Dort stehen mehr Zeilen, als DomusVigil Geräte zählt, denn ein Gerät hat meist mehrere Entitäten. Updates, Reparaturen, Integrationen und Geräte öffnen ihre eigene Seite. Integrationen, die nicht laden, sind dort markiert; einen Filter dafür hat Home Assistant nicht.
+- **GitHub:** Die Links gehen ohne Adresse, zu den Dependabot-Warnungen, Pull Requests und Issues des Repositorys.
+- **Andere Systeme** öffnen ihre Startseite.
+
 ## Wie oft DomusVigil nachsieht
 
 Unter **Wie oft und was** stellst du die Minuten zwischen zwei Prüfungen ein, von 1 bis 60. Üblich sind 5. Jede Prüfung schreibt eine Zeile ins Protokoll von CustosHome.

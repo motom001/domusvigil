@@ -57,6 +57,8 @@ export interface ValueRow {
   readonly max?: number;
   /** Out of its limits. */
   readonly odd: boolean;
+  /** The page of the system that shows what is behind it. */
+  readonly link?: string;
   /** Out of its limits, but a person knows about just that or has muted it: it changes no light. */
   readonly accepted?: true;
   /** Somebody accepted this value; it holds until taken back, also when all was well in between. */
@@ -96,6 +98,8 @@ export interface Part {
   readonly gone?: true;
   /** The connection in CustosHome that says so. */
   readonly source: string;
+  /** Its page in the system itself. */
+  readonly link?: string;
   /** There are more connections of this kind, so the name of this one matters. */
   readonly oneOfSeveral?: true;
   readonly image?: string;
@@ -172,6 +176,7 @@ export interface SystemItem {
 export interface SystemValue {
   readonly key: string;
   readonly name: string;
+  readonly link?: string;
   readonly value: number | string | boolean | null;
   readonly unit: string | null;
   readonly watch: boolean;
@@ -185,6 +190,10 @@ export interface System {
   readonly id: string;
   readonly name: string;
   readonly watch: boolean;
+  /** Where a browser finds it; "" when nobody has entered it. */
+  readonly address: string;
+  /** What holds without an entry; "" when DomusVigil does not know. */
+  readonly usualAddress: string;
   readonly items: readonly SystemItem[];
   readonly values: readonly SystemValue[];
 }
@@ -211,7 +220,7 @@ export interface Selection {
   /** Every service there is, to move an item to. */
   readonly services: readonly { readonly id: string; readonly name: string }[];
 }
-export type SystemChoice = Pick<System, "watch"> & {
+export type SystemChoice = Pick<System, "watch" | "address"> & {
   readonly items: readonly Pick<SystemItem, "key" | "watch" | "mayBeOff" | "service">[];
   readonly values: readonly Pick<SystemValue, "key" | "watch" | "min" | "max">[];
 };

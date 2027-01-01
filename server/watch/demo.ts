@@ -300,5 +300,6 @@ export function demoCases(now: number): Cases {
 /** The import runs once a night and may be off. */
 export const DEMO_SETTINGS: Settings = {
   ...USUAL,
+  sources: { "home_assistant|": { address: "https://home-assistant.example.org" } },
   items: { "docker||docker:garden/import": { mayBeOff: true } },
 };

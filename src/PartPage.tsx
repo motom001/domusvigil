@@ -16,6 +16,7 @@ import {
   type Found,
   LightTag,
   SettledTag,
+  ValueName,
   foundOf,
   partName,
   partState,
@@ -247,6 +248,13 @@ export function PartPage({
             </p>
           )}
         </Block>
+      )}
+      {part.link && (
+        <p>
+          <a href={part.link} target="_blank" rel="noreferrer">
+            {t("part.open", { name: part.source })} <span aria-hidden="true">↗</span>
+          </a>
+        </p>
       )}
       {part.what === "item" && !upset && <p>{t(part.off ? "part.off-lead" : "part.good-lead")}</p>}
 
@@ -525,7 +533,7 @@ function Value({
   readonly manages: boolean;
 }) {
   const { t } = texts;
-  const { id, name, odd, accepted, known, quietUntil, note } = row;
+  const { id, name, link, odd, accepted, known, quietUntil, note } = row;
   const up = odd && !accepted;
   // What is up shows its buttons at once, everything else on demand.
   const [chosen, setChosen] = useState<boolean>();
@@ -545,7 +553,9 @@ function Value({
   return (
     <>
       <tr {...(said ? { className: "app-table__more" } : {})}>
-        <th scope="row">{name}</th>
+        <th scope="row">
+          <ValueName name={name} link={link} t={t} />
+        </th>
         <td>
           <span className="app-tags">
             {up ? (
