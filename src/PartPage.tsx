@@ -300,7 +300,8 @@ export function PartPage({
           { label: t("part.checked"), value: at ? times.ago(at) : t("status.never") },
         ]}
       />
-      {part.what === "item" && (manages || part.note) && (
+      {/* Beside the notes of the noticeable value an empty second field only confuses. */}
+      {part.what === "item" && ((manages && !part.byValue) || part.note) && (
         <Note
           key={part.note ?? ""}
           note={part.note ?? ""}

@@ -164,7 +164,10 @@ export const partTitle = (found: Found, texts: Texts): string => {
         source: part.source,
       })
     : own;
-  if (part.byValue) return t("value.odd-title", { name: full });
+  if (part.byValue) {
+    const short = part.name === service.name && !part.oneOfSeveral && part.kind !== "container";
+    return t("value.odd-title", { name: short ? service.name : full });
+  }
   if (part.off) return `${full}: ${t("part.off")}`;
   return part.light === "good"
     ? t("part.is-good", { name: full })
