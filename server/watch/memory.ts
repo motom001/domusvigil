@@ -69,6 +69,8 @@ export interface Memory {
   readonly sensors: readonly Sensor[];
   readonly marks?: Readonly<Record<string, Mark>>;
   readonly skipped?: Readonly<Record<string, Skip>>;
+  /** How the registry writes the name of an image; "" when it does not say. */
+  readonly names?: Readonly<Record<string, string>>;
 }
 
 export const EMPTY: Memory = { at: null, items: {}, sensors: [] };
@@ -160,13 +162,14 @@ export function remember(memory: Memory, answer: Answer, now: string): Memory {
       const item = standIn(source, reason);
       items[keyOf(item)] = follow(undefined, item, now);
     }
-  const { marks, skipped } = memory;
+  const { marks, skipped, names } = memory;
   return {
     at: now,
     items,
     sensors: answer.sensors,
     ...(marks ? { marks } : {}),
     ...(skipped ? { skipped } : {}),
+    ...(names ? { names } : {}),
   };
 }
 

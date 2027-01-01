@@ -39,7 +39,7 @@ export interface Looked {
   readonly found?: Found;
 }
 
-export const LOOKED_FORM = 2;
+export const LOOKED_FORM = 3;
 
 export interface Known {
   readonly memory: Memory;
@@ -131,7 +131,7 @@ interface Entry {
 }
 
 /** Which services there are, and which of them a person may choose for an entry. */
-export function servicesOf({ items }: Memory, settings: Settings) {
+export function servicesOf({ items, names }: Memory, settings: Settings) {
   const everything = Object.entries(items);
   const usual = placesOf(
     everything.map(([key, { item, gone, pending }]) => ({
@@ -142,6 +142,7 @@ export function servicesOf({ items }: Memory, settings: Settings) {
         !settings.sources[sourceKey(item.source)]?.ignore &&
         !settings.items[key]?.ignore,
     })),
+    names,
   );
   const services = new Map(everything.map(([, { item }]) => [usual.of(item).id, usual.of(item)]));
   const choices = new Map(services);

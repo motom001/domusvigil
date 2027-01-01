@@ -10,6 +10,7 @@
  * which version it is and reads what changes.
  */
 import type { Item, Lookup } from "./home.ts";
+import { spelling } from "./names.ts";
 
 /** What was found; which of it is newer depends on what runs. */
 export interface Found {
@@ -21,10 +22,16 @@ export interface Found {
   readonly running?: Readonly<Record<string, string>>;
   /** What is new in `version`. */
   readonly link?: string;
+  /** How the registry writes the name of the image, when that was asked; "" when it does not say. */
+  readonly name?: string;
 }
 
-/** `digests`: the images that run under this lookup. */
-export type FindNewest = (item: Item, digests?: readonly string[]) => Promise<Found>;
+/** `digests`: the images that run under this lookup; `named`: is the name of the image wanted too? */
+export type FindNewest = (
+  item: Item,
+  digests?: readonly string[],
+  named?: boolean,
+) => Promise<Found>;
 
 /** One question per image and tag, however many containers run it. */
 export const lookupKey = (l: Lookup) =>
@@ -132,6 +139,7 @@ function aboutImage(labels: Labels) {
   // Ubuntu's own labels stay in every image built on it that does not set its own.
   const inherited = own("ref.name") === "ubuntu";
   return {
+    title: inherited ? undefined : (own("title") ?? labels["org.label-schema.name"]),
     version: (inherited ? null : own("version")) || labels["org.label-schema.version"] || null,
     repo:
       repoOf(own("source")) ??
@@ -207,11 +215,15 @@ export function findOnline(fetcher?: typeof fetch): FindNewest {
   const orNull = <T>(work: Promise<T>): Promise<T | null> => work.catch(() => null);
 
   /** What an image says about itself: in its index, otherwise in its configuration. */
-  async function about(ask: ReturnType<typeof registry>, reference: string): Promise<About> {
+  async function about(
+    ask: ReturnType<typeof registry>,
+    reference: string,
+    named = false,
+  ): Promise<About> {
     const read = async (rest: string) => (await ask(rest)).json();
     let manifest = (await read(`manifests/${reference}`)) as Manifest;
     const outside = aboutImage(manifest.annotations ?? {});
-    if (outside.version && outside.repo) return outside;
+    if (named ? outside.title : outside.version && outside.repo) return outside;
     const images = manifest.manifests?.filter((m) => m.platform?.os !== "unknown");
     const first = images?.find((m) => m.platform?.architecture === "amd64") ?? images?.[0];
     if (first) manifest = (await read(`manifests/${first.digest}`)) as Manifest;
@@ -220,7 +232,30 @@ export function findOnline(fetcher?: typeof fetch): FindNewest {
       config?: { Labels?: Labels | null };
     } | null;
     const inside = aboutImage(config?.config?.Labels ?? {});
-    return { version: outside.version ?? inside.version, repo: outside.repo ?? inside.repo };
+    return {
+      title: outside.title ?? inside.title,
+      version: outside.version ?? inside.version,
+      repo: outside.repo ?? inside.repo,
+    };
+  }
+
+  /** The name of an image as its makers write it: from the page on Docker Hub, otherwise from its labels. */
+  async function nameOf(image: string, tag: string): Promise<string | null> {
+    if (image.startsWith("docker.io/")) {
+      const path = image.slice("docker.io/".length);
+      const response = await get(`https://hub.docker.com/v2/repositories/${path}/`, {
+        signal: wait(),
+      });
+      if (response.ok) {
+        const page = (await response.json()) as {
+          description?: unknown;
+          full_description?: unknown;
+        };
+        const name = spelling(image, page.description) ?? spelling(image, page.full_description);
+        if (name) return name;
+      }
+    }
+    return spelling(image, (await about(registry(image), tag, true)).title);
   }
 
   /** Docker Hub tells the digest of every tag, which gives `latest` its number. */
@@ -328,14 +363,16 @@ export function findOnline(fetcher?: typeof fetch): FindNewest {
     };
   }
 
-  return async (item, digests = []) => {
+  return async (item, digests = [], named = false) => {
     const { lookup } = item;
     if (!lookup) return {};
     if (lookup.from === "github") return lastRelease(lookup.repo);
     const tag = lookup.tag ?? "latest";
-    return isFixed(tag)
+    const found = await (isFixed(tag)
       ? amongTags(lookup.image, tag)
-      : behindTag(lookup.image, tag, item, digests);
+      : behindTag(lookup.image, tag, item, digests));
+    if (!named) return found;
+    return { ...found, name: (await orNull(nameOf(lookup.image, tag))) ?? "" };
   };
 }
 
