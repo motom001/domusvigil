@@ -20,6 +20,8 @@ export const watchRules = [
   rule("*", `${API}/parts/*`, "monitoring"),
   rule("*", `${API}/values/*`, "monitoring"),
   rule("PUT", `${API}/versions/*`, "monitoring"),
+  rule("GET", `${API}/update-plans/*`, "monitoring"),
+  rule("*", `${API}/updates/*`, "monitoring"),
 ];
 
 const json = (body: unknown, status = 200) =>
@@ -74,6 +76,20 @@ export function watchRoutes(options: {
     return json(await monitor.connection());
   }
 
+  /** POST begins an update, PUT says how it goes on. */
+  async function update(request: Request, slug: string): Promise<Response> {
+    const { tag, next } = await bodyOf(request);
+    if (request.method === "POST") {
+      if (typeof tag !== "string") return wrong("tag");
+      const begun = await monitor.update(slug, { tag, by: await actor(request) });
+      return begun ? done(true) : json({ error: "not-now" }, 409);
+    }
+    if (request.method !== "PUT") return new Response(null, { status: 405 });
+    if (next !== "check" && next !== "forget" && next !== "restore" && next !== "seen")
+      return wrong("next");
+    return done(await monitor.decideUpdate(slug, next));
+  }
+
   return {
     /** Before the guard of the Workbench: for everyone who is signed in. */
     async open(request: Request): Promise<Response | null> {
@@ -97,6 +113,11 @@ export function watchRoutes(options: {
         if (typeof skip !== "boolean" || typeof newer !== "string") return wrong("version");
         return done(await monitor.setSkipped(slug, skip ? await actor(request) : null, newer));
       }
+      if (area === "update-plans" && slug && method === "GET") {
+        const plan = await monitor.updatePlan(slug, await language(request));
+        return plan ? json(plan) : done(false);
+      }
+      if (area === "updates" && slug) return update(request, slug);
       if (area === "check" && !slug) {
         if (method === "POST") await monitor.check();
         else if (method !== "GET") return new Response(null, { status: 405 });

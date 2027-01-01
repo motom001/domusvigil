@@ -10,8 +10,11 @@ import {
   type Service,
   type System,
   type Selection,
+  UPDATE_SHOWN,
+  type UpdateRun,
   type ValueRow,
   type VersionRow,
+  asksPerson,
   hasNewer,
 } from "../../shared/watch.ts";
 import { type Normal, isAccepted, isKnown } from "./accepted.ts";
@@ -40,13 +43,14 @@ export interface Looked {
   readonly found?: Found;
 }
 
-export const LOOKED_FORM = 3;
+export const LOOKED_FORM = 4;
 
 export interface Known {
   readonly memory: Memory;
   readonly settings: Settings;
   readonly help: readonly Help[];
   readonly looked: Readonly<Record<string, Looked>>;
+  readonly updates?: readonly UpdateRun[];
   readonly failure?: HomeState["failure"];
   readonly language: string;
   readonly now: string;
@@ -238,7 +242,7 @@ export function survey(memory: Memory, settings: Settings) {
 export type Survey = ReturnType<typeof survey>;
 
 export function assess(known: Known): Pick<HomeState, "at" | "services" | "failure"> {
-  const { memory, settings, help, looked, failure, language, now } = known;
+  const { memory, settings, help, looked, updates = [], failure, language, now } = known;
   const { entries, values, isOff, causeOf, isKnownFault, isOneOfSeveral, maybe } = survey(
     memory,
     settings,
@@ -336,17 +340,21 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     const [mine, its] = [app, container].map(({ key }) => rows.find((v) => v.id === toSlug(key)));
     if (!mine || !its || differ(mine.running, its.running)) return null;
     const running = mine.running ?? its.running;
+    const movable = its.container ? { container: its.container } : {};
     // Another image with the version that runs already: only its tag tells the two apart.
     if (its.newer && plain(its.newer) === plain(running)) return null;
     const ids = [mine.id, its.id];
     const only = mine.newer === null ? (its.newer !== null || mine.why ? its : mine) : mine;
     if (mine.newer === null || its.newer === null)
-      return { ids, row: { ...only, name: mine.name, running } };
+      return { ids, row: { ...only, ...movable, name: mine.name, running } };
     // A container may know only that there is another image, and "1.0.3" is "v1.0.3".
     if (!mine.newer || (its.newer && plain(mine.newer) !== plain(its.newer))) return null;
     const { skipped, ...row } = mine;
     const both = skipped && its.skipped ? { skipped } : {};
-    return { ids, row: { ...row, running, also: { id: its.id, newer: its.newer }, ...both } };
+    return {
+      ids,
+      row: { ...row, ...movable, running, also: { id: its.id, newer: its.newer }, ...both },
+    };
   }
 
   /** What to say about each entry, and every version once. */
@@ -369,6 +377,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
           ...(item.reported || found ? {} : { why: whyNobody(item) }),
           ...(newer === null ? {} : { by: saidBy(item) }),
           ...(item.lookup?.from === "image" ? { tag: item.lookup.tag ?? "latest" } : {}),
+          ...(newer !== null && item.kind === "container" ? { container: toSlug(key) } : {}),
           ...(link ? { link } : {}),
           ...(newer !== null && skip && isSkipped(skip, newer, item.reported ? undefined : found)
             ? { skipped: { by: skip.by, at: skip.at } }
@@ -391,12 +400,20 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     };
   }
 
-  /** A part of its own only for what is newer: there it is read about and skipped. */
+  /** What is still to be seen of an update. */
+  const since = new Date(Date.parse(now) - UPDATE_SHOWN * 3_600_000).toISOString();
+  const shownUpdates = updates.filter((run) => !run.to || asksPerson(run) || run.to > since);
+
+  /** A part of its own only for what is newer: there it is read about, skipped and updated. */
   function newerOf(id: string, own: readonly Entry[], all: readonly VersionRow[]): Part[] {
     const rows = all.filter((row) => row.newer !== null);
-    if (!rows.length) return [];
-    const concerned = own.filter(({ key }) =>
-      rows.some((row) => [row.id, row.also?.id].includes(toSlug(key))),
+    const ids = new Set(own.map(({ key }) => toSlug(key)));
+    const runs = shownUpdates.filter((run) => ids.has(run.id));
+    if (!rows.length && !runs.length) return [];
+    const concerned = own.filter(
+      ({ key }) =>
+        rows.some((row) => [row.id, row.also?.id].includes(toSlug(key))) ||
+        runs.some((run) => run.id === toSlug(key)),
     );
     const sources = [...new Set(concerned.map(({ kept }) => kept.item.source.name))];
     return [
@@ -404,10 +421,11 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         id: `v.${id}`,
         what: "versions",
         name: "",
-        light: "good",
+        light: runs.some(asksPerson) ? "warn" : "good",
         troubles: [],
         source: sources.join(", "),
         versions: rows,
+        ...(runs.length ? { updates: runs } : {}),
       },
     ];
   }

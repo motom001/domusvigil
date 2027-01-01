@@ -20,6 +20,8 @@ export interface Found {
   readonly version?: string | null;
   /** The versions of images that run, by digest, where the image itself does not say it to CustosHome. */
   readonly running?: Readonly<Record<string, string>>;
+  /** All tags higher than a fixed one, the highest first. */
+  readonly higher?: readonly string[];
   /** What is new in `version`. */
   readonly link?: string;
   /** How the registry writes the name of the image, when that was asked; "" when it does not say. */
@@ -60,20 +62,28 @@ const compare = (a: readonly number[], b: readonly number[]) => {
 export const isFixed = (tag: string | null): tag is string =>
   tag !== null && (shapeOf(tag)?.numbers.length ?? 0) >= 3;
 
-/** The highest tag of the same shape, or null when none is higher. */
-export function higherTag(running: string, tags: readonly string[]): string | null {
+/** All higher tags of the same shape, the highest first. */
+export function higherTags(running: string, tags: readonly string[]): readonly string[] {
   const now = shapeOf(running);
-  if (!now) return null;
-  let best: { tag: string; numbers: readonly number[] } | null = null;
-  for (const tag of tags) {
-    const shape = shapeOf(tag);
-    if (!shape || shape.before !== now.before || shape.after !== now.after) continue;
-    if (shape.numbers.length !== now.numbers.length) continue;
-    if (compare(shape.numbers, best?.numbers ?? now.numbers) > 0)
-      best = { tag, numbers: shape.numbers };
-  }
-  return best?.tag ?? null;
+  if (!now) return [];
+  return tags
+    .flatMap((tag) => {
+      const shape = shapeOf(tag);
+      return shape &&
+        shape.before === now.before &&
+        shape.after === now.after &&
+        shape.numbers.length === now.numbers.length &&
+        compare(shape.numbers, now.numbers) > 0
+        ? [{ tag, numbers: shape.numbers }]
+        : [];
+    })
+    .sort((a, b) => compare(b.numbers, a.numbers))
+    .map(({ tag }) => tag);
 }
+
+/** The highest tag of the same shape, or null when none is higher. */
+export const higherTag = (running: string, tags: readonly string[]): string | null =>
+  higherTags(running, tags)[0] ?? null;
 
 /** What runs: as the system says, otherwise what was found out about its image. */
 export const runningVersion = (item: Item, found: Found | undefined): string | null =>
@@ -114,6 +124,8 @@ const INDEX = [
 ].join(", ");
 const WAIT_MS = 15_000;
 const PAGES_MAX = 40;
+/** So many versions between the running and the newest one are offered. */
+const HIGHER_MAX = 20;
 /** Docker Hub lists the latest tags first, 100 a page. */
 const HUB_PAGES_MAX = 3;
 
@@ -341,14 +353,15 @@ export function findOnline(fetcher?: typeof fetch): FindNewest {
       const url = link ? new URL(link, response.url || "https://registry.invalid") : null;
       next = url ? url.pathname + url.search : undefined;
     }
-    const version = higherTag(tag, tags);
+    const higher = higherTags(tag, tags).slice(0, HIGHER_MAX);
+    const [version = null] = higher;
     if (!version) return { version };
     const link = await releaseLink(
       image,
       version,
       (await orNull(about(ask, version)))?.repo ?? null,
     );
-    return { version, ...(link ? { link } : {}) };
+    return { version, higher, ...(link ? { link } : {}) };
   }
 
   async function lastRelease(repo: string): Promise<Found> {

@@ -1,5 +1,6 @@
 /**
- * Asks CustosHome over its REST API with an API key. It only reads, and only the three tools of `service`.
+ * Asks CustosHome over its REST API with an API key. What is here only reads, and only the three tools of
+ * `service`; the steps of an update are in `hands.ts`.
  * What does not fit the shared language is left out rather than guessed.
  */
 import type { Failure } from "../../shared/watch.ts";

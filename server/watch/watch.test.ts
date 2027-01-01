@@ -801,7 +801,7 @@ describe("newer versions", () => {
     const item = thing(DOCKER, "app", {
       lookup: { from: "image", image: "ghcr.io/example/app", tag: "1.2.0" },
     });
-    expect(await find(item)).toEqual({ version: "1.10.0" });
+    expect(await find(item)).toEqual({ version: "1.10.0", higher: ["1.10.0"] });
     expect(asked).toContain("https://ghcr.io/v2/example/app/tags/list?last=1.2.0&n=1000");
   });
 

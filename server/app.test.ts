@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { memoryStore, setPasswordTestParameters } from "@basis-app/server";
 import { APP } from "../shared/app.ts";
-import type { HomeState } from "../shared/watch.ts";
+import type { HomeState, UpdatePlan } from "../shared/watch.ts";
 import { WORK } from "../shared/work.ts";
 import { createApp } from "./app.ts";
 
@@ -171,6 +171,24 @@ describe("the server", () => {
     expect((await jellyfin())?.newer).toBe(false);
     expect((await send(path, "PUT", { skip: false, newer: row?.newer }))?.status).toBe(204);
     expect((await jellyfin())?.newer).toBe(true);
+  });
+
+  it("says what there is to know before an update, and begins only with an offered version", async () => {
+    await signIn();
+    await send("/api/watch/check", "POST", {});
+    const state = await json<HomeState>(call("/api/watch/state"));
+    const rows = state.services.flatMap((s) => s.parts.flatMap((p) => p.versions ?? []));
+    const id = rows.find((row) => row.name === "Home Assistant")?.container ?? "";
+    const plan = await json<UpdatePlan>(call(`/api/watch/update-plans/${id}`));
+    expect(plan).toMatchObject({ before: "2026.12.2", moving: null, missing: [] });
+    expect(plan.choices.map((one) => one.tag)).toEqual(["2026.12.4", "2026.12.3"]);
+    const path = `/api/watch/updates/${id}`;
+    expect((await send(path, "POST", { tag: "1.0.0" }))?.status).toBe(409);
+    expect((await send(path, "POST", {}))?.status).toBe(422);
+    expect((await send(path, "PUT", { next: "restore" }))?.status).toBe(404);
+    expect((await call("/api/watch/update-plans/nothing"))?.status).toBe(404);
+    cookie = "";
+    expect((await send(path, "POST", { tag: "2026.12.4" }))?.status).not.toBe(204);
   });
 
   it("puts a container into another service, or makes one of its own of it", async () => {

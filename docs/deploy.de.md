@@ -21,17 +21,30 @@ DomusVigil läuft als ein Container. Es braucht keinen Docker-Socket und keinen 
 
 1. Aktualisiere CustosHome und seine Pakete, damit sie die Werkzeuge der Gruppe `service` kennen.
 2. Öffne in CustosHome **Mein Konto** und lege einen API-Schlüssel für DomusVigil an.
-3. Erlaube diesem Schlüssel in der Werkbank von CustosHome bei den Berechtigungen nur die Werkzeuge der Gruppe `service`. Sie lesen nur.
+3. Erlaube diesem Schlüssel in der Werkbank von CustosHome bei den Berechtigungen nur die Werkzeuge der Gruppe `service`. Sie lesen nur. Für Updates gilt [Updates erlauben](#updates-erlauben).
 4. Öffne in DomusVigil **Werkbank → CustosHome**, trage Adresse und Schlüssel ein und speichere. **Jetzt prüfen** zeigt Schritt für Schritt, ob die Verbindung steht.
 
 Nach der ersten Abfrage wird alles überwacht, was CustosHome meldet. Unter **Werkbank → Überwachung** lässt du weg, was nicht wichtig ist, markierst, was aus sein darf, und ordnest einen Eintrag einem anderen Dienst zu.
 
 Eine Störung zählt erst, wenn drei Abfragen hintereinander sie gesehen haben, damit ein Neustart keinen Alarm auslöst. Das Ende einer Störung zählt sofort.
 
+### Updates erlauben
+
+Ohne diesen Schritt liest DomusVigil nur. Möchtest du damit [Container aktualisieren](manual/versions.de.md#ein-update-einspielen), erlaube seinem Schlüssel in der Werkbank von CustosHome mehr. Der Schlüssel braucht die Stufe **Schreiben**, und jedes ändernde Werkzeug wird in seiner eigenen Zeile geöffnet:
+
+| Werkzeug                                                                                              | Wofür                                                          |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `docker.updates.list`                                                                                 | sehen, wie weit ein Schritt ist                                |
+| `docker.images.pull`                                                                                  | die neue Version laden                                         |
+| `docker.containers.replace`, `docker.containers.restore`, `docker.containers.forget`                  | umstellen, den alten Container zurückholen, ihn entfernen      |
+| `docker.projects.list`, dazu `files.read` und `files.edit` der Dateiablage mit deinen Compose-Dateien | nur bei festen Versionen: sie auch in der Compose-Datei ändern |
+
+Bei jedem ändernden Werkzeug entscheidest du in CustosHome, ob es dich vorher fragt. Beim Ändern einer Datei fragt es immer. Dürfen `docker.images.pull` und `docker.containers.restore` ohne Rückfrage laufen, wartet ein Update seltener auf dich, und der alte Container kommt sofort zurück, wenn der neue nicht anbleibt. Ohne `docker.containers.restore` bietet DomusVigil kein Update an.
+
 ## Sicher betreiben
 
-- **Nur lesen.** DomusVigil ändert nichts in deinem Zuhause und spielt keine Updates ein.
-- **Der Schlüssel ist das Einzige, was zu stehlen lohnt.** Er liegt versiegelt mit dem Schlüssel des Servers (`server.key` im Datenordner) und wird nie wieder angezeigt. Beschränke ihn in CustosHome auf die Gruppe `service`, dann öffnet er sonst nichts. Vermutest du, dass ihn jemand hat, lösche ihn in CustosHome.
+- **Nur lesen, solange du kein Update startest.** DomusVigil ändert in deinem Zuhause nur etwas, wenn jemand, der verwalten darf, ein Update startet, und nur das, was du seinem Schlüssel in CustosHome erlaubst.
+- **Der Schlüssel ist das Einzige, was zu stehlen lohnt.** Er liegt versiegelt mit dem Schlüssel des Servers (`server.key` im Datenordner) und wird nie wieder angezeigt. Beschränke ihn in CustosHome auf die Gruppe `service` und, wenn du Updates möchtest, auf die Werkzeuge oben, dann öffnet er sonst nichts. Vermutest du, dass ihn jemand hat, lösche ihn in CustosHome.
 - **Rechte des Containers.** Er startet nur als root, um den Datenordner seinem unprivilegierten Benutzer zu geben, und legt root endgültig ab, bevor die App läuft. Deshalb erlaubt die Compose-Datei `SETUID`, `SETGID` und `CHOWN` und sonst nichts; das Dateisystem des Containers ist schreibgeschützt.
 - **Erreichbarkeit.** Die Compose-Datei öffnet den Port nur auf dem Server selbst. Mach DomusVigil nicht ohne Not aus dem Internet erreichbar: Es zeigt, welche Dienste bei dir laufen und in welchen Versionen. Ein VPN ist der bessere Weg.
 - **Konten.** Gib Menschen, die nur nachsehen wollen, ein eigenes Konto ohne Werkbank. Sie sehen die Seite **Lage** und können nichts ändern.

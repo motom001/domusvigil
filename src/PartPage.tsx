@@ -13,6 +13,7 @@ import {
 } from "../shared/watch.ts";
 import { workHref } from "../shared/work.ts";
 import { type Times, changed, send } from "./home.ts";
+import { UpdateDialog, UpdateProgress } from "./Update.tsx";
 import {
   type Found,
   KnownTag,
@@ -171,11 +172,14 @@ export function PartPage({
       <Values rows={part.values} texts={texts} times={times} manages={manages} />
     </Block>
   );
-  const means = hasNewer(part)
-    ? t("version.means")
-    : part.byValue
-      ? t("value.odd-means")
-      : trouble?.help?.means;
+  const isUpdating = part.updates?.some((run) => !run.to) === true;
+  const means = isUpdating
+    ? undefined
+    : hasNewer(part)
+      ? t("version.means")
+      : part.byValue
+        ? t("value.odd-means")
+        : trouble?.help?.means;
 
   return (
     <div className="app-part">
@@ -214,14 +218,23 @@ export function PartPage({
           </a>
         </p>
       )}
+      {part.updates?.map((run) => (
+        <UpdateProgress key={run.id} run={run} texts={texts} times={times} manages={manages} />
+      ))}
       {means && (
         <Block title={t("part.means")}>
           <p>{means}</p>
           {trouble?.detail && <p>{t("part.said", { detail: trouble.detail })}</p>}
         </Block>
       )}
-      {part.versions && (
-        <Versions rows={part.versions} texts={texts} times={times} manages={manages} />
+      {part.versions && part.versions.length > 0 && !isUpdating && (
+        <Versions
+          rows={part.versions}
+          busy={part.updates?.some((run) => run.end === "open") === true}
+          texts={texts}
+          times={times}
+          manages={manages}
+        />
       )}
       {part.what === "item" && !upset && !part.byValue && (
         <p>{t(part.off ? "part.off-lead" : "part.good-lead")}</p>
@@ -453,11 +466,14 @@ function Note({
 
 function Versions({
   rows,
+  busy,
   texts,
   times,
   manages,
 }: {
   readonly rows: readonly VersionRow[];
+  /** An update waits for a decision; the next one comes after it. */
+  readonly busy: boolean;
   readonly texts: Texts;
   readonly times: Times;
   readonly manages: boolean;
@@ -477,6 +493,8 @@ function Versions({
   };
   // A system that reports an update without its number gives nothing to tell the next one by.
   const canSkip = (row: VersionRow) => row.newer || row.by === "image";
+  const hasActions = manages && rows.some((row) => canSkip(row) || row.container);
+  const [updating, setUpdating] = useState<VersionRow | null>(null);
   const said = new Set(
     rows.flatMap(({ skipped }) =>
       skipped ? [t("version.skipped-by", { by: skipped.by, when: times.at(skipped.at) })] : [],
@@ -490,13 +508,13 @@ function Versions({
           {text}
         </Notice>
       ))}
-      <table className="app-table">
+      <table className="app-table app-versions">
         <thead>
           <tr>
             <th scope="col">{t("version.service")}</th>
             <th scope="col">{t("version.running")}</th>
             <th scope="col">{t("version.newest")}</th>
-            {manages && rows.some(canSkip) && <th scope="col" aria-label={t("version.skip")} />}
+            {hasActions && <th scope="col" aria-label={t("version.actions")} />}
           </tr>
         </thead>
         <tbody>
@@ -519,19 +537,34 @@ function Versions({
                   </div>
                 )}
               </td>
-              {manages && rows.some(canSkip) && (
+              {hasActions && (
                 <td>
-                  {canSkip(row) && (
-                    <Button onClick={() => void skip(row)}>
-                      {t(row.skipped ? "version.unskip" : "version.skip")}
-                    </Button>
-                  )}
+                  <span className="app-actions__group app-actions__group--beside">
+                    {row.container && (
+                      <Button kind="primary" disabled={busy} onClick={() => setUpdating(row)}>
+                        {t("version.update")}
+                      </Button>
+                    )}
+                    {canSkip(row) && (
+                      <Button onClick={() => void skip(row)}>
+                        {t(row.skipped ? "version.unskip" : "version.skip")}
+                      </Button>
+                    )}
+                  </span>
                 </td>
               )}
             </tr>
           ))}
         </tbody>
       </table>
+      {updating && (
+        <UpdateDialog
+          row={updating}
+          texts={texts}
+          times={times}
+          onClose={() => setUpdating(null)}
+        />
+      )}
     </div>
   );
 }

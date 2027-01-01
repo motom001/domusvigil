@@ -16,12 +16,22 @@ import {
   type LookupChoice,
   type Selection,
   type SystemChoice,
+  type UpdatePlan,
 } from "../../shared/watch.ts";
 import { acceptance } from "./accepted.ts";
-import { LOOKED_FORM, type Looked, assess, foundFor, selectionOf, servicesOf } from "./assess.ts";
+import {
+  LOOKED_FORM,
+  type Looked,
+  assess,
+  foundFor,
+  selectionOf,
+  servicesOf,
+  survey,
+} from "./assess.ts";
 import { type Cases, NO_CASES, follow, settledOf } from "./cases.ts";
 import { HomeError, custosHome } from "./custoshome.ts";
-import { DEMO_SETTINGS, demoCases, demoHome, demoFind, demoMemory } from "./demo.ts";
+import { DEMO_SETTINGS, demoCases, demoFind, demoMemory, demoWorld } from "./demo.ts";
+import { type Hands, custosHands } from "./hands.ts";
 import {
   type Help,
   type Home,
@@ -32,11 +42,12 @@ import {
   sourceKey,
 } from "./home.ts";
 import { EMPTY, type Kept, type Mark, type Memory, TIMES, inDoubt, remember } from "./memory.ts";
-import { unnamedImage } from "./catalogue.ts";
+import { appOfImage, unnamedImage } from "./catalogue.ts";
 import { type Protocol, protocolOf, questionsOf, slotsOf, sourcesOf } from "./lookups.ts";
 import { findOnline, newerThan } from "./newest.ts";
 import { type Settings, USUAL, choose } from "./settings.ts";
 import { type Steps, stepsOf } from "./steps.ts";
+import { type Candidate, createUpdates } from "./updates.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -64,6 +75,8 @@ export interface MonitorOptions {
   readonly clock?: () => number;
   /** For CustosHome and the registries; tests pass their own. */
   readonly fetch?: typeof fetch;
+  /** Waiting between two looks at an update; tests do not wait. */
+  readonly sleep?: (ms: number) => Promise<void>;
 }
 
 /** `https://home.example.org/` → without the slash; null when it is no web address. */
@@ -86,6 +99,18 @@ export function createMonitor(options: MonitorOptions) {
   let looking: Promise<void> | null = null;
   let lastLookup: Protocol | null = null;
   let lastCheck: Steps | null = null;
+
+  const made = demoWorld(clock);
+  const updates = createUpdates({
+    store,
+    logger,
+    clock,
+    ...(options.sleep ? { sleep: options.sleep } : {}),
+    ended: () =>
+      void check().catch((error: unknown) =>
+        logger.error("A check failed", { error: String(error) }),
+      ),
+  });
 
   // One change after the other, so none is lost between reading and writing.
   let last: Promise<unknown> = Promise.resolve();
@@ -129,7 +154,52 @@ export function createMonitor(options: MonitorOptions) {
         key: unseal(key, PURPOSE, real.key).toString("utf8"),
         ...(options.fetch ? { fetch: options.fetch } : {}),
       });
-    return from === "demo" ? demoHome : null;
+    return from === "demo" ? made.home : null;
+  }
+  /** What may change something; only an update asks for it. */
+  function handsOf(where: Place): { readonly hands: Hands; readonly home: Home } | null {
+    const home = homeOf(where);
+    if (!home) return null;
+    if (!where.real) return { hands: made.hands, home };
+    const { url, key: sealed } = where.real;
+    const hands = custosHands({
+      url,
+      key: unseal(key, PURPOSE, sealed).toString("utf8"),
+      ...(options.fetch ? { fetch: options.fetch } : {}),
+    });
+    return { hands, home };
+  }
+
+  /** What an update of this container has to know; null when nobody watches it or it is gone. */
+  async function candidateOf(where: Place, slug: string): Promise<Candidate | null> {
+    const [memory, settings, looked] = await Promise.all([
+      memoryOf(where),
+      settingsOf(where),
+      lookedOf(where),
+    ]);
+    const { entries } = survey(memory, settings);
+    const there = entries.filter(({ kept }) => !kept.gone);
+    const own = there.find((one) => one.key === fromSlug(slug));
+    if (own?.kept.item.kind !== "container") return null;
+    const { item } = own.kept;
+    const same = there.filter((one) => one.place.id === own.place.id && one !== own);
+    const found = settings.lookUp ? foundFor(item, looked) : undefined;
+    return {
+      key: own.key,
+      item,
+      found,
+      others: there.flatMap((one) => (one === own ? [] : [one.kept.item])),
+      apps: same.flatMap(({ kept }) =>
+        kept.item.kind === "app" && kept.item.source.package === appOfImage(item)
+          ? [kept.item]
+          : [],
+      ),
+      sensors: memory.sensors,
+      name: same.some(({ kept }) => kept.item.kind === "container")
+        ? `${own.place.name}, ${item.name}`
+        : own.place.name,
+      ...(found?.link ? { link: found.link } : {}),
+    };
   }
 
   /** The help changes with the packages only: twice a day, and when a reason is new. */
@@ -359,12 +429,13 @@ export function createMonitor(options: MonitorOptions) {
 
   async function known(language: string) {
     const where = await place();
-    const [memory, cases, settings, looked, trouble] = await Promise.all([
+    const [memory, cases, settings, looked, trouble, runs] = await Promise.all([
       memoryOf(where),
       casesOf(where),
       settingsOf(where),
       lookedOf(where),
       troubleOf(where),
+      updates.runs(where.name("updates")),
     ]);
     const counts = trouble && (trouble.times >= TIMES || !memory.at);
     return {
@@ -373,6 +444,7 @@ export function createMonitor(options: MonitorOptions) {
       cases,
       settings,
       looked,
+      updates: runs,
       help,
       language,
       now: iso(),
@@ -430,6 +502,13 @@ export function createMonitor(options: MonitorOptions) {
     start() {
       started = true;
       void round();
+      void (async () => {
+        const where = await place();
+        const through = handsOf(where);
+        if (through) await updates.resume(where.name("updates"), through);
+      })().catch((error: unknown) =>
+        logger.error("An update does not go on", { error: String(error) }),
+      );
     },
     /** Resolves once the change that is being written is complete; after it, nothing is written any more. */
     stop(): Promise<void> {
@@ -561,6 +640,27 @@ export function createMonitor(options: MonitorOptions) {
         await store.set(where.name("memory"), { ...memory, skipped });
         return true;
       }),
+    /** What a person reads before an update; null when there is no such container. */
+    async updatePlan(slug: string, language: string): Promise<UpdatePlan | null> {
+      const where = await place();
+      const [candidate, through] = [await candidateOf(where, slug), handsOf(where)];
+      return candidate && through ? updates.plan(through.hands, candidate, language) : null;
+    },
+    /** False when something speaks against it by now. */
+    async update(slug: string, wish: { readonly tag: string; readonly by: string }) {
+      const where = await place();
+      const [candidate, through] = [await candidateOf(where, slug), handsOf(where)];
+      if (!candidate || !through) return false;
+      return updates.start(where.name("updates"), through, candidate, wish);
+    },
+    async decideUpdate(slug: string, what: "check" | "forget" | "restore" | "seen") {
+      const where = await place();
+      const [name, through] = [where.name("updates"), handsOf(where)];
+      if (what === "seen") return updates.seen(name, fromSlug(slug));
+      return through !== null && updates.decide(name, through, fromSlug(slug), what);
+    },
+    /** When no update runs any more. */
+    updated: updates.idle,
     /** Only what is not reported any more can be forgotten. */
     forget: (slug: string) => change(slug, (kept) => (kept.gone ? null : kept)),
 
@@ -579,7 +679,8 @@ export function createMonitor(options: MonitorOptions) {
         await store.set("watch.trouble", null);
         // Another CustosHome is another home; without this everything of the old one would be missing.
         if (before?.url !== url)
-          for (const what of ["memory", "cases", "looked"]) await store.set(`watch.${what}`, null);
+          for (const what of ["memory", "cases", "looked", "updates"])
+            await store.set(`watch.${what}`, null);
         return "ok" as const;
       });
       if (done === "ok") {
@@ -595,7 +696,7 @@ export function createMonitor(options: MonitorOptions) {
     },
     async disconnect() {
       await inTurn(async () => {
-        for (const what of ["connection", "memory", "cases", "looked", "trouble"])
+        for (const what of ["connection", "memory", "cases", "looked", "trouble", "updates"])
           await store.set(`watch.${what}`, null);
       });
       helpAt = 0;

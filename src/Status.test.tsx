@@ -200,7 +200,7 @@ describe("the work area", () => {
     show(state({ what: "versions", light: "good", troubles: [], versions: [row] }), {
       view: "garden",
     });
-    expect(await screen.findByText(/^Lade das neue Image/u)).toBeTruthy();
+    expect(await screen.findByText(/^Wähle „Aktualisieren“/u)).toBeTruthy();
     const sent: unknown[] = [];
     vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
       if (init?.method === "PUT") sent.push([path, JSON.parse(String(init.body))]);
