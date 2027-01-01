@@ -11,10 +11,14 @@ import { fileURLToPath } from "node:url";
 import { APP } from "../shared/app.ts";
 import { demo, port, publicUrl, trustProxy } from "./settings.ts";
 import { startApp } from "./start.ts";
+import { beforeStop } from "./stop.ts";
 import { versionOfPage } from "./version.ts";
 
 const { trust, error } = parseTrust(trustProxy);
 if (error) console.warn(error);
+
+const version = versionOfPage();
+console.log(`${APP.name} ${version} is starting`);
 
 // The port is open at once and shows "… is starting" until the app is ready.
 const startup = new Startup({
@@ -25,10 +29,20 @@ const startup = new Startup({
 const early = await listenEarly(startup, { port, trust });
 try {
   startup.step("database");
-  const { app, signIn } = await startApp({ demo, version: versionOfPage() });
+  const starting = startApp({ demo, version });
+  beforeStop(async () => {
+    // Running requests get their answer first, for at most three seconds.
+    await early.close();
+    const started = await starting.catch(() => null); // a failed start has said so already
+    await started?.app.monitor.stop();
+    await started?.store.close();
+  });
+  const { app, signIn } = await starting;
   const page = siteFiles({ folder: fileURLToPath(new URL("../dist", import.meta.url)) });
   early.serve(nodeListener(chain(app.handler, page), { trust, onError: (e) => console.error(e) }));
-  console.log(`${APP.name} is ready: ${publicUrl}\nSign in: ${signIn}`);
+  console.log(
+    `${APP.name} is ready after ${process.uptime().toFixed(1)} s: ${publicUrl}\nSign in: ${signIn}`,
+  );
 } catch (e) {
   startup.fail(e);
   // The start page tells why for a while, then whatever runs the app may start it again.

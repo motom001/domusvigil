@@ -16,5 +16,5 @@ export async function startApp(options: { readonly demo: boolean; readonly versi
     ? `${adminEmail} / ${password} (shown only now)`
     : "with your account";
   app.monitor.start();
-  return { app, signIn };
+  return { app, signIn, store };
 }
