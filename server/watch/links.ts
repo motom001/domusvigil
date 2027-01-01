@@ -2,7 +2,7 @@
  * Ways from an entry or a value straight into the system it comes from, to the list behind the number where
  * the system has an address for it. What a person enters in the Workbench counts first, then what CustosHome says.
  */
-import type { Item, Sensor, Source } from "./home.ts";
+import type { Affected, Item, Sensor, Source } from "./home.ts";
 
 /** Where a system is for everyone, so nobody has to enter it. */
 const USUAL: Readonly<Record<string, string>> = { github: "https://github.com" };
@@ -26,6 +26,8 @@ const HOME_ASSISTANT: Readonly<Record<string, string>> = {
   updates: "/config/updates",
   repairs: "/config/repairs",
   failed_integrations: "/config/integrations/dashboard",
+  registry_devices: "/config/devices/dashboard",
+  unreachable_devices: "/config/devices/dashboard",
   devices: "/config/entities",
   unreachable: "/config/entities?status=unavailable",
 };
@@ -55,6 +57,18 @@ export function valueLink({ id, source }: Sensor, address?: string): string | un
     return repository ? `${base}/${repository}${GITHUB[what] ?? ""}` : base;
   }
   return base;
+}
+
+/** The page of one entry behind a number. */
+export function affectedLink(
+  { path, link }: Affected,
+  source: Source,
+  address?: string,
+): string | undefined {
+  const base = baseOf(source, address);
+  if (link || !path || !base) return link;
+  // Home Assistant always lives at the root, see above.
+  return (source.package === "home_assistant" ? new URL(base).origin : base) + path;
 }
 
 /** A container is no page of Docker, so it has no way of its own. */

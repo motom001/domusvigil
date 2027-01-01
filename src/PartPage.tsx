@@ -594,7 +594,7 @@ function Value({
   readonly manages: boolean;
 }) {
   const { t } = texts;
-  const { id, name, link, odd, accepted, known, quietUntil, note } = row;
+  const { id, name, link, odd, accepted, known, quietUntil, note, affected, more } = row;
   const up = odd && !accepted;
   // What is up shows its buttons at once, everything else on demand.
   const [chosen, setChosen] = useState<boolean>();
@@ -610,7 +610,7 @@ function Value({
     changed();
   };
   const now = valueText(row.value, row.unit, texts);
-  const said = known || quietUntil || (note && !open) || open;
+  const said = affected || known || quietUntil || (note && !open) || open;
   return (
     <>
       <tr {...(said ? { className: "app-table__more" } : {})}>
@@ -647,6 +647,20 @@ function Value({
       {said && (
         <tr>
           <td colSpan={manages ? 4 : 3}>
+            {affected && (
+              <details open={up}>
+                <summary>{t("value.which", { count: affected.length + (more ?? 0) })}</summary>
+                <ul className="app-affected">
+                  {affected.map((one) => (
+                    <li key={one.id}>
+                      <ValueName name={one.name} link={one.link} t={t} />
+                      {one.detail && <span className="app-quiet"> {one.detail}</span>}
+                    </li>
+                  ))}
+                  {more && <li className="app-quiet">{t("value.which-more", { count: more })}</li>}
+                </ul>
+              </details>
+            )}
             {known && (
               <p className="app-quiet">
                 {t(up ? "value.known-worse" : odd ? "value.known-by" : "value.known-waits", {

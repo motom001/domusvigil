@@ -1039,6 +1039,17 @@ describe("the answer of CustosHome", () => {
                 { ...value, id: "home_assistant:unreachable", name: "Devices not reachable" },
                 {
                   ...value,
+                  id: "home_assistant:unreachable_devices",
+                  name: "Devices not reachable",
+                  affected: [
+                    { id: "a", name: "Door", detail: "Cellar", path: "/config/devices/device/a" },
+                    { id: "b", name: "Valve", path: "//evil.example.org" },
+                    { id: "c", name: "Lamp", link: "javascript:alert(1)" },
+                    { id: "d" },
+                  ],
+                },
+                {
+                  ...value,
                   id: "home_assistant:updates",
                   name: "Updates waiting",
                   source: { ...from, address: "javascript:alert(1)" },
@@ -1048,12 +1059,18 @@ describe("the answer of CustosHome", () => {
           : { items: [], sources: [], failed: [] },
       });
     });
-    const [unreachable, updates] = (await ask()).sensors;
+    const [unreachable, devices, updates] = (await ask()).sensors;
     expect(unreachable).toMatchObject({
       name: "Entities not reachable",
       name_de: "Nicht erreichbare Entitäten",
       source: { address: "https://ha.example.org" },
     });
+    expect(devices?.name).toBe("Devices not reachable");
+    expect(devices?.affected).toEqual([
+      { id: "a", name: "Door", detail: "Cellar", path: "/config/devices/device/a" },
+      { id: "b", name: "Valve" },
+      { id: "c", name: "Lamp" },
+    ]);
     expect(updates?.name).toBe("Updates waiting");
     expect(updates?.source).not.toHaveProperty("address");
   });

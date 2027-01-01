@@ -98,6 +98,44 @@ describe("the way into the system", () => {
     expect(JSON.stringify(see(USUAL))).not.toContain("link");
   });
 
+  it("names the entries behind a value, each with the way to its page", () => {
+    const told: Source = { ...HOME, address: "https://ha.example.org" };
+    const core = item(told, "home_assistant:core");
+    const affected = [
+      { id: "b", name: "Valve", path: "/config/devices/device/b" },
+      { id: "a", name: "Cellar door", detail: "Cellar", link: "https://elsewhere.example.org/a" },
+      { id: "c", name: "Zone" },
+    ];
+    const row = (more: Partial<Sensor>, address?: string) => {
+      const one = {
+        ...sensor(told, core.id, "home_assistant:unreachable_devices"),
+        affected,
+        ...more,
+      };
+      const said = { items: [core], sensors: [one], sources: [told], failed: [] };
+      const settings = address
+        ? { ...USUAL, sources: { "home_assistant|new": { address } } }
+        : USUAL;
+      const memory = remember(EMPTY, said, AT);
+      const seen = assess({ memory, settings, help: [], looked: {}, language: "en", now: AT });
+      return seen.services[0]?.parts[0]?.values?.[0];
+    };
+    expect(row({ value: 5 })).toMatchObject({
+      more: 2,
+      affected: [
+        { name: "Cellar door", detail: "Cellar", link: "https://elsewhere.example.org/a" },
+        { name: "Valve", link: "https://ha.example.org/config/devices/device/b" },
+        { id: "c", name: "Zone" },
+      ],
+    });
+    expect(row({}, "https://own.example.org/lovelace/0")?.affected?.[1]?.link).toBe(
+      "https://own.example.org/config/devices/device/b",
+    );
+    // Connected switches: the number counts those that are there.
+    expect(row({ value: 40, normal: { min: 43 } })).not.toHaveProperty("more");
+    expect(row({ affected: [] })).not.toHaveProperty("affected");
+  });
+
   it("takes the address CustosHome says, unless a person entered another one", () => {
     const told: Source = { ...HOME, address: "https://told.example.org" };
     const core = item(told, "home_assistant:core");

@@ -43,6 +43,17 @@ export interface Item {
   readonly source: Source;
 }
 
+/** One entry behind a number, such as a device that does not answer. */
+export interface Affected {
+  readonly id: string;
+  readonly name: string;
+  readonly detail?: string;
+  /** Its page, from the address of the system on. */
+  readonly path?: string;
+  /** Its page, when that is elsewhere. */
+  readonly link?: string;
+}
+
 export interface Sensor {
   readonly id: string;
   readonly item: string;
@@ -55,6 +66,8 @@ export interface Sensor {
     readonly max?: number;
     readonly is?: number | string | boolean;
   };
+  /** Missing when the package does not know them. */
+  readonly affected?: readonly Affected[];
   readonly source: Source;
 }
 

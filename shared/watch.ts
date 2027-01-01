@@ -67,6 +67,15 @@ export interface ValueRow {
   readonly odd: boolean;
   /** The page of the system that shows what is behind it. */
   readonly link?: string;
+  /** The entries the number is about, as far as CustosHome names them. */
+  readonly affected?: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly detail?: string;
+    readonly link?: string;
+  }[];
+  /** So many more than those named. */
+  readonly more?: number;
   /** Out of its limits, but a person knows about just that or has muted it: it changes no light. */
   readonly accepted?: true;
   /** Somebody accepted this value; it holds until taken back, also when all was well in between. */

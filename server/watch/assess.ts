@@ -26,7 +26,7 @@ import {
   sourceKey,
   toSlug,
 } from "./home.ts";
-import { itemLink, usualAddress, valueLink } from "./links.ts";
+import { affectedLink, itemLink, usualAddress, valueLink } from "./links.ts";
 import { type Kept, type Memory, OWN, type Skip } from "./memory.ts";
 import { type Found, isFixed, lookupKey, newerThan, newsLink, runningVersion } from "./newest.ts";
 import type { Settings } from "./settings.ts";
@@ -410,11 +410,24 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     ];
   }
 
+  const byName = new Intl.Collator(language, { numeric: true, sensitivity: "base" }).compare;
+
   function valuesOf(of: string): ValueRow[] {
     const own = values.filter((v) => v.entry.key === of);
     return own.map(({ key, sensor, min, max, is, odd, known, mark }): ValueRow => {
       const quiet = mark?.quietUntil !== undefined && mark.quietUntil > now;
-      const link = valueLink(sensor, settings.sources[sourceKey(sensor.source)]?.address);
+      const address = settings.sources[sourceKey(sensor.source)]?.address;
+      const link = valueLink(sensor, address);
+      const affected = (sensor.affected ?? [])
+        .map((a) => {
+          const page = affectedLink(a, sensor.source, address);
+          const { id, name, detail } = a;
+          return { id, name, ...(detail ? { detail } : {}), ...(page ? { link: page } : {}) };
+        })
+        .sort((a, b) => byName(a.name, b.name));
+      // A value that should not fall counts what is there, and names what is missing.
+      const counts = typeof sensor.value === "number" && sensor.normal?.min === undefined;
+      const more = counts && affected.length ? Number(sensor.value) - affected.length : 0;
       return {
         id: toSlug(key),
         name: isGerman(language) ? sensor.name_de : sensor.name,
@@ -425,6 +438,8 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         ...(typeof is === "boolean" ? { is } : {}),
         odd,
         ...(link ? { link } : {}),
+        ...(affected.length ? { affected } : {}),
+        ...(more > 0 ? { more } : {}),
         ...(odd && (known || quiet) ? { accepted: true as const } : {}),
         ...(mark?.known ? { known: mark.known } : {}),
         ...(quiet && mark?.quietUntil ? { quietUntil: mark.quietUntil } : {}),
@@ -433,7 +448,6 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     });
   }
 
-  const byName = new Intl.Collator(language, { numeric: true, sensitivity: "base" }).compare;
   const services = [...new Map(entries.map((e) => [e.place.id, e.place])).values()].map(
     (place): Service => {
       const own = entries
