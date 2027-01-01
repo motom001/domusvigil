@@ -81,6 +81,20 @@ describe("the server", () => {
     expect((await call("/api/accounts"))?.status).toBe(200);
   });
 
+  it("writes down who asked for a check, and shows who signed in", async () => {
+    await signIn();
+    expect((await send("/api/watch/check", "POST", {}))?.status).toBe(200);
+    const { entries } = await json<{ entries: { text: string; account?: string }[] }>(
+      call("/api/workbench/log?module=watch"),
+    );
+    const done = entries.find((e) => e.text.startsWith("Status check by hand done"));
+    expect(done?.account).toBe("Admin");
+    const lines = await json<{ actor: string; action: string }[]>(call("/api/workbench/log/audit"));
+    expect(lines).toContainEqual(
+      expect.objectContaining({ actor: "Admin", action: expect.stringMatching(/^signin/u) }),
+    );
+  });
+
   it("leaves My account to the page in the browser, after sign-in", async () => {
     const closed = await call("/account/security/devices");
     expect(closed?.status).toBe(303);

@@ -39,6 +39,14 @@ docker compose logs domusvigil
 
 Ist das Log weg und noch nichts eingerichtet, fange neu an: Mit `docker compose down -v` löschst du den Container **und alle seine Daten**, der nächste Start legt ein neues Konto an.
 
+## Was DomusVigil getan hat
+
+Unter **Werkbank → Protokoll** steht, was geschah und wer es ausgelöst hat: jede Abfrage von Hand, jede Suche nach neuen Versionen, jede Änderung an einem Eintrag, jeder Schritt eines Updates und jede geänderte Einstellung. Die Zeilen sind englisch.
+
+- **Regelmäßige Abfragen ohne Neuigkeit** bekommen höchstens eine Zeile in der Stunde. Im Debug-Modus steht jede einzeln da.
+- **Nach einem Neustart**, auch nach einem Update von DomusVigil, beginnt die Seite neu. Sie reicht höchstens 24 Stunden zurück. Ältere Zeilen zeigt `docker compose logs domusvigil`, solange es den Container gibt.
+- **Anmeldungen und Änderungen an Konten** stehen dauerhaft im Prüfprotokoll, auf derselben Seite unter „Wer hat was getan“.
+
 ## Einen Fehler melden
 
 Unter **Werkbank → Versionen** kopierst du die Angaben für den Support, unter **Werkbank → Protokoll** steht, was zuletzt geschah. Schreib damit ein [Issue auf GitHub](https://github.com/motom001/domusvigil/issues). Es ist öffentlich: Entferne vorher Adressen, Namen und Schlüssel. Eine Sicherheitslücke melde bitte [vertraulich](../../SECURITY.de.md).
