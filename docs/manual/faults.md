@@ -35,9 +35,9 @@ CustosHome does not name the entry any more. If you removed or renamed it, press
 
 ## Single values
 
-For values this works for each one by itself: **More** beside the value opens "I know about it", muting and notes. An example is a spare handset of the FRITZ!Box that is not connected and is not meant to be.
+Values stand on the page of the entry they belong to. For values this works for each one by itself: **More** beside the value opens "I know about it", muting and notes. An example is a spare handset of the FRITZ!Box that is not connected and is not meant to be.
 
-- A known value no longer makes its service noticeable. It stays in the list, with "known" and your note. All other values are still watched.
+- A known value no longer makes its entry noticeable. It stays in the list, with "known" and your note. All other values are still watched.
 - Unlike with a fault the mark stays, also when all was well in between, until you choose **No longer known**.
 - It holds for the state you accepted. When a number gets worse by more than about 5 %, DomusVigil reports it again.
 

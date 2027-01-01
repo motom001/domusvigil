@@ -4,7 +4,7 @@
  */
 import type { Ending, Light, Settled } from "../../shared/watch.ts";
 import { type Survey, survey } from "./assess.ts";
-import type { Place } from "./catalogue.ts";
+import { type Place, itemName, shownAt } from "./catalogue.ts";
 import { isGerman, troubleOf } from "./help.ts";
 import {
   type Help,
@@ -27,7 +27,12 @@ interface Case {
   /** The entry it is about, or the one the value belongs to. */
   readonly item: Item;
   readonly reasons: readonly Reason[];
-  readonly value?: { readonly sensor: Sensor; readonly min?: number; readonly max?: number };
+  readonly value?: {
+    readonly sensor: Sensor;
+    readonly min?: number;
+    readonly max?: number;
+    readonly is?: boolean;
+  };
   readonly note?: string;
 }
 interface Closed extends Case {
@@ -101,7 +106,7 @@ export function follow(before: Cases, memory: Memory, settings: Settings, now: s
   const seen = survey(memory, settings);
   const open = openNow(seen);
   let settled = before.settled;
-  for (const { key, sensor, min, max, odd, place, known } of seen.values) {
+  for (const { key, sensor, min, max, is, odd, entry, known } of seen.values) {
     const item = memory.items[`${sourceKey(sensor.source)}|${sensor.item}`]?.item;
     if (!odd || known || !item) continue;
     const again = settled.find(
@@ -111,13 +116,15 @@ export function follow(before: Cases, memory: Memory, settings: Settings, now: s
     open[key] = {
       light: "warn",
       since: before.open[key]?.since ?? again?.since ?? now,
-      place,
+      ...(seen.isOneOfSeveral(item) ? { oneOfSeveral: true } : {}),
+      place: entry.place,
       item,
       reasons: [],
       value: {
         sensor,
         ...(min === undefined ? {} : { min }),
         ...(max === undefined ? {} : { max }),
+        ...(typeof is === "boolean" ? { is } : {}),
       },
     };
   }
@@ -157,46 +164,53 @@ export function settledOf(
   },
 ): Settled[] {
   const { memory, help, language } = known;
-  return settled.map(({ key, to, end, since, light, place, item, reasons, value, ...one }) => {
-    const said = memory.marks?.[key]?.note;
-    const note = value ? undefined : (memory.items[key]?.note ?? one.note);
-    return {
-      id: toSlug(`${key}|${since}`),
-      service: { id: place.id, name: place.name },
-      to,
-      end,
-      part: {
-        id: value ? `n.${place.id}` : toSlug(key),
-        name: value ? "" : item.name || place.name,
-        what: value ? "values" : "item",
-        kind: item.kind,
-        light,
-        since,
-        troubles: reasons.map((r) => troubleOf(r, item.source.package, help, language)),
-        source: item.source.name,
-        ...(one.atFirst ? { atFirst: true } : {}),
-        ...(one.oneOfSeveral ? { oneOfSeveral: true } : {}),
-        ...(note ? { note } : {}),
-        ...(!value && item.image?.name
-          ? { image: item.image.name + (item.image.tag ? `:${item.image.tag}` : "") }
-          : {}),
-        ...(value
-          ? {
-              values: [
-                {
-                  id: toSlug(key),
-                  name: isGerman(language) ? value.sensor.name_de : value.sensor.name,
-                  value: value.sensor.value,
-                  unit: value.sensor.unit,
-                  ...(value.min === undefined ? {} : { min: value.min }),
-                  ...(value.max === undefined ? {} : { max: value.max }),
-                  odd: true,
-                  ...(said ? { note: said } : {}),
-                },
-              ],
-            }
-          : {}),
-      },
-    };
-  });
+  return settled.map(
+    ({ key, to, end, since, light, place, item: owner, reasons, value, ...one }) => {
+      // A value is found again with the entry it stands at.
+      const at = value && `${sourceKey(owner.source)}|${shownAt(value.sensor)}`;
+      const item = (at ? memory.items[at]?.item : undefined) ?? owner;
+      const said = memory.marks?.[key]?.note;
+      const note = value ? undefined : (memory.items[key]?.note ?? one.note);
+      return {
+        id: toSlug(`${key}|${since}`),
+        service: { id: place.id, name: place.name },
+        to,
+        end,
+        part: {
+          id: toSlug(value ? keyOf(item) : key),
+          name: itemName(item, language) || place.name,
+          what: "item",
+          kind: item.kind,
+          light,
+          since,
+          troubles: reasons.map((r) => troubleOf(r, item.source.package, help, language)),
+          source: item.source.name,
+          ...(one.atFirst ? { atFirst: true } : {}),
+          ...(one.oneOfSeveral ? { oneOfSeveral: true } : {}),
+          ...(note ? { note } : {}),
+          ...(!value && item.image?.name
+            ? { image: item.image.name + (item.image.tag ? `:${item.image.tag}` : "") }
+            : {}),
+          ...(value
+            ? {
+                byValue: true,
+                values: [
+                  {
+                    id: toSlug(key),
+                    name: isGerman(language) ? value.sensor.name_de : value.sensor.name,
+                    value: value.sensor.value,
+                    unit: value.sensor.unit,
+                    ...(value.min === undefined ? {} : { min: value.min }),
+                    ...(value.max === undefined ? {} : { max: value.max }),
+                    ...(value.is === undefined ? {} : { is: value.is }),
+                    odd: true,
+                    ...(said ? { note: said } : {}),
+                  },
+                ],
+              }
+            : {}),
+        },
+      };
+    },
+  );
 }

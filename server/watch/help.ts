@@ -3,7 +3,7 @@
  * which know their systems.
  */
 import type { Trouble } from "../../shared/watch.ts";
-import type { Help, Reason } from "./home.ts";
+import type { Help, Item, Reason } from "./home.ts";
 import { OWN } from "./memory.ts";
 
 interface Words {
@@ -112,4 +112,56 @@ export function troubleOf(
         }
       : {}),
   };
+}
+
+/** What was looked at before an entry counts as in order: the other side of the reasons its package has. */
+const FINE: Readonly<Record<string, readonly [en: string, de: string]>> = {
+  container: [
+    "The container runs. If it has a health check of its own, that reports no problem.",
+    "Der Container läuft. Hat er eine eigene Gesundheitsprüfung, meldet sie kein Problem.",
+  ],
+  "docker:engine": ["Docker answers.", "Docker antwortet."],
+  "fritzbox:box": [
+    "The FRITZ!Box answers in the home network.",
+    "Die FRITZ!Box antwortet im Heimnetz.",
+  ],
+  "fritzbox:internet": [
+    "The line has a signal, and the box is connected to the internet.",
+    "Die Leitung hat Signal, und die Box ist mit dem Internet verbunden.",
+  ],
+  "fritzbox:telephony": [
+    "The internet phone numbers are registered at their provider.",
+    "Die Internetrufnummern sind bei ihrem Anbieter angemeldet.",
+  ],
+  "omada:controller": ["The controller answers.", "Der Controller antwortet."],
+  "omada:wan": [
+    "The internet port has a signal, and the gateway reaches the internet over it.",
+    "Der Internet-Port hat Signal, und das Gateway erreicht darüber das Internet.",
+  ],
+  "omada:device": [
+    "The controller manages the device, is connected to it and hears from it regularly. An access point also has its way to the gateway.",
+    "Das Gerät ist in den Controller eingebunden, mit ihm verbunden und meldet sich regelmäßig. Ein Access Point hat außerdem seinen Weg zum Gateway.",
+  ],
+  "home_assistant:core": [
+    "Home Assistant runs, its integrations are loaded, and no serious repair is open.",
+    "Home Assistant läuft, seine Integrationen sind geladen, und keine ernste Reparatur ist offen.",
+  ],
+  "adguard_home:server": [
+    "AdGuard Home answers, its DNS server runs, and the protection is on.",
+    "AdGuard Home antwortet, sein DNS-Server läuft, und der Schutz ist an.",
+  ],
+  "github:repository": [
+    "GitHub answers, and no Dependabot alert is open.",
+    "GitHub antwortet, und keine Dependabot-Warnung ist offen.",
+  ],
+};
+
+export function fineOf({ id, kind, source }: Item, language: string): string {
+  const words =
+    FINE[kind === "container" ? kind : id] ??
+    FINE[id.startsWith("omada:wan/") ? "omada:wan" : `${source.package}:${kind}`];
+  if (words) return words[isGerman(language) ? 1 : 0];
+  return isGerman(language)
+    ? "CustosHome meldet dafür keine Störung."
+    : "CustosHome reports no fault for it.";
 }

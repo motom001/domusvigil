@@ -6,6 +6,12 @@ Everything CustosHome reports is watched by itself, new things too. Under **Work
 
 ![Monitoring of Docker](images/monitoring-en.webp)
 
+## What a system checks
+
+At the top of each system stands what DomusVigil checks there and what for. **What it can report** lists the possible faults. In the table, **Now** is the last result of each entry. **Belongs to** is the service the entry stands under on the Status page.
+
+When a system does not answer, it gives no values either. The page then says so and names the reason.
+
 ## A container may be off
 
 Some containers run only at night or only when needed. Switch on **May be off**. When it is stopped it stays green and says "off, as intended". When it is broken for another reason, you still learn of it.
@@ -23,6 +29,8 @@ With two connections of the same kind, such as an old and a new Home Assistant, 
 ## Limits for values
 
 When a system has values, such as storage used, they stand below the entries. **Normal from** and **Normal up to** decide when a value becomes noticeable, in the unit beside the field. An empty field takes the usual limit, shown in it in grey.
+
+A value that is yes or no has one choice instead: which of the two is normal. When something is meant to stay off, choose **No**, and DomusVigil reports it as soon as it is on.
 
 ## How often DomusVigil looks
 

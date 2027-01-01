@@ -508,7 +508,7 @@ function Message({
   const { service, part } = found;
   const [step] = stepsOf(found, texts);
   const about =
-    part.versions || part.values
+    part.versions || part.byValue
       ? partState(found, texts)
       : part.since && sinceText(part, texts, times.at(part.since));
   return (

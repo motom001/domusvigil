@@ -55,6 +55,8 @@ export interface ValueRow {
   readonly unit: string | null;
   readonly min?: number;
   readonly max?: number;
+  /** The one state that is normal, for a value that is yes or no. */
+  readonly is?: boolean;
   /** Out of its limits. */
   readonly odd: boolean;
   /** Out of its limits, but a person knows about just that or has muted it: it changes no light. */
@@ -73,12 +75,14 @@ export interface ValueRow {
 export interface Part {
   /** Fit for an address. */
   readonly id: string;
-  readonly what: "item" | "versions" | "values";
+  readonly what: "item" | "versions";
   readonly kind?: "container" | "device" | "app" | "repository" | "other";
-  /** As the system calls it; empty for versions and values, the page names those. */
+  /** As the system calls it; empty for versions, the page names those. */
   readonly name: string;
   readonly light: Light;
   readonly troubles: readonly Trouble[];
+  /** What "in order" means here, while it is. */
+  readonly fine?: string;
   /** When the state began, as far as DomusVigil has seen it. */
   readonly since?: string;
   /** It was so at the first look, so nobody knows when it began. */
@@ -106,7 +110,10 @@ export interface Part {
     readonly to: string;
   }[];
   readonly versions?: readonly VersionRow[];
+  /** The values that belong to this entry. */
   readonly values?: readonly ValueRow[];
+  /** Only a value is noticeable, the entry itself has no fault to report. */
+  readonly byValue?: true;
 }
 
 /**
@@ -175,6 +182,12 @@ export interface SystemItem {
   readonly usual: string;
   /** The service a container would be by itself, when DomusVigil puts it elsewhere. */
   readonly alone?: string;
+  /** How it is now, watched or not. */
+  readonly light: Light;
+  /** What is wrong, in words. */
+  readonly trouble?: string;
+  /** Off, and allowed to be. */
+  readonly off?: true;
 }
 export interface SystemValue {
   readonly key: string;
@@ -187,10 +200,21 @@ export interface SystemValue {
   readonly max: number | null;
   readonly usualMin: number | null;
   readonly usualMax: number | null;
+  /** The normal state of a value that is yes or no. */
+  readonly is: boolean | null;
+  readonly usualIs: boolean | null;
+  /** Noticeable right now. */
+  readonly odd: boolean;
+  /** Counts waiting updates: those change no light, whatever the number. */
+  readonly updates?: true;
 }
 export interface System {
   readonly id: string;
   readonly name: string;
+  /** The package of CustosHome, which says what is checked. */
+  readonly package: string;
+  /** What this system can report, in the words of its package. */
+  readonly reports: readonly { readonly name: string; readonly means: string }[];
   readonly watch: boolean;
   readonly items: readonly SystemItem[];
   readonly values: readonly SystemValue[];
@@ -220,7 +244,7 @@ export interface Selection {
 }
 export type SystemChoice = Pick<System, "watch"> & {
   readonly items: readonly Pick<SystemItem, "key" | "watch" | "mayBeOff" | "service">[];
-  readonly values: readonly Pick<SystemValue, "key" | "watch" | "min" | "max">[];
+  readonly values: readonly Pick<SystemValue, "key" | "watch" | "min" | "max" | "is">[];
 };
 
 export interface Connection {

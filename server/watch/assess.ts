@@ -14,8 +14,8 @@ import {
   type VersionRow,
   hasNewer,
 } from "../../shared/watch.ts";
-import { type Place, placesOf } from "./catalogue.ts";
-import { isGerman, troubleOf } from "./help.ts";
+import { type Place, itemName, placesOf, shownAt } from "./catalogue.ts";
+import { fineOf, isGerman, troubleOf } from "./help.ts";
 import {
   type Help,
   type Item,
@@ -79,20 +79,30 @@ function saidBy({ reported, lookup }: Item): NonNullable<VersionRow["by"]> {
   return isFixed(lookup?.tag ?? null) ? "tag" : "image";
 }
 
-/** What counts as normal: a person's own limits before those of the package. */
-function limits(sensor: Sensor, settings: Settings) {
+interface Normal {
+  readonly min?: number;
+  readonly max?: number;
+  readonly is?: number | string | boolean;
+}
+
+/** What counts as normal: what a person chose before what the package says. */
+function limits(sensor: Sensor, settings: Settings): Normal {
   const own = settings.sensors[keyOf(sensor)];
   const min = own?.min ?? sensor.normal?.min;
   const max = own?.max ?? sensor.normal?.max;
-  return { ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }) };
+  const is = own?.is ?? sensor.normal?.is;
+  return {
+    ...(min === undefined ? {} : { min }),
+    ...(max === undefined ? {} : { max }),
+    ...(is === undefined ? {} : { is }),
+  };
 }
 
-const isOutside = (sensor: Sensor, { min, max }: { min?: number; max?: number }) => {
-  const { value, normal } = sensor;
+const isOutside = ({ value }: Sensor, { min, max, is }: Normal) => {
   if (value === null) return false;
   if (typeof value === "number")
     return (min !== undefined && value < min) || (max !== undefined && value > max);
-  return normal?.is !== undefined && value !== normal.is;
+  return is !== undefined && value !== is;
 };
 
 /** So much further from its limit is still the number a person accepted. */
@@ -102,11 +112,7 @@ const SAME_NUMBER = 0.05;
  * Is this the state somebody accepted? "Not connected" is, whenever it comes back. A number is, as long as it
  * does not get clearly worse: who knows about a disk at 91 % still hears about 98 %.
  */
-function isKnown(
-  known: Mark["known"],
-  { value }: Sensor,
-  { min, max }: { min?: number; max?: number },
-): boolean {
+function isKnown(known: Mark["known"], { value }: Sensor, { min, max }: Normal): boolean {
   if (!known) return false;
   if (typeof value !== "number" || typeof known.value !== "number") return value === known.value;
   const room = Math.abs(known.value) * SAME_NUMBER;
@@ -209,8 +215,7 @@ export function survey(memory: Memory, settings: Settings) {
     return undefined;
   }
 
-  /** The numbers stand where their entry stands. */
-  const placeOfItem = new Map(entries.map((e) => [e.key, e.place]));
+  const watched = new Map(entries.map((e) => [e.key, e]));
   const troubled = new Set(
     everything
       .filter(([, { item }]) => item.status !== "ok")
@@ -219,8 +224,10 @@ export function survey(memory: Memory, settings: Settings) {
   const values = memory.sensors.flatMap((sensor) => {
     const key = keyOf(sensor);
     const from = sourceKey(sensor.source);
-    const place = placeOfItem.get(`${from}|${sensor.item}`);
-    if (!place || settings.sensors[key]?.ignore) return [];
+    const owner = watched.get(`${from}|${sensor.item}`);
+    if (!owner || settings.sensors[key]?.ignore) return [];
+    // The numbers stand with their entry.
+    const entry = watched.get(`${from}|${shownAt(sensor)}`) ?? owner;
     const range = limits(sensor, settings);
     // The state of the entry says it already, a newer version changes no light.
     const said =
@@ -230,7 +237,7 @@ export function survey(memory: Memory, settings: Settings) {
     const odd = !said && isOutside(sensor, range);
     const mark = memory.marks?.[key];
     const known = odd && isKnown(mark?.known, sensor, range);
-    return [{ key, sensor, place, said, ...range, odd, known, mark }];
+    return [{ key, sensor, entry, said, ...range, odd, known, mark }];
   });
   return { entries, values, isOff, causeOf, isOneOfSeveral, maybe };
 }
@@ -246,26 +253,40 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     const { item } = kept;
     const off = isOff(entry);
     const cause = causeOf(entry);
-    const light: Light =
+    const rows = valuesOf(key);
+    const own: Light =
       failure || cause ? "muted" : off ? "good" : isQuiet(entry) ? "muted" : LIGHT[kept.status];
+    // A fault of the entry itself comes first. What is said about the entry is not said about its values.
+    const byValue =
+      !failure &&
+      (own === "good" || own === "muted") &&
+      rows.some((row) => row.odd && !row.accepted);
     return {
       id: toSlug(key),
       what: "item",
       kind: item.kind,
-      name: item.name || place.name,
-      light,
+      name: itemName(item, language) || place.name,
+      light: byValue ? "warn" : own,
       troubles: kept.reasons.map((r) => troubleOf(r, item.source.package, help, language)),
-      since: kept.since,
-      ...(kept.atFirst ? { atFirst: true } : {}),
+      ...(own === "good" && kept.status === "ok" && !kept.pending
+        ? { fine: fineOf(item, language) }
+        : {}),
+      // Since when the value is so, only the list of faults knows.
+      ...(byValue ? { byValue } : { since: kept.since }),
+      ...(kept.atFirst && !byValue ? { atFirst: true } : {}),
       ...(off ? { off } : {}),
       ...(kept.pending ? { checking: true } : {}),
       ...(cause
         ? {
-            cause: { service: cause.place.id, part: toSlug(cause.key), name: cause.kept.item.name },
+            cause: {
+              service: cause.place.id,
+              part: toSlug(cause.key),
+              name: itemName(cause.kept.item, language),
+            },
           }
         : {}),
-      ...(kept.known ? { known: kept.known } : {}),
-      ...(isQuiet(entry) && kept.quietUntil ? { quietUntil: kept.quietUntil } : {}),
+      ...(kept.known && !byValue ? { known: kept.known } : {}),
+      ...(isQuiet(entry) && kept.quietUntil && !byValue ? { quietUntil: kept.quietUntil } : {}),
       ...(kept.gone ? { gone: true } : {}),
       source: item.source.name,
       ...(isOneOfSeveral(item) ? { oneOfSeveral: true } : {}),
@@ -273,6 +294,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         ? { image: item.image.name + (item.image.tag ? `:${item.image.tag}` : "") }
         : {}),
       ...(kept.note ? { note: kept.note } : {}),
+      ...(rows.length ? { values: rows } : {}),
       ...(kept.earlier.length
         ? {
             earlier: kept.earlier.map((p) => ({ light: LIGHT[p.status], from: p.from, to: p.to })),
@@ -293,7 +315,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         const skip = memory.skipped?.[key];
         return {
           id: toSlug(key),
-          name: item.name,
+          name: itemName(item, language),
           running: runningVersion(item, found),
           newer,
           from: item.reported ? "system" : found ? "internet" : "nobody",
@@ -325,10 +347,9 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     ];
   }
 
-  function valuesOf(id: string): Part[] {
-    const own = values.filter((v) => v.place.id === id);
-    if (!own.length) return [];
-    const rows = own.map(({ key, sensor, min, max, odd, known, mark }): ValueRow => {
+  function valuesOf(of: string): ValueRow[] {
+    const own = values.filter((v) => v.entry.key === of);
+    return own.map(({ key, sensor, min, max, is, odd, known, mark }): ValueRow => {
       const quiet = mark?.quietUntil !== undefined && mark.quietUntil > now;
       return {
         id: toSlug(key),
@@ -337,6 +358,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         unit: sensor.unit,
         ...(min === undefined ? {} : { min }),
         ...(max === undefined ? {} : { max }),
+        ...(typeof is === "boolean" ? { is } : {}),
         odd,
         ...(odd && (known || quiet) ? { accepted: true as const } : {}),
         ...(mark?.known ? { known: mark.known } : {}),
@@ -344,17 +366,6 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         ...(mark?.note ? { note: mark.note } : {}),
       };
     });
-    return [
-      {
-        id: `n.${id}`,
-        what: "values",
-        name: "",
-        light: failure ? "muted" : rows.some((r) => r.odd && !r.accepted) ? "warn" : "good",
-        troubles: [],
-        source: [...new Set(own.map((v) => v.sensor.source.name))].join(", "),
-        values: rows,
-      },
-    ];
   }
 
   const byName = new Intl.Collator(language, { numeric: true, sensitivity: "base" }).compare;
@@ -366,9 +377,9 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         .sort(
           (a, b) =>
             Number(a.kept.item.kind === "container") - Number(b.kept.item.kind === "container") ||
-            byName(a.kept.item.name, b.kept.item.name),
+            byName(itemName(a.kept.item, language), itemName(b.kept.item, language)),
         );
-      const parts = [...own.map(partOf), ...versionsOf(place.id, own), ...valuesOf(place.id)];
+      const parts = [...own.map(partOf), ...versionsOf(place.id, own)];
       const unclear = own.find((e) => maybe(e).length > 0);
       return {
         ...place,
@@ -396,8 +407,13 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
 }
 
 /** For the Workbench: everything CustosHome names, watched or not, by connection. */
-export function selectionOf(known: Pick<Known, "memory" | "settings" | "language">): Selection {
-  const { memory, settings, language } = known;
+export function selectionOf(
+  known: Pick<Known, "memory" | "settings" | "language" | "help" | "failure">,
+): Selection {
+  const { memory, settings, language, help, failure } = known;
+  const { entries: watched, values, isOff } = survey(memory, settings);
+  const off = new Set(watched.filter(isOff).map((e) => e.key));
+  const odd = new Set(values.filter((v) => v.odd && !v.known).map((v) => v.key));
   const entries = Object.entries(memory.items);
   const { usual, services } = servicesOf(memory, settings);
   const byName = new Intl.Collator(language, { numeric: true, sensitivity: "base" }).compare;
@@ -407,6 +423,11 @@ export function selectionOf(known: Pick<Known, "memory" | "settings" | "language
     const system = systems.get(key) ?? {
       id: toSlug(key),
       name: source.name,
+      package: source.package,
+      reports: help
+        .filter((h) => h.package === source.package)
+        .map((h) => (isGerman(language) ? h.de : h))
+        .map(({ name, means }) => ({ name, means })),
       watch: !settings.sources[key]?.ignore,
       items: [],
       values: [],
@@ -417,13 +438,14 @@ export function selectionOf(known: Pick<Known, "memory" | "settings" | "language
       values: "values" in more ? [...system.values, ...more.values] : system.values,
     });
   };
-  for (const [key, { item }] of entries) {
+  for (const [key, { item, status, reasons }] of entries) {
     const own = settings.items[key];
+    const [trouble] = reasons.map((r) => troubleOf(r, item.source.package, help, language));
     add(item.source, {
       items: [
         {
           key,
-          name: item.name,
+          name: itemName(item, language),
           kind: item.kind,
           watch: !own?.ignore,
           mayBeOff: own?.mayBeOff === true,
@@ -432,6 +454,9 @@ export function selectionOf(known: Pick<Known, "memory" | "settings" | "language
           ...(item.kind === "container" && usual.alone(item).id !== usual.of(item).id
             ? { alone: usual.alone(item).id }
             : {}),
+          light: failure ? "muted" : off.has(key) ? "good" : LIGHT[status],
+          ...(trouble ? { trouble: trouble.help?.name ?? trouble.detail ?? trouble.reason } : {}),
+          ...(off.has(key) ? { off: true as const } : {}),
         },
       ],
     });
@@ -450,6 +475,10 @@ export function selectionOf(known: Pick<Known, "memory" | "settings" | "language
           max: own?.max ?? null,
           usualMin: sensor.normal?.min ?? null,
           usualMax: sensor.normal?.max ?? null,
+          is: own?.is ?? null,
+          usualIs: typeof sensor.normal?.is === "boolean" ? sensor.normal.is : null,
+          odd: !failure && odd.has(keyOf(sensor)),
+          ...(sensor.id.endsWith(":updates") ? { updates: true as const } : {}),
         },
       ],
     });

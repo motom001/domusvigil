@@ -283,6 +283,42 @@ describe("the services", () => {
     const settings = { ...USUAL, sensors: { [keyOf(sensor)]: { max: 95 } } };
     expect(see(memory, { settings }).services[0]?.light).toBe("good");
   });
+
+  it("mark a yes or no only against what a person or the package calls normal", () => {
+    const box = source("fritzbox");
+    const wifi = (value: boolean, normal?: Sensor["normal"]): Sensor => ({
+      id: "fritzbox:wifi/1/on",
+      item: "fritzbox:box",
+      name: "Fallback",
+      name_de: "Fallback",
+      value,
+      unit: null,
+      source: box,
+      ...(normal ? { normal } : {}),
+    });
+    const light = (sensor: Sensor, is?: boolean) => {
+      const memory = remember(EMPTY, answer([thing(box, "box")], { sensors: [sensor] }), at(0));
+      const sensors = is === undefined ? {} : { [keyOf(sensor)]: { is } };
+      return see(memory, { settings: { ...USUAL, sensors } }).services[0]?.light;
+    };
+    expect(light(wifi(true))).toBe("good");
+    expect(light(wifi(true), false)).toBe("warn");
+    expect(light(wifi(false), false)).toBe("good");
+    expect(light(wifi(false, { is: true }))).toBe("warn");
+    expect(light(wifi(false, { is: true }), false)).toBe("good");
+  });
+
+  it("keep the normal state of a yes or no, also from a page that does not send it", () => {
+    const key = "fritzbox||fritzbox:wifi/1/on";
+    const value = { key, watch: true, min: null, max: null };
+    const choice = (more: object) =>
+      readChoice({ watch: true, items: [], values: [{ ...value, ...more }] });
+    expect(choose(USUAL, "fritzbox|", choice({ is: false })!).sensors).toEqual({
+      [key]: { is: false },
+    });
+    expect(choose(USUAL, "fritzbox|", choice({})!).sensors).toEqual({});
+    expect(choice({ is: "no" })).toBeNull();
+  });
 });
 
 describe("the list of faults", () => {
@@ -394,6 +430,61 @@ describe("a value somebody accepted", () => {
     expect(light(home([handset(1, false), handset(2, false)], marks))).toBe("warn");
   });
 
+  it("stands with its entry, the handsets beside the phone numbers", () => {
+    const number = { ...handset(7, true), id: "fritzbox:number/7", item: "fritzbox:telephony" };
+    const uptime = { ...handset(8, true), id: "fritzbox:uptime", value: 5, normal: {} };
+    const said = answer([thing(box, "box"), thing(box, "telephony")], {
+      sensors: [uptime, number, handset(2, false)],
+    });
+    const memory = remember(EMPTY, said, at(0));
+    const shown = see(memory, { language: "de" }).services[0]?.parts ?? [];
+    expect(shown.map((p) => [p.name, p.light, p.values?.length])).toEqual([
+      ["box", "good", 1],
+      ["Telefonie", "warn", 2],
+    ]);
+    expect(shown[1]).toMatchObject({ byValue: true });
+    expect(shown[1]?.since).toBeUndefined();
+
+    // Once over, it is found at the same entry.
+    const open = follow(NO_CASES, memory, USUAL, at(0));
+    const fine = { ...memory, sensors: [handset(2, true)] };
+    const over = follow(open, fine, USUAL, at(5));
+    const [settled] = settledOf(over, { memory: fine, help: [], language: "de" });
+    expect(settled?.part).toMatchObject({ id: shown[1]?.id, name: "Telefonie", byValue: true });
+
+    // Without telephony among the watched entries they stay at the box.
+    const settings = {
+      ...USUAL,
+      items: { [keyOf(thing(box, "telephony"))]: { ignore: true as const } },
+    };
+    expect(see(memory, { settings }).services[0]?.parts[0]).toMatchObject({ byValue: true });
+  });
+
+  it("comes with what in order means, as long as that is known", () => {
+    const omada = source("omada");
+    const ap = { ...thing(omada, "A8-42"), kind: "device" as const };
+    const wan = { ...thing(omada, "wan/24-2F/1"), kind: "other" as const };
+    const other = thing(source("homey"), "core");
+    const fine = (items: Item[], more = {}) =>
+      parts(see(remember(EMPTY, answer(items), at(0)), more)).map((p) => p.fine);
+    expect(fine([ap, wan]).join(" ")).toMatch(/internet port.*manages the device/u);
+    expect(fine([other], { language: "de" })).toEqual(["CustosHome meldet dafür keine Störung."]);
+    expect(fine([{ ...ap, ...down("disconnected") }])).toEqual([undefined]);
+  });
+
+  it("does not hide behind a muted entry, and leaves a fault of the entry in front", () => {
+    const memory = home([handset(2, false)]);
+    const key = keyOf(thing(box, "box"));
+    const quiet = { ...memory.items[key]!, quietUntil: at(99) };
+    const [muted] = see({ ...memory, items: { [key]: quiet } }).services[0]?.parts ?? [];
+    expect(muted).toMatchObject({ light: "warn", byValue: true });
+    expect(muted?.quietUntil).toBeUndefined();
+    const broken = { ...memory.items[key]!, status: "down" as const };
+    const [bad] = see({ ...memory, items: { [key]: broken } }).services[0]?.parts ?? [];
+    expect(bad?.light).toBe("bad");
+    expect(bad?.byValue).toBeUndefined();
+  });
+
   it("stays accepted after it was fine in between", () => {
     const marks = { [spare]: known(false) };
     const between = remember(
@@ -476,7 +567,7 @@ describe("the choice in the Workbench", () => {
   it("keeps what differs from the usual, only for its own connection", () => {
     const app = thing(DOCKER, "garden/app");
     const memory = remember(EMPTY, answer([app]), at(0));
-    const [system] = selectionOf({ memory, settings: USUAL, language: "en" }).systems;
+    const [system] = selectionOf({ memory, settings: USUAL, language: "en", help: [] }).systems;
     expect(system).toMatchObject({ watch: true, items: [{ usual: "Garden", watch: true }] });
     const key = keyOf(app);
     const choice = readChoice({
@@ -490,6 +581,17 @@ describe("the choice in the Workbench", () => {
     const settings = choose(USUAL, "docker|", choice!);
     expect(settings.items).toEqual({ [key]: { mayBeOff: true } });
     expect(readChoice({ watch: true, items: [{ key }], values: [] })).toBeNull();
+  });
+
+  it("says how each entry is now and what its system can report", async () => {
+    const memory = demoMemory(Date.parse(at(0)));
+    const known = { memory, settings: DEMO_SETTINGS, language: "de", help: await demoHome.help() };
+    const docker = selectionOf(known).systems.find((s) => s.package === "docker");
+    expect(docker?.reports.map((r) => r.name)).toEqual(["Container läuft nicht"]);
+    const item = (name: string) => docker?.items.find((i) => i.name === name);
+    expect(item("omada")).toMatchObject({ light: "bad", trouble: "Container läuft nicht" });
+    expect(item("import")).toMatchObject({ light: "good", off: true });
+    expect(item("db")?.trouble).toBeUndefined();
   });
 });
 

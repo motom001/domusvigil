@@ -1,6 +1,7 @@
 /** Workbench: what is watched, by connection, because connections are what is set up there. */
 import { useState, type FormEvent } from "react";
 import {
+  Disclosure,
   EntryList,
   ListEntry,
   ListHead,
@@ -11,6 +12,7 @@ import {
   SWITCH_TEXTS_EN,
   SaveBar,
   Switch,
+  Tag,
   useDraft,
 } from "@basis-app/ui";
 import { PageHead, type Texts } from "@basis-app/workbench";
@@ -262,8 +264,58 @@ const choiceOf = ({ watch, items, values }: System): SystemChoice => ({
     mayBeOff,
     service,
   })),
-  values: values.map(({ key, watch: on, min, max }) => ({ key, watch: on, min, max })),
+  values: values.map(({ key, watch: on, min, max, is }) => ({ key, watch: on, min, max, is })),
 });
+
+/** With a text of its own in `monitoring.about.*`; any other package gets the general one. */
+const EXPLAINED = new Set([
+  "adguard_home",
+  "docker",
+  "fritzbox",
+  "github",
+  "home_assistant",
+  "omada",
+]);
+
+/** What is checked here, what for, and what it can report. */
+function About({ system, t }: { readonly system: System; readonly t: Texts["t"] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="app-about">
+      <p>
+        {EXPLAINED.has(system.package)
+          ? t(`monitoring.about.${system.package}`)
+          : t("monitoring.about-other", { name: system.name })}
+      </p>
+      {system.reports.length > 0 && (
+        <>
+          <Disclosure open={open} onToggle={() => setOpen(!open)} controls="app-reports">
+            {t("monitoring.reports")}
+          </Disclosure>
+          <ul id="app-reports" hidden={!open}>
+            {system.reports.map(({ name, means }) => (
+              <li key={name}>
+                <strong>{name}.</strong> {means}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ItemNow({ item, t }: { readonly item: System["items"][number]; readonly t: Texts["t"] }) {
+  const more = item.off ? t("part.off") : item.trouble;
+  return (
+    <>
+      <Tag tone={item.light} dot small>
+        {t(`light.${item.light}`)}
+      </Tag>
+      {more && <div className="app-quiet app-small">{more}</div>}
+    </>
+  );
+}
 
 function SystemForm({
   texts,
@@ -293,6 +345,10 @@ function SystemForm({
   };
   const containers = system.items.some((item) => item.kind === "container");
   const off = !form.watch;
+  // Nothing of it is fine: then it gives no values either.
+  const unread = system.items.some((item) => item.light === "good")
+    ? undefined
+    : system.items.find((item) => item.trouble)?.trouble;
   const onOff = switchTexts(texts);
   // "May be off: Off" would puzzle.
   const yesNo = { ...onOff, on: t("monitoring.yes"), off: t("monitoring.no") };
@@ -313,25 +369,32 @@ function SystemForm({
         checked={form.watch}
         onChange={(watch) => setForm({ ...form, watch })}
       />
+      <About system={system} t={t} />
       <h2 className="app-title">{t("monitoring.entries")}</h2>
+      <p className="app-quiet app-lead">{t("monitoring.entries-lead")}</p>
       <div className="app-scroll">
         <table className="app-table">
           <thead>
             <tr>
               <th scope="col">{t("monitoring.entry")}</th>
+              <th scope="col">{t("monitoring.now")}</th>
               <th scope="col">{t("monitoring.watch")}</th>
               {containers && <th scope="col">{t("monitoring.may-be-off")}</th>}
               <th scope="col">{t("monitoring.service")}</th>
             </tr>
           </thead>
           <tbody>
-            {system.items.map(({ key, name, kind, usual, alone }) => {
+            {system.items.map((item) => {
+              const { key, name, kind, usual, alone } = item;
               const own = items.get(key);
               // New since the form was opened.
               if (!own) return null;
               return (
                 <tr key={key}>
                   <th scope="row">{name}</th>
+                  <td>
+                    <ItemNow item={item} t={t} />
+                  </td>
                   <td>
                     <Switch
                       hideLabel
@@ -378,9 +441,14 @@ function SystemForm({
           </tbody>
         </table>
       </div>
-      {system.values.length > 0 && (
+      <h2 className="app-title">{t("monitoring.values")}</h2>
+      {system.values.length === 0 ? (
+        <p className="app-quiet app-lead">
+          {unread ? t("monitoring.values-unread", { why: unread }) : t("monitoring.values-none")}
+        </p>
+      ) : (
         <>
-          <h2 className="app-title">{t("monitoring.values")}</h2>
+          <p className="app-quiet app-lead">{t("monitoring.values-lead")}</p>
           <div className="app-scroll">
             <table className="app-table">
               <thead>
@@ -419,7 +487,17 @@ function SystemForm({
                   return (
                     <tr key={row.key}>
                       <th scope="row">{row.name}</th>
-                      <td>{valueText(row.value, row.unit, texts)}</td>
+                      <td>
+                        {valueText(row.value, row.unit, texts)}{" "}
+                        {row.odd && (
+                          <Tag tone="warn" dot small>
+                            {t("light.warn")}
+                          </Tag>
+                        )}
+                        {row.updates && (
+                          <div className="app-quiet app-small">{t("monitoring.updates")}</div>
+                        )}
+                      </td>
                       <td>
                         <Switch
                           hideLabel
@@ -430,8 +508,33 @@ function SystemForm({
                           onChange={(watch) => setValue(row.key, { watch })}
                         />
                       </td>
-                      <td>{limit("min", row.usualMin)}</td>
-                      <td>{limit("max", row.usualMax)}</td>
+                      {typeof row.value === "boolean" || row.usualIs !== null || own.is !== null ? (
+                        <td colSpan={2}>
+                          <select
+                            aria-label={`${row.name}: ${t("value.normal")}`}
+                            value={own.is === null ? "" : String(own.is)}
+                            disabled={off || !own.watch}
+                            onChange={({ target: { value } }) =>
+                              setValue(row.key, { is: value === "" ? null : value === "true" })
+                            }
+                          >
+                            <option value="">
+                              {row.usualIs === null
+                                ? t("monitoring.is-any")
+                                : t("monitoring.usual", {
+                                    name: row.usualIs ? yesNo.on : yesNo.off,
+                                  })}
+                            </option>
+                            <option value="true">{yesNo.on}</option>
+                            <option value="false">{yesNo.off}</option>
+                          </select>
+                        </td>
+                      ) : (
+                        <>
+                          <td>{limit("min", row.usualMin)}</td>
+                          <td>{limit("max", row.usualMax)}</td>
+                        </>
+                      )}
                     </tr>
                   );
                 })}

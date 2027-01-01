@@ -24,6 +24,8 @@ import {
   sinceText,
   stepsOf,
   valueText,
+  versionOf,
+  versionText,
 } from "./parts.tsx";
 
 /** A fault that is over: what it was, how it ended, and what helped. */
@@ -49,7 +51,7 @@ export function SettledPage({
   const now = all.find((x) => x.part.id === part.id);
   const steps = stepsOf(found, texts);
   const [trouble] = part.troubles;
-  const means = part.values ? t("value.odd-means") : trouble?.help?.means;
+  const means = part.byValue ? t("value.odd-means") : trouble?.help?.means;
   return (
     <div className="app-part">
       <PageHead
@@ -95,13 +97,13 @@ export function SettledPage({
         rows={[
           {
             label: t("settled.then"),
-            value: part.what === "item" ? partState(found, texts) : undefined,
+            value: part.what === "item" && !part.byValue ? partState(found, texts) : undefined,
           },
           { label: t("part.image"), value: part.image },
           { label: t("part.source"), value: t("part.source-value", { name: part.source }) },
         ]}
       />
-      {part.what === "item" && ((manages && now) || part.note) && (
+      {part.what === "item" && !part.byValue && ((manages && now) || part.note) && (
         <Note
           key={part.note ?? ""}
           note={part.note ?? ""}
@@ -151,13 +153,19 @@ export function PartPage({
     }
     changed();
   };
+  const version = versionOf(found);
   const cause = part.cause && all.find((x) => x.part.id === part.cause?.part);
   const steps = stepsOf(found, texts);
   const [trouble, ...others] = part.troubles;
-  const upset = part.what === "item" && part.light !== "good";
+  const upset = part.what === "item" && part.light !== "good" && !part.byValue;
+  const values = part.values && (
+    <Block title={t("part.values")}>
+      <Values rows={part.values} texts={texts} times={times} manages={manages} />
+    </Block>
+  );
   const means = hasNewer(part)
     ? t("version.means")
-    : part.values && part.light === "warn"
+    : part.byValue
       ? t("value.odd-means")
       : trouble?.help?.means;
 
@@ -201,7 +209,15 @@ export function PartPage({
       {part.versions && (
         <Versions rows={part.versions} texts={texts} times={times} manages={manages} />
       )}
-      {part.values && <Values rows={part.values} texts={texts} times={times} manages={manages} />}
+      {part.what === "item" && !upset && !part.byValue && (
+        <p>{t(part.off ? "part.off-lead" : "part.good-lead")}</p>
+      )}
+      {part.fine && !part.byValue && (
+        <Block title={t("part.fine")}>
+          <p>{part.fine}</p>
+        </Block>
+      )}
+      {!upset && values}
 
       {means && (
         <Block title={t("part.means")}>
@@ -252,8 +268,6 @@ export function PartPage({
           )}
         </Block>
       )}
-      {part.what === "item" && !upset && <p>{t(part.off ? "part.off-lead" : "part.good-lead")}</p>}
-
       {manages && part.what === "item" && (upset || part.quietUntil) && (
         <div className="app-actions">
           <Button onClick={() => void run("PUT", { known: !part.known })}>
@@ -271,19 +285,27 @@ export function PartPage({
           )}
         </div>
       )}
+      {upset && values}
 
       <Facts
         rows={[
           {
             label: t("part.state"),
-            value: part.what === "item" ? partState(found, texts) : undefined,
+            value: part.what === "item" && !part.byValue ? partState(found, texts) : undefined,
+          },
+          {
+            label: t("part.versions"),
+            value: version && (
+              <a href={workHref(service.id, version.page)}>{versionText(version.row, t)}</a>
+            ),
           },
           { label: t("part.image"), value: part.image },
           { label: t("part.source"), value: t("part.source-value", { name: part.source }) },
           { label: t("part.checked"), value: at ? times.ago(at) : t("status.never") },
         ]}
       />
-      {part.what === "item" && (manages || part.note) && (
+      {/* Beside the notes of the noticeable value an empty second field only confuses. */}
+      {part.what === "item" && ((manages && !part.byValue) || part.note) && (
         <Note
           key={part.note ?? ""}
           note={part.note ?? ""}
@@ -509,7 +531,8 @@ function Versions({
   );
 }
 
-function normalText({ min, max }: ValueRow, { t, language }: Texts): string {
+function normalText({ min, max, is }: ValueRow, { t, language }: Texts): string {
+  if (is !== undefined) return t(is ? "value.yes" : "value.no");
   const [from, to] = [min?.toLocaleString(language) ?? "", max?.toLocaleString(language) ?? ""];
   if (from && to) return t("value.between", { min: from, max: to });
   return from ? t("value.from", { min: from }) : to ? t("value.to", { max: to }) : "";
