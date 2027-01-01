@@ -282,6 +282,13 @@ body {
   font-size: 0.8125rem;
 }
 
+/* The arrow beside a name: small to look at, but easy to hit. */
+.app-jump {
+  padding: 8px;
+  margin-inline: -4px;
+  text-decoration: none;
+}
+
 .app-affected {
   display: grid;
   gap: 4px;
