@@ -13,16 +13,29 @@ import {
 
 export const areas = createAreaList({
   groups: ["watch", "accounts", "settings", "maintenance"],
-  groupIcons: { watch: "eye" },
+  groupIcons: { watch: "house" },
   areas: [
-    { path: "monitoring", group: "watch", middle: true },
-    { path: "connection", group: "watch" },
+    { path: "monitoring", group: "watch", icon: "eye", middle: true },
+    { path: "connection", group: "watch", icon: "plug" },
     USERS_AREA,
+    // Who may choose what is watched may also say how often.
+    { path: "checks", group: "settings", icon: "activity", alsoWith: ["monitoring"] },
+    { path: "version-check", group: "settings", icon: "package", alsoWith: ["monitoring"] },
     REGION_AREA,
     LANGUAGES_AREA,
     DESIGNS_AREA,
-    { path: "log", group: "maintenance", middle: true },
-    { path: "errors", group: "maintenance", middle: true, counter: "errors" },
-    { path: "versions", group: "maintenance" },
+    { path: "log", group: "maintenance", icon: "scroll-text", middle: true },
+    {
+      path: "errors",
+      group: "maintenance",
+      icon: "triangle-alert",
+      middle: true,
+      counter: "errors",
+    },
+    { path: "versions", group: "maintenance", icon: "info" },
   ],
 });
+
+/** Where an address of an entry leads that is a page of its own; the list of areas moves only whole areas. */
+export const entryMovedTo = (area: string, entry: string | undefined): string | null =>
+  area === "monitoring" && entry === "options" ? areas.href("checks") : null;

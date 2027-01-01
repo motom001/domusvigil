@@ -67,11 +67,13 @@ import {
 import { repository } from "../package.json";
 import { isAccountPage } from "../shared/account.ts";
 import { APP, STORAGE_PREFIX } from "../shared/app.ts";
-import { areas } from "../shared/areas.ts";
+import { areas, entryMovedTo } from "../shared/areas.ts";
 import { TEXTS } from "../shared/texts.ts";
 import { isWorkPage, WORK, workPlace } from "../shared/work.ts";
 import { AccountWindow } from "./Account.tsx";
+import { ChecksPage } from "./Checks.tsx";
 import { ConnectionPage } from "./Connection.tsx";
+import { VersionCheckPage } from "./Lookups.tsx";
 import { MonitoringPage, SystemList } from "./Monitoring.tsx";
 import { StatusPage } from "./Status.tsx";
 import { version } from "./version.ts";
@@ -229,6 +231,7 @@ function WorkbenchPage({
 }) {
   const location = parseLocation(areas, where.pathname, where.search);
   const { area } = location;
+  const redirect = location.redirect ?? entryMovedTo(area, location.id);
   const frame = useFrame(loadFrame);
   const overview = useOverview(api.overview);
   const view = useView(api.view, areas);
@@ -238,8 +241,8 @@ function WorkbenchPage({
   const log = useLog({ visible: area === "log" });
 
   useEffect(() => {
-    if (location.redirect) router.go(location.redirect, true);
-  }, [location.redirect, router]);
+    if (redirect) router.go(redirect, true);
+  }, [redirect, router]);
   useEffect(() => {
     if (!titled) return;
     const title = areas.get(area) ? `workbench.area.${area}.name` : "workbench.name";
@@ -266,6 +269,10 @@ function WorkbenchPage({
         };
       case "connection":
         return { page: <ConnectionPage texts={texts} narrow={narrow} /> };
+      case "checks":
+        return { page: <ChecksPage texts={texts} narrow={narrow} /> };
+      case "version-check":
+        return { page: <VersionCheckPage texts={texts} narrow={narrow} /> };
       case "users":
         return {
           list: (

@@ -12,7 +12,8 @@ import {
   type LookupRun,
   type Lookups,
   NOTE_MAX,
-  type Options,
+  type CheckChoice,
+  type LookupChoice,
   type Selection,
   type SystemChoice,
 } from "../../shared/watch.ts";
@@ -470,8 +471,10 @@ export function createMonitor(options: MonitorOptions) {
         settingsOf(where),
         lookedOf(where),
       ]);
-      const plan = settings.lookUp ? slotsOf(settings, clock()) : null;
+      const { lookUp, every, at, weekday, zone } = settings;
+      const plan = lookUp ? slotsOf(settings, clock()) : null;
       return {
+        choice: { lookUp, every, at, weekday, zone },
         demo: where.from === "demo",
         next: plan ? iso(plan.next) : null,
         busy: looking !== null,
@@ -479,7 +482,11 @@ export function createMonitor(options: MonitorOptions) {
         sources: sourcesOf(thereOf(memory), looked),
       };
     },
-    async setOptions(given: Options) {
+    async checks(): Promise<CheckChoice> {
+      const { minutes } = await settingsOf(await place());
+      return { minutes };
+    },
+    async setOptions(given: CheckChoice | LookupChoice) {
       await setSettings((settings) => ({ ...settings, ...given }));
       await again();
     },

@@ -221,6 +221,17 @@ describe("the server", () => {
     expect((await connect({ url: "https://home.example.org/base", key: "" }))?.status).toBe(200);
   });
 
+  it("keeps how often to check and when to look up versions apart", async () => {
+    await signIn();
+    const { choice } = await json<{ choice: object }>(call("/api/watch/lookups"));
+    expect((await send("/api/watch/checks", "PUT", { minutes: 7 }))?.status).toBe(200);
+    expect((await send("/api/watch/checks", "PUT", { minutes: 0 }))?.status).toBe(422);
+    const weekly = { ...choice, every: 168, weekday: 3 };
+    expect((await send("/api/watch/lookups", "PUT", weekly))?.status).toBe(200);
+    expect(await json(call("/api/watch/checks"))).toEqual({ minutes: 7 });
+    expect(await json(call("/api/watch/lookups"))).toMatchObject({ choice: weekly });
+  });
+
   it("gives everyone the work area, and the Workbench only to those who manage something", async () => {
     await signIn();
     const made = await json<{ link: { link: string } }>(
@@ -236,9 +247,17 @@ describe("the server", () => {
     await signIn("lea@example.org");
     expect((await call("/api/watch/state"))?.status).toBe(200);
     expect(await json(call("/api/workbench/frame"))).toMatchObject({ managed: [] });
-    for (const path of ["connection", "systems", "lookups"])
+    for (const path of ["connection", "systems", "checks", "lookups"])
       expect((await call(`/api/watch/${path}`))?.status, path).toBe(403);
-    for (const path of ["check", "parts/x", "values/x", "versions/x", "options", "systems/x"])
+    for (const path of [
+      "check",
+      "parts/x",
+      "values/x",
+      "versions/x",
+      "checks",
+      "lookups",
+      "systems/x",
+    ])
       expect(
         (await send(`/api/watch/${path}`, path === "check" ? "POST" : "PUT", {}))?.status,
       ).toBe(403);

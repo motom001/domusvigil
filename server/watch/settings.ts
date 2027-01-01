@@ -1,8 +1,14 @@
 /** What a person chose in the Workbench. Only what differs from the usual is kept. */
-import { EVERY, MINUTES, type Options, type SystemChoice } from "../../shared/watch.ts";
+import {
+  type CheckChoice,
+  EVERY,
+  type LookupChoice,
+  MINUTES,
+  type SystemChoice,
+} from "../../shared/watch.ts";
 import { readAddress } from "./links.ts";
 
-export interface Settings extends Options {
+export interface Settings extends CheckChoice, LookupChoice {
   /** `address` is where a browser finds the system. */
   readonly sources: Readonly<Record<string, { readonly ignore?: true; readonly address?: string }>>;
   readonly items: Readonly<
@@ -45,16 +51,22 @@ function isZone(zone: unknown): zone is string {
   }
 }
 
-export function readOptions(input: unknown): Options | null {
+export function readChecks(input: unknown): CheckChoice | null {
   if (!isObj(input)) return null;
-  const { minutes, lookUp, at, weekday, zone } = input;
+  const { minutes } = input;
   if (typeof minutes !== "number" || !Number.isInteger(minutes)) return null;
-  if (minutes < MINUTES.min || minutes > MINUTES.max || typeof lookUp !== "boolean") return null;
+  return minutes < MINUTES.min || minutes > MINUTES.max ? null : { minutes };
+}
+
+export function readLookups(input: unknown): LookupChoice | null {
+  if (!isObj(input)) return null;
+  const { lookUp, at, weekday, zone } = input;
+  if (typeof lookUp !== "boolean") return null;
   const every = EVERY.find((hours) => hours === input.every);
   if (every === undefined || !isZone(zone)) return null;
   if (typeof at !== "string" || !/^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(at)) return null;
   if (typeof weekday !== "number" || ![1, 2, 3, 4, 5, 6, 7].includes(weekday)) return null;
-  return { minutes, lookUp, every, at, weekday, zone };
+  return { lookUp, every, at, weekday, zone };
 }
 
 export function readChoice(input: unknown): SystemChoice | null {

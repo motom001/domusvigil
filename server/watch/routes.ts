@@ -2,10 +2,11 @@
  * The app's own routes. Everyone who is signed in may see how the home is doing; everything else belongs to
  * an area of the Workbench (`rules`) and is behind its guard.
  */
-import { rule } from "@basis-app/workbench/server";
+import { pageRule, rule } from "@basis-app/workbench/server";
+import { areas } from "../../shared/areas.ts";
 import { NOTE_MAX, QUIET_HOURS } from "../../shared/watch.ts";
 import { type Monitor, readUrl } from "./monitor.ts";
-import { readChoice, readOptions } from "./settings.ts";
+import { readChecks, readChoice, readLookups } from "./settings.ts";
 
 const API = "/api/watch";
 const KEY_MAX = 500;
@@ -14,8 +15,8 @@ export const watchRules = [
   rule("*", `${API}/connection`, "connection"),
   rule("*", `${API}/check`, "monitoring", "connection"),
   rule("*", `${API}/systems*`, "monitoring"),
-  rule("PUT", `${API}/options`, "monitoring"),
-  rule("*", `${API}/lookups`, "monitoring"),
+  pageRule(areas, "*", `${API}/checks`, "checks"),
+  pageRule(areas, "*", `${API}/lookups`, "version-check"),
   rule("*", `${API}/parts/*`, "monitoring"),
   rule("*", `${API}/values/*`, "monitoring"),
   rule("PUT", `${API}/versions/*`, "monitoring"),
@@ -101,16 +102,23 @@ export function watchRoutes(options: {
         else if (method !== "GET") return new Response(null, { status: 405 });
         return json(monitor.lastCheck());
       }
-      if (area === "lookups" && !slug) {
-        if (method === "POST" && !(await monitor.lookUpNow())) return wrong("lookups");
-        if (method !== "GET" && method !== "POST") return new Response(null, { status: 405 });
-        return json(await monitor.lookups());
+      if (area === "checks" && !slug) {
+        if (method === "PUT") {
+          const given = readChecks(await bodyOf(request));
+          if (!given) return wrong("checks");
+          await monitor.setOptions(given);
+        } else if (method !== "GET") return new Response(null, { status: 405 });
+        return json(await monitor.checks());
       }
-      if (area === "options" && method === "PUT") {
-        const given = readOptions(await bodyOf(request));
-        if (!given) return wrong("options");
-        await monitor.setOptions(given);
-        return new Response(null, { status: 204 });
+      if (area === "lookups" && !slug) {
+        if (method === "PUT") {
+          const given = readLookups(await bodyOf(request));
+          if (!given) return wrong("lookups");
+          await monitor.setOptions(given);
+        } else if (method === "POST") {
+          if (!(await monitor.lookUpNow())) return wrong("lookups");
+        } else if (method !== "GET") return new Response(null, { status: 405 });
+        return json(await monitor.lookups());
       }
       if (area === "systems" && !slug && method === "GET")
         return json(await monitor.selection(await language(request)));

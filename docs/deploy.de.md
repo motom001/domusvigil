@@ -44,7 +44,7 @@ Eine Störung zählt erst, wenn drei Abfragen hintereinander sie gesehen haben, 
 | die Registry eines Images (Docker Hub, ghcr.io …) | welche Version die neueste ist, täglich, wenn nicht geändert          | Namen der Images, die du nutzt |
 | `api.github.com`                                  | das neueste Release einer bekannten App, täglich, wenn nicht geändert | Namen der Apps, die du nutzt   |
 
-Die letzten beiden kennen auch die Adresse deines Anschlusses. Abschalten kannst du sie unter **Werkbank → Überwachung → Wie oft und was**; dann kennt DomusVigil eine neuere Version nur, wo das System selbst sie meldet.
+Die letzten beiden kennen auch die Adresse deines Anschlusses. Abschalten kannst du sie unter **Werkbank → Einstellungen → Versionsprüfung**; dann kennt DomusVigil eine neuere Version nur, wo das System selbst sie meldet.
 
 ## Datenordner und Sicherung
 

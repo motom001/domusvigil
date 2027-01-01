@@ -34,4 +34,4 @@ Bei einem Tag wie `latest` vergleicht es das Image dahinter, bei einer festen Ve
 
 Die Nummern kommen aus dem Image selbst oder aus der Liste der Tags bei Docker Hub, die Änderungen aus den Veröffentlichungen auf GitHub.
 
-Die gefragten Stellen erfahren, nach welchen Images gefragt wird, und sehen die Adresse deines Anschlusses. Möchtest du das nicht, schalte es unter **Werkbank → Überwachung → Wie oft und was** ab. Dann steht bei diesen Containern, dass die Suche ausgeschaltet ist.
+Die gefragten Stellen erfahren, nach welchen Images gefragt wird, und sehen die Adresse deines Anschlusses. Möchtest du das nicht, schalte es unter **Werkbank → Einstellungen → Versionsprüfung** ab. Dann steht bei diesen Containern, dass die Suche ausgeschaltet ist.
