@@ -1,5 +1,5 @@
 /** Workbench: what is watched, by connection, because connections are what is set up there. */
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   Disclosure,
   EntryList,
@@ -23,10 +23,11 @@ import {
   type Selection,
   type System,
   type SystemChoice,
+  toSlug,
 } from "../shared/watch.ts";
 import { changed, send, useWatch } from "./home.ts";
 import { Lookups } from "./Lookups.tsx";
-import { valueText } from "./parts.tsx";
+import { ValueName, valueText } from "./parts.tsx";
 
 const OPTIONS = "options";
 const barTexts = ({ language }: Texts) =>
@@ -256,8 +257,9 @@ function OptionsForm({
   );
 }
 
-const choiceOf = ({ watch, items, values }: System): SystemChoice => ({
+const choiceOf = ({ watch, address, items, values }: System): SystemChoice => ({
   watch,
+  address,
   items: items.map(({ key, watch: on, mayBeOff, service }) => ({
     key,
     watch: on,
@@ -349,6 +351,14 @@ function SystemForm({
   const unread = system.items.some((item) => item.light === "good")
     ? undefined
     : system.items.find((item) => item.trouble)?.trouble;
+  // Who comes from a fault lands at its entry. The browser cannot: the table was not there yet.
+  useEffect(() => {
+    const row = document.getElementById(window.location.hash.slice(1));
+    if (!row) return;
+    row.classList.add("app-table__here");
+    row.scrollIntoView({ block: "center" });
+    row.querySelector<HTMLElement>("button, input, select")?.focus({ preventScroll: true });
+  }, []);
   const onOff = switchTexts(texts);
   // "May be off: Off" would puzzle.
   const yesNo = { ...onOff, on: t("monitoring.yes"), off: t("monitoring.no") };
@@ -370,6 +380,19 @@ function SystemForm({
         onChange={(watch) => setForm({ ...form, watch })}
       />
       <About system={system} t={t} />
+      <div className="app-form app-address">
+        <label className="app-field">
+          <span>{t("monitoring.address")}</span>
+          <input
+            type="url"
+            maxLength={500}
+            placeholder={system.usualAddress || "https://"}
+            value={form.address}
+            onChange={(event) => setForm({ ...form, address: event.target.value })}
+          />
+          <small className="app-quiet">{t("monitoring.address-hint")}</small>
+        </label>
+      </div>
       <h2 className="app-title">{t("monitoring.entries")}</h2>
       <p className="app-quiet app-lead">{t("monitoring.entries-lead")}</p>
       <div className="app-scroll">
@@ -390,7 +413,7 @@ function SystemForm({
               // New since the form was opened.
               if (!own) return null;
               return (
-                <tr key={key}>
+                <tr key={key} id={toSlug(key)}>
                   <th scope="row">{name}</th>
                   <td>
                     <ItemNow item={item} t={t} />
@@ -485,8 +508,10 @@ function SystemForm({
                       </span>
                     );
                   return (
-                    <tr key={row.key}>
-                      <th scope="row">{row.name}</th>
+                    <tr key={row.key} id={toSlug(row.key)}>
+                      <th scope="row">
+                        <ValueName name={row.name} link={row.link} t={t} />
+                      </th>
                       <td>
                         {valueText(row.value, row.unit, texts)}{" "}
                         {row.odd && (

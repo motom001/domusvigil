@@ -14,7 +14,7 @@ When a system does not answer, it gives no values either. The page then says so 
 
 ## A container may be off
 
-Some containers run only at night or only when needed. Switch on **May be off**. When it is stopped it stays green and says "off, as intended". When it is broken for another reason, you still learn of it.
+Some containers run only at night or only when needed. Switch on **May be off**. When it is stopped it stays green and says "off, as intended". When it is broken for another reason, you still learn of it. For a stopped container, the first step under "What you can do" leads straight here, to its row.
 
 ## Do not watch something
 
@@ -31,6 +31,14 @@ With two connections of the same kind, such as an old and a new Home Assistant, 
 When a system has values, such as storage used, they stand below the entries. **Normal from** and **Normal up to** decide when a value becomes noticeable, in the unit beside the field. An empty field takes the usual limit, shown in it in grey.
 
 A value that is yes or no has one choice instead: which of the two is normal. When something is meant to stay off, choose **No**, and DomusVigil reports it as soon as it is on.
+
+## Jump straight into the system
+
+Enter under **Address in the browser** where you open the system yourself, such as `https://homeassistant.example.org`. From then on the name of a value is a link, here and on its page, and an entry shows **Open in …**.
+
+- **Home Assistant:** “Devices not reachable” opens the list of entities, filtered by “unavailable”. It has more rows than DomusVigil counts devices, because most devices have several entities. Updates, repairs, integrations and devices open their own page. Integrations that do not load are marked there; Home Assistant has no filter for them.
+- **GitHub:** The links work without an address and lead to the Dependabot alerts, pull requests and issues of the repository.
+- **Other systems** open their start page.
 
 ## How often DomusVigil looks
 

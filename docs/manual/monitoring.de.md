@@ -14,7 +14,7 @@ Antwortet ein System nicht, liefert es auch keine Messwerte. Die Seite sagt das 
 
 ## Ein Container darf aus sein
 
-Manche Container laufen nur nachts oder nur bei Bedarf. Schalte **Darf aus sein** ein. Ist er gestoppt, bleibt er grün, mit dem Hinweis „aus, so gewollt“. Ist er aus einem anderen Grund gestört, erfährst du es trotzdem.
+Manche Container laufen nur nachts oder nur bei Bedarf. Schalte **Darf aus sein** ein. Ist er gestoppt, bleibt er grün, mit dem Hinweis „aus, so gewollt“. Ist er aus einem anderen Grund gestört, erfährst du es trotzdem. Bei einem gestoppten Container führt der erste Schritt unter „Was du tun kannst“ direkt hierher, in seine Zeile.
 
 ## Etwas nicht überwachen
 
@@ -31,6 +31,14 @@ Bei zwei Verbindungen derselben Art, etwa einem alten und einem neuen Home Assis
 Hat ein System Messwerte, etwa belegten Speicher, stehen sie unter den Einträgen. **Normal ab** und **Normal bis** legen fest, wann ein Wert auffällig wird, in der Einheit neben dem Feld. Ein leeres Feld übernimmt die übliche Grenze, die grau darin steht.
 
 Bei einem Messwert, der nur ja oder nein sein kann, wählst du stattdessen, was davon normal ist. Soll etwas dauerhaft aus bleiben, wähle **Nein**. Sobald es an ist, meldet DomusVigil es.
+
+## Direkt ins System springen
+
+Trage unter **Adresse im Browser** ein, unter welcher Adresse du das System selbst öffnest, etwa `https://homeassistant.example.org`. Danach ist der Name eines Messwerts ein Link, hier und auf seiner Seite, und an einem Eintrag steht **In … öffnen**.
+
+- **Home Assistant:** „Nicht erreichbare Geräte“ öffnet die Liste der Entitäten, gefiltert auf „nicht verfügbar“. Dort stehen mehr Zeilen, als DomusVigil Geräte zählt, denn ein Gerät hat meist mehrere Entitäten. Updates, Reparaturen, Integrationen und Geräte öffnen ihre eigene Seite. Integrationen, die nicht laden, sind dort markiert; einen Filter dafür hat Home Assistant nicht.
+- **GitHub:** Die Links gehen ohne Adresse, zu den Dependabot-Warnungen, Pull Requests und Issues des Repositorys.
+- **Andere Systeme** öffnen ihre Startseite.
 
 ## Wie oft DomusVigil nachsieht
 

@@ -1,0 +1,72 @@
+/**
+ * Ways from an entry or a value straight into the system it comes from, to the list behind the number where
+ * the system has an address for it. CustosHome names no address, so a person enters it in the Workbench.
+ */
+import type { Item, Sensor, Source } from "./home.ts";
+
+/** Where a system is for everyone, so nobody has to enter it. */
+const USUAL: Readonly<Record<string, string>> = { github: "https://github.com" };
+
+/** Empty for a system that is somewhere else in every home. */
+export const usualAddress = ({ package: id }: Pick<Source, "package">) => USUAL[id] ?? "";
+
+/** An address a browser may open: without query, name and password; null when it is none. */
+export function readAddress(input: unknown): string | null {
+  if (typeof input !== "string" || input.length > 500 || !URL.canParse(input.trim())) return null;
+  const url = new URL(input.trim());
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return null;
+  return url.origin + url.pathname.replace(/\/+$/u, "");
+}
+
+/**
+ * The pages of Home Assistant 2026.12. Its list of devices cannot be filtered by "not reachable", its list
+ * of entities can; integrations have no filter, those that do not load are marked there.
+ */
+const HOME_ASSISTANT: Readonly<Record<string, string>> = {
+  updates: "/config/updates",
+  repairs: "/config/repairs",
+  failed_integrations: "/config/integrations/dashboard",
+  devices: "/config/devices/dashboard",
+  unreachable: "/config/entities?status=unavailable",
+};
+
+const GITHUB: Readonly<Record<string, string>> = {
+  alerts: "/security/dependabot",
+  pulls: "/pulls",
+  issues: "/issues",
+  new_issues: `/issues?q=${encodeURIComponent("is:issue sort:created-desc")}`,
+};
+
+const REPOSITORY = /^github:([\w.-]+\/[\w.-]+)(?:\/(\w+))?$/u;
+
+const baseOf = (source: Source, address: string | undefined) => address ?? usualAddress(source);
+
+export function valueLink({ id, source }: Sensor, address?: string): string | undefined {
+  const base = baseOf(source, address);
+  if (!base) return undefined;
+  if (source.package === "home_assistant") {
+    // It always lives at the root, also when somebody copied the address of one of its pages.
+    const { origin } = new URL(base);
+    return origin + (HOME_ASSISTANT[id.replace(/^home_assistant:/u, "")] ?? "");
+  }
+  if (source.package === "github") {
+    const [, repository, what = ""] = REPOSITORY.exec(id) ?? [];
+    return repository ? `${base}/${repository}${GITHUB[what] ?? ""}` : base;
+  }
+  return base;
+}
+
+/** A container is no page of Docker, so it has no way of its own. */
+export function itemLink(item: Item, address?: string): string | undefined {
+  const { id, kind, source, status } = item;
+  const base = baseOf(source, address);
+  if (!base || kind === "container") return undefined;
+  if (source.package === "home_assistant") return new URL(base).origin;
+  if (source.package === "github") {
+    const [, repository] = REPOSITORY.exec(id) ?? [];
+    // What CustosHome finds wrong with a repository are its Dependabot alerts.
+    const up = status === "degraded" || status === "down";
+    return repository ? `${base}/${repository}${up ? "/security/dependabot" : ""}` : base;
+  }
+  return base;
+}

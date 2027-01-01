@@ -25,6 +25,7 @@ import {
   sourceKey,
   toSlug,
 } from "./home.ts";
+import { itemLink, usualAddress, valueLink } from "./links.ts";
 import { type Kept, type Mark, type Memory, OWN, type Skip } from "./memory.ts";
 import { type Found, isFixed, lookupKey, newerThan, newsLink, runningVersion } from "./newest.ts";
 import type { Settings } from "./settings.ts";
@@ -253,6 +254,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     const { item } = kept;
     const off = isOff(entry);
     const cause = causeOf(entry);
+    const link = itemLink(item, settings.sources[sourceKey(item.source)]?.address);
     const rows = valuesOf(key);
     const own: Light =
       failure || cause ? "muted" : off ? "good" : isQuiet(entry) ? "muted" : LIGHT[kept.status];
@@ -289,6 +291,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
       ...(isQuiet(entry) && kept.quietUntil && !byValue ? { quietUntil: kept.quietUntil } : {}),
       ...(kept.gone ? { gone: true } : {}),
       source: item.source.name,
+      ...(link ? { link } : {}),
       ...(isOneOfSeveral(item) ? { oneOfSeveral: true } : {}),
       ...(item.image?.name
         ? { image: item.image.name + (item.image.tag ? `:${item.image.tag}` : "") }
@@ -351,6 +354,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     const own = values.filter((v) => v.entry.key === of);
     return own.map(({ key, sensor, min, max, is, odd, known, mark }): ValueRow => {
       const quiet = mark?.quietUntil !== undefined && mark.quietUntil > now;
+      const link = valueLink(sensor, settings.sources[sourceKey(sensor.source)]?.address);
       return {
         id: toSlug(key),
         name: isGerman(language) ? sensor.name_de : sensor.name,
@@ -360,6 +364,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         ...(max === undefined ? {} : { max }),
         ...(typeof is === "boolean" ? { is } : {}),
         odd,
+        ...(link ? { link } : {}),
         ...(odd && (known || quiet) ? { accepted: true as const } : {}),
         ...(mark?.known ? { known: mark.known } : {}),
         ...(quiet && mark?.quietUntil ? { quietUntil: mark.quietUntil } : {}),
@@ -429,6 +434,8 @@ export function selectionOf(
         .map((h) => (isGerman(language) ? h.de : h))
         .map(({ name, means }) => ({ name, means })),
       watch: !settings.sources[key]?.ignore,
+      address: settings.sources[key]?.address ?? "",
+      usualAddress: usualAddress(source),
       items: [],
       values: [],
     };
@@ -463,6 +470,7 @@ export function selectionOf(
   }
   for (const sensor of memory.sensors) {
     const own = settings.sensors[keyOf(sensor)];
+    const link = valueLink(sensor, settings.sources[sourceKey(sensor.source)]?.address);
     add(sensor.source, {
       values: [
         {
@@ -470,6 +478,7 @@ export function selectionOf(
           name: isGerman(language) ? sensor.name_de : sensor.name,
           value: sensor.value,
           unit: sensor.unit,
+          ...(link ? { link } : {}),
           watch: !own?.ignore,
           min: own?.min ?? null,
           max: own?.max ?? null,

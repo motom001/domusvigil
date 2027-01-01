@@ -83,6 +83,22 @@ describe("the work area", () => {
     expect(await screen.findByText(/Sam weiß Bescheid/u)).toBeTruthy();
   });
 
+  it("leads from a step to just this entry under Monitoring, but only those who manage", async () => {
+    const steps = ["Mit Absicht? Dann [nimm ihn heraus](monitoring)."];
+    const id = "docker~7C~7Cdocker~3Aapp";
+    const more = {
+      id,
+      troubles: [{ reason: "stopped", help: { name: "Aus", means: "Aus.", steps } }],
+    };
+    show(state(more), { view: "garden" });
+    const link = await screen.findByRole("link", { name: "nimm ihn heraus" });
+    expect(link.getAttribute("href")).toBe(`/workbench/monitoring/docker~7C#${id}`);
+    cleanup();
+    show(state(more), { view: "garden", manages: false });
+    expect(await screen.findByText("Mit Absicht? Dann nimm ihn heraus.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "nimm ihn heraus" })).toBeNull();
+  });
+
   it("opens the way out of a service, and offers its buttons only to those who manage", async () => {
     show(state(), { view: "garden" });
     expect(await screen.findByText("Er ist gestoppt.")).toBeTruthy();

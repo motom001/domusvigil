@@ -1,6 +1,7 @@
 /**
- * The way out for what DomusVigil finds itself. Everything else comes from the packages of CustosHome,
- * which know their systems.
+ * The way out for what DomusVigil finds itself, and where its own Workbench is part of the way. Everything
+ * else comes from the packages of CustosHome, which know their systems. `[words](monitoring)` in a step leads
+ * to the entry under Monitoring.
  */
 import type { Trouble } from "../../shared/watch.ts";
 import type { Help, Item, Reason } from "./home.ts";
@@ -18,16 +19,16 @@ const OWN_HELP: Readonly<Record<string, { readonly en: Words; readonly de: Words
       name: "No longer there",
       means: "It was there before, but the system does not name it any more.",
       steps: [
-        "If you removed or renamed it, press “Forget”.",
-        "Otherwise start or create it again, for a container with its compose file.",
+        "Did you remove or rename it? Then press “Forget”.",
+        "If not, start or create it again, a container with its compose file.",
       ],
     },
     de: {
       name: "Nicht mehr da",
       means: "Bisher war es da, aber das System nennt es nicht mehr.",
       steps: [
-        "Hast du es entfernt oder umbenannt, drücke „Vergessen“.",
-        "Sonst starte es oder lege es neu an, einen Container mit seiner Compose-Datei.",
+        "Hast du es entfernt oder umbenannt? Dann drücke „Vergessen“.",
+        "Wenn nicht, starte es oder lege es neu an, einen Container mit seiner Compose-Datei.",
       ],
     },
   },
@@ -45,8 +46,8 @@ const OWN_HELP: Readonly<Record<string, { readonly en: Words; readonly de: Words
       means:
         "CustosHome hat von diesem System keine Antwort bekommen. Vielleicht läuft es trotzdem.",
       steps: [
-        "Das System selbst öffnen und sehen, ob es funktioniert.",
-        "In der Werkbank von CustosHome die Verbindung ansehen.",
+        "Öffne das System selbst und sieh nach, ob es funktioniert.",
+        "Sieh dir in der Werkbank von CustosHome die Verbindung an.",
       ],
     },
   },
@@ -59,7 +60,7 @@ const OWN_HELP: Readonly<Record<string, { readonly en: Words; readonly de: Words
     de: {
       name: "Lässt sich nicht prüfen",
       means: "Das System, das darüber Auskunft gibt, lässt sich gerade nicht lesen.",
-      steps: ["Zuerst dort die Störung beheben, dann kommt die Auskunft von selbst wieder."],
+      steps: ["Behebe zuerst dort die Störung. Dann kommt die Auskunft von selbst wieder."],
     },
   },
   [OWN.noSource]: {
@@ -69,7 +70,7 @@ const OWN_HELP: Readonly<Record<string, { readonly en: Words; readonly de: Words
       steps: [
         "Look in CustosHome whether the connection still exists.",
         "Look under Rights there whether the API key of DomusVigil may read its service tools.",
-        "If you removed the connection, press “Forget”.",
+        "Did you remove the connection? Then press “Forget”.",
       ],
     },
     de: {
@@ -77,9 +78,35 @@ const OWN_HELP: Readonly<Record<string, { readonly en: Words; readonly de: Words
       means:
         "CustosHome nennt diese Verbindung nicht mehr, oder DomusVigil darf sie nicht mehr lesen.",
       steps: [
-        "In CustosHome nachsehen, ob es die Verbindung noch gibt.",
-        "Dort unter Berechtigungen prüfen, ob der API-Schlüssel von DomusVigil die service-Werkzeuge lesen darf.",
-        "Hast du die Verbindung entfernt, drücke „Vergessen“.",
+        "Sieh in CustosHome nach, ob es die Verbindung noch gibt.",
+        "Prüfe dort unter Berechtigungen, ob der API-Schlüssel von DomusVigil die service-Werkzeuge lesen darf.",
+        "Hast du die Verbindung entfernt? Dann drücke „Vergessen“.",
+      ],
+    },
+  },
+};
+
+/** By package and reason: here the way leads through DomusVigil, which its package cannot know. */
+const BETTER: typeof OWN_HELP = {
+  "docker stopped": {
+    en: {
+      name: "Container does not run",
+      means:
+        "The container is stopped. Exit code 0 means that it ended by itself or was stopped, any other one an error.",
+      steps: [
+        "Did you stop it on purpose? Then [allow it to be off, or take it out of the monitoring](monitoring).",
+        "If not, look for the last error in the log of the container.",
+        "Start the container again.",
+      ],
+    },
+    de: {
+      name: "Container läuft nicht",
+      means:
+        "Der Container ist gestoppt. Exit-Code 0 heißt, er hat sich selbst beendet oder wurde gestoppt, jeder andere steht für einen Fehler.",
+      steps: [
+        "Hast du ihn mit Absicht gestoppt? Dann [erlaube ihm, aus zu sein, oder nimm ihn aus der Überwachung](monitoring).",
+        "Wenn nicht, sieh im Log des Containers nach dem letzten Fehler.",
+        "Starte den Container wieder.",
       ],
     },
   },
@@ -95,7 +122,7 @@ export function troubleOf(
   language: string,
 ): Trouble {
   const german = isGerman(language);
-  const own = OWN_HELP[reason.id];
+  const own = OWN_HELP[reason.id] ?? BETTER[`${from} ${reason.id}`];
   const theirs = help.find((h) => h.package === from && h.reason === reason.id);
   const words = own ? own[german ? "de" : "en"] : german ? theirs?.de : theirs;
   return {

@@ -190,7 +190,7 @@ describe("the server", () => {
     const before = await state();
     const broken = before.services.flatMap((s) => s.parts).find((p) => p.light === "bad");
     expect(before.settled.map((s) => s.part.id)).not.toContain(broken?.id);
-    const off = { watch: false, items: [], values: [] };
+    const off = { watch: false, address: "", items: [], values: [] };
     expect((await send("/api/watch/systems/docker~7C", "PUT", off))?.status).toBe(204);
     expect((await state()).settled[0]).toMatchObject({
       end: "unwatched",

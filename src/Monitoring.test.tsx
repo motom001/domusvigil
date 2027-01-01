@@ -25,6 +25,8 @@ const selection: Selection = {
       package: "box",
       reports: [{ name: "Kein Signal", means: "Das Kabel ist lose." }],
       watch: true,
+      address: "",
+      usualAddress: "",
       items: [
         {
           key: "app",
