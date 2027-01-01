@@ -231,7 +231,17 @@ export function Step({
 }
 
 export const stepsOf = ({ part }: Found, { t }: Texts): readonly string[] => {
-  if (hasNewer(part)) return [t("version.step-1"), t("version.step-2"), t("version.step-3")];
+  const newer = part.versions?.filter(isNewer) ?? [];
+  if (newer.length) {
+    const inContainer = newer.filter((row) => row.also ?? row.tag);
+    const how =
+      inContainer.length === 0
+        ? "system"
+        : inContainer.length < newer.length
+          ? "both"
+          : "container";
+    return [t("version.step-1"), t("version.step-2"), t(`version.step-3-${how}`)];
+  }
   if (part.byValue) return [t("value.odd-step-1"), t("value.odd-step-2")];
   return part.troubles[0]?.help?.steps ?? [];
 };

@@ -846,7 +846,9 @@ describe("newer versions", () => {
     expect([mine?.version, its?.version]).toEqual([page?.versions?.[0], page?.versions?.[0]]);
     // Both say the same: one line for two entries.
     const reported = { ...app, reported: { update: true, version: "6.3.0.112" } };
-    expect(seen(reported).at(-1)?.versions).toMatchObject([{ also: toSlug(keyOf(container)) }]);
+    expect(seen(reported).at(-1)?.versions).toMatchObject([
+      { also: { id: toSlug(keyOf(container)), newer: "6.3.0.112" } },
+    ]);
     // Another version is another program.
     expect(seen({ ...app, version: "5.9.1" }).at(-1)?.versions?.[0]?.running).toBe("6.3");
     // Why nothing is known about a newer one.
@@ -856,6 +858,40 @@ describe("newer versions", () => {
     expect(parts(see(remember(EMPTY, answer([app]), at(0)))).map((p) => p.version?.why)).toEqual([
       "silent",
     ]);
+  });
+
+  it("join what GitHub and the image say about one app, and skip both", () => {
+    const app = thing(source("adguard_home"), "server", {
+      version: "v1.0.2",
+      lookup: { from: "github", repo: "AdguardTeam/AdGuardHome" },
+    });
+    const container = thing(DOCKER, "dns/adguard", {
+      ...image("adguard/adguardhome"),
+      version: "v1.0.2",
+      lookup: { from: "image", image: "docker.io/adguard/adguardhome", tag: "latest" },
+    });
+    const memory = remember(EMPTY, answer([app, container]), at(0));
+    const page = (named: string | null, skipped: Memory["skipped"] = {}) => {
+      const looked = {
+        [lookupKey(app.lookup!)]: { at: at(0), digests: [], found: { version: "v1.0.3" } },
+        [lookupKey(container.lookup!)]: {
+          at: at(0),
+          digests: ["sha256:0a"],
+          found: { digest: "sha256:0b", version: named },
+        },
+      };
+      return parts(see({ ...memory, skipped }, { looked })).at(-1)?.versions;
+    };
+    // The image writes the number with or without "v", or not at all.
+    for (const named of ["v1.0.3", "1.0.3", null])
+      expect(page(named)).toMatchObject([
+        { newer: "v1.0.3", by: "release", also: { newer: named ?? "" } },
+      ]);
+    expect(page("1.0.4")).toHaveLength(2);
+    const mine = { [keyOf(app)]: { by: "Sam", at: at(1), version: "v1.0.3" } };
+    const its = { [keyOf(container)]: { by: "Sam", at: at(1), version: "1.0.3" } };
+    expect(page("1.0.3", mine)?.[0]?.skipped).toBeUndefined();
+    expect(page("1.0.3", { ...mine, ...its })?.[0]?.skipped).toMatchObject({ by: "Sam" });
   });
 
   it("name whom they ask", () => {

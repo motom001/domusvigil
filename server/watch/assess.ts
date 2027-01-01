@@ -73,6 +73,8 @@ const isSkipped = (skip: Skip, newer: string, found: Found | undefined) =>
   (newer !== "" && newer === skip.version) ||
   (skip.digest !== undefined && skip.digest === found?.digest);
 
+const plain = (version: string | null) => version?.replace(/^v(?=\d)/u, "");
+
 /** How it is known that there is something newer. */
 function saidBy({ reported, lookup }: Item): NonNullable<VersionRow["by"]> {
   if (reported) return "system";
@@ -331,15 +333,16 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     if (!mine || !its || differ(mine.running, its.running)) return null;
     const running = mine.running ?? its.running;
     // Another image with the version that runs already: only its tag tells the two apart.
-    if (its.newer && its.newer === running) return null;
+    if (its.newer && plain(its.newer) === plain(running)) return null;
     const ids = [mine.id, its.id];
     const only = mine.newer === null ? (its.newer !== null || mine.why ? its : mine) : mine;
     if (mine.newer === null || its.newer === null)
       return { ids, row: { ...only, name: mine.name, running } };
-    if (mine.newer !== its.newer) return null;
+    // A container may know only that there is another image, and "1.0.3" is "v1.0.3".
+    if (!mine.newer || (its.newer && plain(mine.newer) !== plain(its.newer))) return null;
     const { skipped, ...row } = mine;
     const both = skipped && its.skipped ? { skipped } : {};
-    return { ids, row: { ...row, running, also: its.id, ...both } };
+    return { ids, row: { ...row, running, also: { id: its.id, newer: its.newer }, ...both } };
   }
 
   /** What to say about each entry, and every version once. */
@@ -389,7 +392,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     const rows = all.filter((row) => row.newer !== null);
     if (!rows.length) return [];
     const concerned = own.filter(({ key }) =>
-      rows.some((row) => [row.id, row.also].includes(toSlug(key))),
+      rows.some((row) => [row.id, row.also?.id].includes(toSlug(key))),
     );
     const sources = [...new Set(concerned.map(({ kept }) => kept.item.source.name))];
     return [
