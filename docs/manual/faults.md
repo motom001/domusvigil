@@ -45,7 +45,7 @@ CustosHome does not name the entry any more. If you removed or renamed it, press
 
 Values stand on the page of the entry they belong to. For values this works for each one by itself: **More** beside the value opens "I know about it", muting and notes. An example is a spare handset of the FRITZ!Box that is not connected and is not meant to be.
 
-**Show which ones** below a value lists the entries behind the number, such as devices that are not reachable, integrations that do not load or waiting updates. Where the system has a page for an entry, its name is a link. The list is there as soon as the package in CustosHome names the entries.
+**Show which ones** below a value lists the entries behind the number, such as devices that are not reachable, integrations that do not load or waiting updates. Where the system has a page for an entry, the arrow ↗ beside its name leads there. The list is there as soon as the package in CustosHome names the entries.
 
 - A known value no longer makes its entry noticeable. It stays in the list, with "known" and your note. All other values are still watched.
 - Unlike with a whole entry the mark stays, also when all was well in between, until you choose **No longer known**.

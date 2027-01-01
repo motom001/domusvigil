@@ -149,7 +149,7 @@ export const limitText = (limit: number, unit: string | null, language: string):
     ? hoursText(language, inHours(limit))
     : limit.toLocaleString(language) + (unit ? ` ${unit}` : "");
 
-/** The name of a value, and with an address the way to what is behind it. */
+/** The name of a value, and with an address an arrow that leads to what is behind it. */
 export const ValueName = ({
   name,
   link,
@@ -160,15 +160,20 @@ export const ValueName = ({
   readonly t: Texts["t"];
 }) =>
   link ? (
-    <a
-      href={link}
-      target="_blank"
-      rel="noreferrer"
-      title={t("value.open")}
-      aria-label={`${name}: ${t("value.open")}`}
-    >
-      {name} <span aria-hidden="true">↗</span>
-    </a>
+    <>
+      {name}
+      {"\u00a0"}
+      <a
+        className="app-jump"
+        href={link}
+        target="_blank"
+        rel="noreferrer"
+        title={t("value.open")}
+        aria-label={`${name}: ${t("value.open")}`}
+      >
+        ↗
+      </a>
+    </>
   ) : (
     name
   );
