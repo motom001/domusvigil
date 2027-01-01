@@ -26,9 +26,21 @@ Ein Passwort allein lässt sich erraten oder stehlen. Unter **Werkbank → Einst
 
 Die Pflicht gilt ab der nächsten Anmeldung: Wer sie noch nicht erfüllt, sieht nur die Einrichtung, bis sie erledigt ist. Wer schon angemeldet ist, arbeitet weiter und bekommt einen Hinweis.
 
-**Damit du dich nicht aussperrst:** Richte zuerst für dich selbst einen Passkey ein, am besten einen zweiten auf einem anderen Gerät. Wer den Anmeldeschutz verwaltet, kann die Pflicht für Verwaltende auch auf der Einrichtungsseite nach der Anmeldung noch ausschalten.
+**Damit du dich nicht aussperrst:** Richte zuerst für dich selbst einen Passkey ein, am besten einen zweiten auf einem anderen Gerät. Wer den Anmeldeschutz verwaltet, kann die Pflicht für Admins auch nach der Anmeldung noch ausschalten, auf der Seite, die das Einrichten verlangt.
 
 **Gerät verloren?** Ein Admin öffnet **Werkbank → Benutzer**, wählt die Person und setzt dort den zweiten Faktor oder die Passkeys zurück. Kommt kein Admin mehr hinein, hilft der [Notfallzugang](problems.de.md#kein-admin-kann-sich-mehr-anmelden).
+
+## Mit einem Anbieter anmelden
+
+Wer schon ein Konto bei Google, Microsoft Entra ID, Keycloak, Authentik oder Authelia hat, kann sich damit anmelden. Richte es unter **Werkbank → Einstellungen → Anmeldeschutz → Anmeldung über einen Anbieter** ein. Dort steht auch die Weiterleitungs-URI, die der Anbieter braucht. Was beim Anbieter einzutragen ist, erklärt die [Anleitung der Basis-App](https://github.com/motom001/basis-app/blob/main/docs/manual/oidc.de.md#beim-anbieter).
+
+- DomusVigil erkennt eine Person an ihrer bestätigten E-Mail-Adresse. Wer kein Konto hat, kommt nicht hinein, außer du erlaubst das Anlegen.
+- Auch hier gilt, was du vorschreibst: Passkey oder zweiter Faktor.
+- Der Anbieter sieht, wer sich wann anmeldet, aber nichts von deinem Zuhause.
+
+## Falsche Passwörter und Sperren
+
+Nach zu vielen Fehlversuchen sperrt DomusVigil die Anmeldung für eine Weile. Unter **Anmeldeschutz** stellst du ein, ab wann und wie lange, welche Adressen nie gesperrt werden, und hebst eine Sperre auf.
 
 ## Mein Konto
 

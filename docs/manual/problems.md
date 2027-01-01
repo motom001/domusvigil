@@ -44,14 +44,15 @@ If the log is gone and nothing is set up yet, start over: `docker compose down -
 Password forgotten, phone gone, passkey does not fit any more: whoever can reach the server that runs DomusVigil opens the access again. Put in the e-mail address of your admin account:
 
 ```sh
-docker compose exec --user node domusvigil sh -c 'echo "EMERGENCY_ACCESS admin@example.org" > /data/RESCUE'
+owner=$(docker compose exec -T domusvigil stat -c %u:%g /data)
+docker compose exec --user "$owner" domusvigil sh -c 'echo "EMERGENCY_ACCESS admin@example.org" > /data/RESCUE'
 # half a minute later the link is in the file
-docker compose exec --user node domusvigil cat /data/RESCUE
+docker compose exec --user "$owner" domusvigil cat /data/RESCUE
 ```
 
 Open the link and set a new password. It works once and for 15 minutes. Every sign-in of this account ends, its second factor and its passkeys are removed; what is required you set up again afterwards. Without an e-mail address after the word, a new admin is made.
 
-If `/data` is a folder of your server, you can also make and read the file `RESCUE` right there. If the folder belongs to another user, use their number instead of `node` (`ls -n` shows it).
+If `/data` is a folder of your server, you can also make and read the file `RESCUE` right there.
 
 ## What DomusVigil did
 

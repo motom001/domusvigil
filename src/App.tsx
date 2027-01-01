@@ -7,7 +7,6 @@ import {
   CONNECTION_BAR_TEXTS_DE,
   CONNECTION_BAR_TEXTS_EN,
   ConnectionBar,
-  Notice,
   type Reachability,
   QUESTION_TEXTS_DE,
   QUESTION_TEXTS_EN,
@@ -29,6 +28,7 @@ import {
   Overview,
   PHONE_UP_TO,
   RegionPage,
+  SetUpNotice,
   UserDetail,
   UserList,
   UsersLead,
@@ -67,7 +67,7 @@ import {
 import { repository } from "../package.json";
 import { isAccountPage } from "../shared/account.ts";
 import { APP, STORAGE_PREFIX } from "../shared/app.ts";
-import { areas, entryMovedTo, PROTECTION } from "../shared/areas.ts";
+import { areas, entryMovedTo } from "../shared/areas.ts";
 import { TEXTS } from "../shared/texts.ts";
 import { isWorkPage, WORK, workPlace } from "../shared/work.ts";
 import { AccountWindow } from "./Account.tsx";
@@ -76,8 +76,6 @@ import { ConnectionPage } from "./Connection.tsx";
 import { FreshnessOverview } from "./Freshness.tsx";
 import { VersionCheckPage } from "./Lookups.tsx";
 import { MonitoringPage, SystemList } from "./Monitoring.tsx";
-import { ProtectionPage } from "./Protection.tsx";
-import { setUpHref, useDuty } from "./sign-in-duty.ts";
 import { signOut } from "./sign-out.ts";
 import { StatusPage } from "./Status.tsx";
 import { version } from "./version.ts";
@@ -88,6 +86,8 @@ export interface Me {
   /** Address of the profile picture; null shows the initials. */
   readonly picture?: string | null | undefined;
   readonly adminAreas: readonly string[] | null;
+  /** Required by the sign-in protection and not set up yet. */
+  readonly setUp?: "passkey" | "second-factor" | null;
 }
 
 /** May this person change what is watched, and start a check? */
@@ -142,8 +142,6 @@ export function App({
   const german = language.startsWith("de");
   const account = below.covered;
   const brand = look.look?.brand;
-  // Set up in "My account", so look again when it opens or closes.
-  const duty = useDuty(account);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -186,12 +184,7 @@ export function App({
         }}
         texts={german ? APP_BAR_TEXTS_DE : APP_BAR_TEXTS_EN}
       />
-      {duty?.state === "pending" && duty.needs && (
-        <Notice tone="warn">
-          {texts.t(`duty.pending.${duty.needs}`)}{" "}
-          <a href={setUpHref(duty)}>{texts.t("duty.pending.set-up")}</a>
-        </Notice>
-      )}
+      <SetUpNotice texts={texts} needs={me.setUp} />
       <main className="app-main">
         {working ? (
           <StatusPage
@@ -309,9 +302,6 @@ function WorkbenchPage({
           ),
           page: <UsersPage {...props} users={users} />,
         };
-      case PROTECTION:
-        // `titled` changes when "My account" opens over the page or closes.
-        return { page: <ProtectionPage texts={texts} narrow={narrow} when={titled} /> };
       case "region":
         return { page: <RegionArea {...props} /> };
       case "languages":
@@ -416,14 +406,8 @@ function UsersPage({
         onRemoved={() => router.go(href("users"))}
       />
     );
-  return (
-    <UsersLead texts={texts} narrow={narrow}>
-      <p className="app-protection-link">
-        {texts.t("protection.from-users")}{" "}
-        <a href={href(PROTECTION)}>{texts.t(`workbench.area.${PROTECTION}.name`)}</a>
-      </p>
-    </UsersLead>
-  );
+  // The Workbench shows the page of the sign-in protection by itself.
+  return <UsersLead texts={texts} narrow={narrow} />;
 }
 
 function RegionArea({ texts }: AreaProps) {

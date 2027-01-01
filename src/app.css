@@ -543,37 +543,3 @@ body {
 .app-table td:last-child > .ba-button {
   float: inline-end;
 }
-
-/* One step before the app opens (sign-in protection). */
-.app-duty {
-  box-sizing: border-box;
-  display: grid;
-  gap: 14px;
-  max-width: 34rem;
-  margin: 12vh auto 0;
-  padding: 20px;
-}
-
-.app-duty > * {
-  margin: 0;
-}
-
-.app-protection a,
-.app-protection-link a,
-.app > .ba-notice a {
-  color: var(--ba-accent);
-}
-
-.app-protection .ba-notice {
-  margin-top: 14px;
-}
-
-.app-protection > * {
-  max-width: 45rem;
-}
-
-/* The design is loaded with the app, so this page brings the colours of `shared/app.ts` itself. */
-.app-duty {
-  --ba-accent: light-dark(#8a2252, #b97a97);
-  --ba-accent-ink: light-dark(#ffffff, #111111);
-}

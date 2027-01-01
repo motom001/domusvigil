@@ -3,12 +3,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { memoryStore, setPasswordTestParameters } from "@basis-app/server";
-import { DUTY, REQUIREMENTS } from "../shared/duty.ts";
+import { areas } from "../shared/areas.ts";
 import { createApp } from "./app.ts";
 
 const ORIGIN = "https://vigil.example.org";
 const PASSWORD = "a made-up password 42";
 const ADMIN = "admin@example.org";
+const REQUIREMENTS = {
+  passkey: "/api/passkeys/requirement",
+  "second-factor": "/api/account/second-factor/requirement",
+};
 
 describe("sign-in protection", () => {
   const folder = mkdtempSync(join(tmpdir(), "domusvigil-rescue-"));
@@ -89,43 +93,28 @@ describe("sign-in protection", () => {
     await signIn();
   });
 
-  it("asks for nothing as long as nothing is required", async () => {
-    expect(await json(DUTY)).toEqual({
-      state: "ok",
-      needs: null,
-      passkey: false,
-      secondFactor: false,
-      passkeyCounts: true,
-      manages: true,
-    });
-  });
-
   it.each(["passkey", "second-factor"] as const)(
-    "keeps everything closed after the next sign-in until the %s is there",
+    "opens nothing after the next sign-in until the %s is there",
     async (needs) => {
+      expect(await json("/api/account")).toMatchObject({ setUp: null });
       expect(await status(REQUIREMENTS[needs], "PUT", { admin: true })).toBe(200);
       // Who was signed in before goes on, with a notice.
-      expect(await json(DUTY)).toMatchObject({ state: "pending", needs });
+      expect(await json("/api/account")).toMatchObject({ setUp: needs });
       expect(await status("/api/watch/state")).toBe(200);
 
       await signIn();
-      expect(await json(DUTY)).toMatchObject({ state: "missing", needs });
       for (const path of [
         "/api/watch/state",
         "/api/workbench/frame",
         "/api/accounts",
-        "/api/account/sessions",
-        "/api/passkeys/accounts/x",
-        "/api/not-known",
+        "/api/account",
+        "/api/oidc",
       ])
-        expect(await status(path), path).toBe(403);
-      expect(await status("/api/watch/check", "POST", {})).toBe(403);
-      // The page with every account is the package's own; here only the empty page is left.
-      expect(await call("/admin/accounts")).toBeNull();
-      // What is needed to set it up, and out again.
-      for (const path of ["/api/account", "/api/passkeys", "/account/passkeys"])
-        expect(await status(path), path).toBe(200);
-      expect(await status("/account/second-factor")).toBe(200);
+        expect(await status(path), path).toBe(401);
+      const where = async (path: string) => (await call(path))?.headers.get("location");
+      expect(await where("/status")).toMatch(/^\/signin\?next=/u);
+      expect(await where("/signin")).toMatch(/^\/signin\/required/u);
+      expect(await status("/signin/required")).toBe(200);
       expect(await status("/signout", "POST", {}, true)).toBe(303);
     },
   );
@@ -133,19 +122,46 @@ describe("sign-in protection", () => {
   it("lets whoever manages it switch it off again, so nobody is shut out", async () => {
     await call(REQUIREMENTS.passkey, "PUT", { admin: true });
     await signIn();
-    expect(await status("/api/watch/state")).toBe(403);
-    expect(await status(REQUIREMENTS.passkey, "PUT", { admin: false })).toBe(200);
+    expect(await status("/api/watch/state")).toBe(401);
+    expect(await status("/signin/required", "POST", { action: "release" }, true)).toBe(303);
     expect(await status("/api/watch/state")).toBe(200);
   });
 
   it("leaves the requirement to those who manage this area", async () => {
     await invite("lea@example.org", ["monitoring"]);
     await signIn("lea@example.org");
-    for (const api of Object.values(REQUIREMENTS)) {
+    for (const api of Object.values(REQUIREMENTS))
       expect(await status(api, "PUT", { person: true })).toBe(403);
-      expect(await status(`${api}/`, "PUT", { person: true })).not.toBe(200);
-    }
-    expect(await json(DUTY)).toMatchObject({ manages: false });
+  });
+
+  it("stands under Settings, once", () => {
+    const found = areas.all().filter((area) => area.path === "sign-in-protection");
+    expect(found.map((area) => area.group)).toEqual(["settings"]);
+  });
+
+  it("shows who is locked out, and unlocks", async () => {
+    const own = cookie;
+    for (let i = 0; i < 5; i++) await signIn("lea@example.org", "wrong");
+    cookie = own;
+    const path = "/api/account/sign-in-protection";
+    const block = { kind: "pair", email: "lea@example.org", address: "127.0.0.1" };
+    expect(await json(path)).toMatchObject({ blocks: [block], address: "127.0.0.1" });
+    const answer = await call(`${path}/unlock`, "POST", block);
+    expect(await answer?.json()).toMatchObject({ blocks: [] });
+  });
+
+  it("offers a provider at sign-in once an admin has set it up", async () => {
+    const page = async () => {
+      const own = cookie;
+      cookie = "";
+      const text = await (await call("/signin"))?.text();
+      cookie = own;
+      return text;
+    };
+    expect(await page()).not.toContain("/signin/provider");
+    const provider = { issuer: "https://login.example.org", clientId: "vigil", enabled: true };
+    expect(await status("/api/oidc", "PUT", provider)).toBe(200);
+    expect(await page()).toContain("/signin/provider");
   });
 
   it("asks everyone else only when it is required of them", async () => {

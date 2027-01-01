@@ -62,8 +62,9 @@ Möchtest du mit DomusVigil [ungenutzte Images löschen](manual/versions.de.md#u
 | dein CustosHome                                   | Zustände, Versionen und Werte, ohne Änderung alle 5 Minuten           | den API-Schlüssel              |
 | die Registry eines Images (Docker Hub, ghcr.io …) | welche Version die neueste ist, täglich, wenn nicht geändert          | Namen der Images, die du nutzt |
 | `api.github.com`                                  | das neueste Release einer bekannten App, täglich, wenn nicht geändert | Namen der Apps, die du nutzt   |
+| dein Anbieter für die Anmeldung                   | nur wenn du ihn unter **Anmeldeschutz** einrichtest                   | wer sich wann anmeldet         |
 
-Die letzten beiden kennen auch die Adresse deines Anschlusses. Abschalten kannst du sie unter **Werkbank → Einstellungen → Versionsprüfung**; dann kennt DomusVigil eine neuere Version nur, wo das System selbst sie meldet.
+Registry und `api.github.com` kennen auch die Adresse deines Anschlusses. Abschalten kannst du sie unter **Werkbank → Einstellungen → Versionsprüfung**; dann kennt DomusVigil eine neuere Version nur, wo das System selbst sie meldet.
 
 ## Datenordner und Sicherung
 

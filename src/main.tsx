@@ -23,8 +23,6 @@ import { isAccountPage } from "../shared/account.ts";
 import { STORAGE_PREFIX } from "../shared/app.ts";
 import { isWorkPage } from "../shared/work.ts";
 import { App, type Me } from "./App.tsx";
-import { DutyPage } from "./Duty.tsx";
-import { loadDuty } from "./sign-in-duty.ts";
 import { version } from "./version.ts";
 
 // Every request of the page: a lost connection shows the bar on top, a lost sign-in the sign-in page.
@@ -46,14 +44,9 @@ const answer = await fetch("/api/account", { headers: { accept: "application/jso
 // Not signed in: `signInFetch` is on its way to the sign-in page already.
 if (answer.ok) {
   const me = (await answer.json()) as Me;
-  const duty = await loadDuty();
   createRoot(document.getElementById("root") as HTMLElement).render(
     <StrictMode>
-      {duty?.state === "missing" && duty.needs ? (
-        <DutyPage duty={{ ...duty, needs: duty.needs }} language={navigator.language} />
-      ) : (
-        <App router={router} reachability={reachability} me={me} />
-      )}
+      <App router={router} reachability={reachability} me={me} />
     </StrictMode>,
   );
 }
