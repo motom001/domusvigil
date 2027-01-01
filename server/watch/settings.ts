@@ -60,7 +60,9 @@ export function readOptions(input: unknown): Options | null {
 export function readChoice(input: unknown): SystemChoice | null {
   if (!isObj(input) || typeof input.watch !== "boolean") return null;
   if (!Array.isArray(input.items) || !Array.isArray(input.values)) return null;
-  const address = input.address === "" ? "" : readAddress(input.address);
+  // A page from before the update does not send it.
+  const given = input.address ?? "";
+  const address = given === "" ? "" : readAddress(given);
   if (address === null) return null;
   const limit = (x: unknown): x is number | null =>
     x === null || (typeof x === "number" && Number.isFinite(x));
