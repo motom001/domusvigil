@@ -612,12 +612,15 @@ function SystemForm({
             <input
               type="url"
               maxLength={500}
-              placeholder={system.usualAddress || "https://"}
+              placeholder={system.knownAddress || system.usualAddress || "https://"}
               value={form.address}
               onChange={(event) => setForm({ ...form, address: event.target.value })}
             />
             <small className="app-quiet">
-              {t("monitoring.address-hint", { name: system.name })}
+              {t(system.knownAddress ? "monitoring.address-known" : "monitoring.address-hint", {
+                name: system.name,
+                address: system.knownAddress,
+              })}
             </small>
           </label>
         </div>

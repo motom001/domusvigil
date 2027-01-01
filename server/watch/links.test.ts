@@ -97,4 +97,16 @@ describe("the way into the system", () => {
     });
     expect(JSON.stringify(see(USUAL))).not.toContain("link");
   });
+
+  it("takes the address CustosHome says, unless a person entered another one", () => {
+    const told: Source = { ...HOME, address: "https://told.example.org" };
+    const core = item(told, "home_assistant:core");
+    expect(itemLink(core)).toBe("https://told.example.org");
+    expect(itemLink(core, "https://own.example.org")).toBe("https://own.example.org");
+    const said = { items: [core], sensors: [], sources: [told], failed: [] };
+    const memory = remember(EMPTY, said, AT);
+    expect(
+      selectionOf({ memory, settings: USUAL, help: [], language: "en" }).systems[0],
+    ).toMatchObject({ address: "", knownAddress: "https://told.example.org" });
+  });
 });

@@ -13,6 +13,8 @@ export interface Source {
   /** null for a package with one connection. */
   readonly connection: string | null;
   readonly name: string;
+  /** Where a browser finds it; missing when CustosHome does not know. */
+  readonly address?: string;
 }
 
 export interface Reason {

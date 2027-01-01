@@ -4,6 +4,7 @@
  */
 import type { Failure } from "../../shared/watch.ts";
 import type { Help, Home, Item, Kind, Lookup, Reason, Sensor, Source, Status } from "./home.ts";
+import { readAddress } from "./links.ts";
 
 export class HomeError extends Error {
   readonly why: Failure;
@@ -29,8 +30,27 @@ const KINDS: readonly Kind[] = ["container", "device", "app", "repository", "oth
 function readSource(x: unknown): Source | null {
   if (!isObj(x)) return null;
   const id = text(x.package);
-  return id ? { package: id, connection: text(x.connection), name: text(x.name) ?? id } : null;
+  if (!id) return null;
+  const address = readAddress(x.address);
+  return {
+    package: id,
+    connection: text(x.connection),
+    name: text(x.name) ?? id,
+    ...(address ? { address } : {}),
+  };
 }
+
+/**
+ * CustosHome calls these two devices, but counts single entities of Home Assistant: a vacuum cleaner alone
+ * is dozens of them. Real devices would come under an id of their own.
+ */
+const ENTITIES: Readonly<Record<string, Pick<Sensor, "name" | "name_de">>> = {
+  "home_assistant:devices": { name: "Counted entities", name_de: "Gezählte Entitäten" },
+  "home_assistant:unreachable": {
+    name: "Entities not reachable",
+    name_de: "Nicht erreichbare Entitäten",
+  },
+};
 
 function readLookup(x: unknown): Lookup | null {
   if (!isObj(x)) return null;
@@ -87,6 +107,7 @@ function readSensor(x: Obj): Sensor | null {
     item,
     name,
     name_de: text(x.name_de) ?? name,
+    ...ENTITIES[id],
     source,
     value: isValue(x.value) ? x.value : null,
     unit: text(x.unit),

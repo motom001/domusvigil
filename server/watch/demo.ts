@@ -13,7 +13,10 @@ const from = (id: string, name: string): Source => ({ package: id, connection: n
 const DOCKER = from("docker", "Docker");
 const FRITZBOX = from("fritzbox", "FRITZ!Box");
 const OMADA = from("omada", "Omada");
-const HOME_ASSISTANT = from("home_assistant", "Home Assistant");
+const HOME_ASSISTANT: Source = {
+  ...from("home_assistant", "Home Assistant"),
+  address: "https://home-assistant.example.org",
+};
 const ADGUARD = from("adguard_home", "AdGuard Home");
 const NAS = from("ugreen", "NAS");
 
@@ -145,8 +148,15 @@ const SENSORS: readonly Sensor[] = [
   ),
   sensor(NAS, "storage", "system", "Storage used", "Speicher belegt", 91, "%", { max: 90 }),
   sensor(NAS, "temperature", "system", "Temperature", "Temperatur", 41, "°C", { max: 60 }),
-  sensor(HOME_ASSISTANT, "devices", "core", "Devices", "Geräte", 84),
-  sensor(HOME_ASSISTANT, "unreachable", "core", "Not reachable", "Nicht erreichbar", 2),
+  sensor(HOME_ASSISTANT, "devices", "core", "Counted entities", "Gezählte Entitäten", 84),
+  sensor(
+    HOME_ASSISTANT,
+    "unreachable",
+    "core",
+    "Entities not reachable",
+    "Nicht erreichbare Entitäten",
+    2,
+  ),
   sensor(ADGUARD, "blocked", "server", "Queries blocked", "Anfragen geblockt", 14.2, "%"),
   sensor(DOCKER, "running", "engine", "Running containers", "Laufende Container", 8),
 ];
@@ -314,6 +324,5 @@ export function demoCases(now: number): Cases {
 /** The import runs once a night and may be off. */
 export const DEMO_SETTINGS: Settings = {
   ...USUAL,
-  sources: { "home_assistant|": { address: "https://home-assistant.example.org" } },
   items: { "docker||docker:garden/import": { mayBeOff: true } },
 };

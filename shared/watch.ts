@@ -254,6 +254,8 @@ export interface System {
   readonly address: string;
   /** What holds without an entry; "" when DomusVigil does not know. */
   readonly usualAddress: string;
+  /** What CustosHome says; "" when it does not know. */
+  readonly knownAddress: string;
   readonly items: readonly SystemItem[];
   readonly values: readonly SystemValue[];
 }

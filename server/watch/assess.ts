@@ -501,11 +501,14 @@ export function selectionOf(
       watch: !settings.sources[key]?.ignore,
       address: settings.sources[key]?.address ?? "",
       usualAddress: usualAddress(source),
+      knownAddress: "",
       items: [],
       values: [],
     };
     systems.set(key, {
       ...system,
+      // An entry from before may still lack it.
+      knownAddress: system.knownAddress || (source.address ?? ""),
       items: "items" in more ? [...system.items, ...more.items] : system.items,
       values: "values" in more ? [...system.values, ...more.values] : system.values,
     });

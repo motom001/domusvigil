@@ -236,7 +236,7 @@ const en = {
   "monitoring.about.github":
     "Checks every repository for open Dependabot alerts, that is for packages with a known vulnerability. So you learn of security holes without opening each repository. Pull requests and issues are only counted.",
   "monitoring.about.home_assistant":
-    "Checks whether Home Assistant runs, all integrations load and no serious repair is open. Single devices that are not reachable are only counted.",
+    "Checks whether Home Assistant runs, all integrations load and no serious repair is open. Entities that are not reachable are only counted.",
   "monitoring.about.omada":
     "Checks whether the Omada controller answers, gateways, switches and access points are connected, and the internet line works.",
   "monitoring.about-other": "Checks whether {name} answers and what it says about its own state.",
@@ -256,6 +256,8 @@ const en = {
   "monitoring.address": "Address in the browser (optional)",
   "monitoring.address-hint":
     "Monitoring works without it. CustosHome reads {name}, but does not tell DomusVigil where you open it in the browser. With the address, values and entries become links that lead you straight there.",
+  "monitoring.address-known":
+    "CustosHome says {address}, and the links lead there. Enter something only if you open {name} at another address in the browser.",
   "monitoring.entries": "Entries",
   "monitoring.entry": "Entry",
   "monitoring.watch": "Watch",
@@ -606,7 +608,7 @@ const de: Record<keyof typeof en, string> = {
   "monitoring.about.github":
     "Prüft jedes Repository auf offene Dependabot-Warnungen, also auf Pakete mit bekannten Schwachstellen. So erfährst du von Sicherheitslücken, ohne jedes Repository zu öffnen. Pull Requests und Issues werden nur gezählt.",
   "monitoring.about.home_assistant":
-    "Prüft, ob Home Assistant läuft, alle Integrationen laden und keine ernste Reparatur offen ist. Einzelne nicht erreichbare Geräte werden nur gezählt.",
+    "Prüft, ob Home Assistant läuft, alle Integrationen laden und keine ernste Reparatur offen ist. Nicht erreichbare Entitäten werden nur gezählt.",
   "monitoring.about.omada":
     "Prüft, ob der Omada-Controller antwortet, Gateways, Switches und Access Points verbunden sind und die Internetleitung geht.",
   "monitoring.about-other":
@@ -627,6 +629,8 @@ const de: Record<keyof typeof en, string> = {
   "monitoring.address": "Adresse im Browser (freiwillig)",
   "monitoring.address-hint":
     "Die Überwachung läuft auch ohne. CustosHome liest {name} zwar aus, verrät DomusVigil aber nicht, wo du es im Browser öffnest. Mit der Adresse werden Messwerte und Einträge zu Links, die dich direkt dorthin bringen.",
+  "monitoring.address-known":
+    "CustosHome nennt {address}, dorthin führen die Links. Trage nur etwas ein, wenn du {name} im Browser unter einer anderen Adresse öffnest.",
   "monitoring.entries": "Einträge",
   "monitoring.entry": "Eintrag",
   "monitoring.watch": "Überwachen",

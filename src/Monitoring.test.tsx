@@ -29,6 +29,7 @@ const selection: Selection = {
       watch: true,
       address: "",
       usualAddress: "",
+      knownAddress: "",
       items: [
         {
           key: "app",

@@ -34,9 +34,9 @@ Bei einem Messwert, der nur ja oder nein sein kann, wählst du stattdessen bei *
 
 ## Direkt ins System springen
 
-Das ist freiwillig, die Überwachung läuft auch ohne. CustosHome verrät nicht, wo du ein System im Browser öffnest. Trage es deshalb ganz unten bei **Adresse im Browser** ein, etwa `https://homeassistant.example.org`. Danach ist der Name eines Messwerts ein Link, hier und auf seiner Seite, und an einem Eintrag steht **In … öffnen**.
+Der Name eines Messwerts ist ein Link, hier und auf seiner Seite, und an einem Eintrag steht **In … öffnen**. Die Adresse dafür nennt CustosHome. Kennt es sie nicht, oder öffnest du das System im Browser unter einer anderen, trage sie ganz unten bei **Adresse im Browser** ein, etwa `https://homeassistant.example.org`. Deine Angabe gilt zuerst. Ohne Adresse gibt es keine Links, die Überwachung läuft trotzdem.
 
-- **Home Assistant:** „Nicht erreichbare Geräte“ öffnet die Liste der Entitäten, gefiltert auf „nicht verfügbar“. Dort stehen mehr Zeilen, als DomusVigil Geräte zählt, denn ein Gerät hat meist mehrere Entitäten. Updates, Reparaturen, Integrationen und Geräte öffnen ihre eigene Seite. Integrationen, die nicht laden, sind dort markiert; einen Filter dafür hat Home Assistant nicht.
+- **Home Assistant:** „Nicht erreichbare Entitäten“ öffnet die Liste der Entitäten, gefiltert auf „nicht verfügbar“. Das sind keine Geräte: Ein Gerät hat meist mehrere Entitäten, und oft fehlt nur eine davon. In der Liste stehen mehr Zeilen, als DomusVigil zeigt, weil CustosHome nur einen Teil der Entitäten zählt. Updates, Reparaturen und Integrationen öffnen ihre eigene Seite. Integrationen, die nicht laden, sind dort markiert; einen Filter dafür hat Home Assistant nicht.
 - **GitHub:** Die Links gehen ohne Adresse, deshalb fehlt das Feld dort. Sie führen zu den Dependabot-Warnungen, Pull Requests und Issues des Repositorys.
 - **Andere Systeme** öffnen ihre Startseite.
 
