@@ -13,6 +13,7 @@ const value = {
   usualMax: null,
   is: null,
   usualIs: null,
+  odd: false,
 };
 const selection: Selection = {
   options: { minutes: 5, lookUp: true, every: 24, at: "03:00", weekday: 1, zone: "UTC" },
@@ -21,6 +22,8 @@ const selection: Selection = {
     {
       id: "box",
       name: "Box",
+      package: "box",
+      reports: [{ name: "Kein Signal", means: "Das Kabel ist lose." }],
       watch: true,
       items: [
         {
@@ -31,6 +34,8 @@ const selection: Selection = {
           watch: true,
           mayBeOff: false,
           service: "",
+          light: "bad",
+          trouble: "Container läuft nicht",
         },
       ],
       values: [
@@ -77,5 +82,14 @@ describe("what is watched of a system", () => {
     expect(normal.selectedOptions[0]?.text).toBe("egal (keine Meldung)");
     fireEvent.change(normal, { target: { value: "false" } });
     expect(normal.selectedOptions[0]?.text).toBe("Nein");
+  });
+
+  it("says what is checked, what can be reported and how each entry is now", () => {
+    screen.getByText("Prüft, ob Box antwortet und was es über seinen eigenen Zustand sagt.");
+    const report = screen.getByText("Das Kabel ist lose.", { exact: false });
+    expect(report.closest("ul")?.hidden).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Was es melden kann" }));
+    expect(report.closest("ul")?.hidden).toBe(false);
+    screen.getByText("Container läuft nicht");
   });
 });

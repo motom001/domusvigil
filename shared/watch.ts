@@ -170,6 +170,12 @@ export interface SystemItem {
   readonly service: string;
   /** Where DomusVigil would put it. */
   readonly usual: string;
+  /** How it is now, watched or not. */
+  readonly light: Light;
+  /** What is wrong, in words. */
+  readonly trouble?: string;
+  /** Off, and allowed to be. */
+  readonly off?: true;
 }
 export interface SystemValue {
   readonly key: string;
@@ -185,10 +191,18 @@ export interface SystemValue {
   /** The normal state of a value that is yes or no. */
   readonly is: boolean | null;
   readonly usualIs: boolean | null;
+  /** Noticeable right now. */
+  readonly odd: boolean;
+  /** Counts waiting updates: those change no light, whatever the number. */
+  readonly updates?: true;
 }
 export interface System {
   readonly id: string;
   readonly name: string;
+  /** The package of CustosHome, which says what is checked. */
+  readonly package: string;
+  /** What this system can report, in the words of its package. */
+  readonly reports: readonly { readonly name: string; readonly means: string }[];
   readonly watch: boolean;
   readonly items: readonly SystemItem[];
   readonly values: readonly SystemValue[];
