@@ -120,6 +120,37 @@ describe("the work area", () => {
     expect((await screen.findAllByText("Noch ist nichts erledigt.")).length).toBeGreaterThan(0);
   });
 
+  it("says how a newer version is known, and lets those who manage skip it", async () => {
+    const row = {
+      id: "app",
+      name: "app",
+      running: "1.0.0",
+      newer: "",
+      from: "internet",
+      by: "image",
+      tag: "latest",
+    } as const;
+    const versions = (more = {}): Partial<Part> => ({
+      what: "versions",
+      light: "good",
+      troubles: [],
+      versions: [{ ...row, ...more }],
+    });
+    show(state(versions()), { view: "is-new" });
+    expect(await screen.findByText(/Hinter dem Tag „latest“/u)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Überspringen" })).toBeTruthy();
+    cleanup();
+    show(state(versions()), { view: "is-new", manages: false });
+    expect(await screen.findByText(/Hinter dem Tag „latest“/u)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Überspringen" })).toBeNull();
+    cleanup();
+    const skipped = { by: "Sam", at: "2026-01-01T12:01:00Z" };
+    show(state(versions({ newer: "1.1.0", skipped })), { view: "garden" });
+    expect(await screen.findByText(/Übersprungen von Sam/u)).toBeTruthy();
+    expect(screen.getByText("1.1.0 übersprungen")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Wieder anzeigen" })).toBeTruthy();
+  });
+
   it("does not claim that all is well without an answer", async () => {
     show(state({}, { failure: { why: "unreachable", since: "2026-01-01T12:05:00Z" } }));
     expect(await screen.findByText(/CustosHome antwortet nicht/u)).toBeTruthy();

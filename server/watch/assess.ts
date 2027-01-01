@@ -12,6 +12,7 @@ import {
   type Selection,
   type ValueRow,
   type VersionRow,
+  hasNewer,
 } from "../../shared/watch.ts";
 import { type Place, placesOf } from "./catalogue.ts";
 import { isGerman, troubleOf } from "./help.ts";
@@ -24,16 +25,20 @@ import {
   sourceKey,
   toSlug,
 } from "./home.ts";
-import { type Kept, type Mark, type Memory, OWN } from "./memory.ts";
-import { type Found, lookupKey, newerThan, newsLink } from "./newest.ts";
+import { type Kept, type Mark, type Memory, OWN, type Skip } from "./memory.ts";
+import { type Found, isFixed, lookupKey, newerThan, newsLink, runningVersion } from "./newest.ts";
 import type { Settings } from "./settings.ts";
 
 /** The answer to one lookup, and which images ran then: after an update the question is a new one. */
 export interface Looked {
   readonly at: string;
+  /** What is kept of an answer; one in another form is asked for again at once. */
+  readonly form?: number;
   readonly digests: readonly string[];
   readonly found?: Found;
 }
+
+export const LOOKED_FORM = 2;
 
 export interface Known {
   readonly memory: Memory;
@@ -61,6 +66,18 @@ export const foundFor = (item: Item, looked: Known["looked"]): Found | undefined
   const running = item.image?.digest;
   return running && !last.digests.includes(running) ? undefined : last.found;
 };
+
+/** Is this the version somebody skipped? By its number, or by its image when it has none. */
+const isSkipped = (skip: Skip, newer: string, found: Found | undefined) =>
+  (newer !== "" && newer === skip.version) ||
+  (skip.digest !== undefined && skip.digest === found?.digest);
+
+/** How it is known that there is something newer. */
+function saidBy({ reported, lookup }: Item): NonNullable<VersionRow["by"]> {
+  if (reported) return "system";
+  if (lookup?.from === "github") return "release";
+  return isFixed(lookup?.tag ?? null) ? "tag" : "image";
+}
 
 /** What counts as normal: a person's own limits before those of the package. */
 function limits(sensor: Sensor, settings: Settings) {
@@ -246,15 +263,27 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
       )
       .map(({ key, kept: { item } }): VersionRow => {
         const found = settings.lookUp ? foundFor(item, looked) : undefined;
-        const link = newsLink(item);
+        const link = newsLink(item, found);
+        const newer = newerThan(item, found);
+        const skip = memory.skipped?.[key];
         return {
           id: toSlug(key),
           name: item.name,
-          running: item.version,
-          newer: newerThan(item, found),
+          running: runningVersion(item, found),
+          newer,
           from: item.reported ? "system" : found ? "internet" : "nobody",
+          ...(newer === null ? {} : { by: saidBy(item) }),
+          ...(item.lookup?.from === "image" ? { tag: item.lookup.tag ?? "latest" } : {}),
           ...(link ? { link } : {}),
+          ...(newer !== null && skip && isSkipped(skip, newer, item.reported ? undefined : found)
+            ? { skipped: { by: skip.by, at: skip.at } }
+            : {}),
         };
+      })
+      // The app itself knows no link, but its container with the same new version does.
+      .map((row, _, all): VersionRow => {
+        const same = row.newer && !row.link && all.find((x) => x.newer === row.newer && x.link);
+        return same && same.link ? { ...row, link: same.link } : row;
       });
     if (!rows.length) return [];
     const sources = [...new Set(own.map(({ kept }) => kept.item.source.name))];
@@ -319,7 +348,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         ...place,
         parts,
         light: worst(parts.map((p) => p.light)),
-        newer: parts.some((p) => p.versions?.some((v) => v.newer !== null)),
+        newer: parts.some(hasNewer),
       };
     },
   );

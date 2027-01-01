@@ -191,8 +191,15 @@ const HELP: readonly Help[] = [
 ];
 
 const NEWEST: Readonly<Record<string, Found>> = {
-  "docker.io/jellyfin/jellyfin": { digest: "sha256:0b", version: "10.11.5" },
-  "ghcr.io/home-assistant/home-assistant": { version: "2026.12.4" },
+  "docker.io/jellyfin/jellyfin": {
+    digest: "sha256:0b",
+    version: "10.11.5",
+    link: "https://github.com/jellyfin/jellyfin/releases/tag/v10.11.5",
+  },
+  "ghcr.io/home-assistant/home-assistant": {
+    version: "2026.12.4",
+    link: "https://github.com/home-assistant/core/releases/tag/2026.12.4",
+  },
   "ghcr.io/koenkk/zigbee2mqtt": { version: null },
   "docker.io/adguard/adguardhome": { version: null },
 };
