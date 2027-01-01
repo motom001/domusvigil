@@ -11,6 +11,7 @@ import {
   Passkeys,
   PasswordLinks,
   PasswordSignIn,
+  Rescue,
   SecondFactor,
   Sessions,
   SignInFlow,
@@ -39,9 +40,11 @@ import {
 import { isAccountPage } from "../shared/account.ts";
 import { APP, shortVersion } from "../shared/app.ts";
 import { areas } from "../shared/areas.ts";
+import { DUTY } from "../shared/duty.ts";
 import { TEXTS } from "../shared/texts.ts";
 import { isWorkPage, WORK } from "../shared/work.ts";
 import { waits } from "../shared/watch.ts";
+import { createDuty } from "./duty.ts";
 import { released } from "./version.ts";
 import { createMonitor } from "./watch/monitor.ts";
 import { watchRoutes, watchRules } from "./watch/routes.ts";
@@ -55,6 +58,8 @@ export interface AppOptions {
   readonly store: Store;
   readonly key: ServerKey;
   readonly publicUrl: string;
+  /** The file that asks for emergency access, in the data folder; without it there is none. */
+  readonly rescueFile?: string;
   /** Without a connection to CustosHome: show a made-up home. */
   readonly demo?: boolean;
   /** For CustosHome and the registries; tests pass their own. */
@@ -71,6 +76,7 @@ export function createApp({
   store,
   key,
   publicUrl,
+  rescueFile,
   demo = false,
   version = released,
   out,
@@ -102,6 +108,21 @@ export function createApp({
   // No mail yet: an admin passes invitation and password links on by hand.
   const links = new PasswordLinks({ store, log: audit, clock, passwords, publicUrl });
   const adminAreas = new AdminAreas(store, audit, clock);
+  // When no admin can sign in any more: whoever may write into the data folder gets a link.
+  const rescue = rescueFile
+    ? new Rescue({
+        store,
+        log: audit,
+        clock,
+        accounts,
+        passwords,
+        secondFactor,
+        passkeys,
+        file: rescueFile,
+        publicUrl,
+      })
+    : undefined;
+  const duty = createDuty({ passkeys, secondFactor, adminAreas });
   accounts.onAccessEnded((id) => sessions.endAccount(id));
   accounts.onAccessEnded((id) => links.end(id));
 
@@ -119,6 +140,7 @@ export function createApp({
     links,
     home: WORK,
     passkeys: true,
+    ...(rescue ? { rescue } : {}),
     account: { accounts, passwords, secondFactor },
     brand: {
       accent: APP.colour,
@@ -267,7 +289,9 @@ export function createApp({
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return null;
     if (url.pathname === "/api/status") return json({ state: "running", version });
-    if (!(await session(request))) return json({ error: "not-signed-in" }, 401);
+    const who = await session(request);
+    if (!who) return json({ error: "not-signed-in" }, 401);
+    if (url.pathname === DUTY) return json(await duty.of(who));
     try {
       return (
         (await accountApi(request)) ??
@@ -302,11 +326,16 @@ export function createApp({
 
   const handler: Handler = async (request, info: RequestInfo) => {
     people.set(request, sessionOf(sessions, request, info));
+    const { pathname } = new URL(request.url);
+    const who = await session(request);
+    const refused = who && (await duty.refuses(who, request.method, pathname));
+    // A page opens nevertheless: it holds no data and shows what is to be set up.
+    if (refused)
+      return pathname.startsWith("/api/") ? json({ error: refused }, 403) : start(request, info);
     // "My account" is a page in the browser; `pages` would answer with its plain one.
-    if (request.method === "GET" && isAccountPage(new URL(request.url).pathname))
-      return start(request, info);
+    if (request.method === "GET" && isAccountPage(pathname)) return start(request, info);
     // Every line that a request leaves in the log names the person, and the request it belongs to.
-    const account = (await session(request))?.account.name;
+    const account = who?.account.name;
     return log.withContext(
       { request: randomUUID().slice(0, 8), ...(account ? { account } : {}) },
       () => chain(passkeyPages, pages, api, start)(request, info),
@@ -318,6 +347,7 @@ export function createApp({
     rules: workbench.rules,
     log,
     monitor,
+    rescue,
 
     /** The first account, once: an admin whose password is shown only now. */
     async firstAccount(email: string, password: string): Promise<boolean> {

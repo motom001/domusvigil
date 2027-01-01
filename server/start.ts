@@ -12,7 +12,13 @@ export async function startApp(options: { readonly demo: boolean; readonly versi
   mkdirSync(dataDir, { recursive: true, mode: 0o700 });
   const store = sqliteStore({ path: join(dataDir, "app.db") });
   const key = loadServerKey(join(dataDir, "server.key"));
-  const app = createApp({ store, key, publicUrl, ...options });
+  const app = createApp({
+    store,
+    key,
+    publicUrl,
+    rescueFile: join(dataDir, "RESCUE"),
+    ...options,
+  });
   // The page of the log begins anew with every start, so it says why there is nothing before this.
   app.log
     .module("system")
@@ -26,5 +32,6 @@ export async function startApp(options: { readonly demo: boolean; readonly versi
     ? `${adminEmail} / ${password} (shown only now)`
     : "with your account";
   app.monitor.start();
+  app.rescue?.start();
   return { app, signIn, store };
 }

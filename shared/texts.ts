@@ -25,6 +25,41 @@ const en = {
   "workbench.area.version-check.name": "Version check",
   "workbench.area.version-check.when":
     "choose when newer versions are looked up on the internet, search now, see who is asked",
+  "workbench.area.sign-in-protection.name": "Sign-in protection",
+  "workbench.area.sign-in-protection.when":
+    "require a passkey or two-factor sign-in, and get back in when locked out",
+
+  "protection.own-none":
+    "You have neither a passkey nor an authenticator app yourself. Set one up first; otherwise you do it at your next sign-in.",
+  "protection.own-no-passkey":
+    "You have no passkey yourself yet. If you require passkeys, you add yours at your next sign-in.",
+  "protection.own-set-up": "Set it up for myself",
+  "protection.back": "Locked out?",
+  "protection.back-person":
+    "Somebody lost their device: reset their second factor under Users, or remove their passkeys.",
+  "protection.back-admin":
+    "No admin can sign in: whoever reaches the server asks for a link with the file RESCUE in the data folder.",
+  "protection.back-manual": "Step by step in the manual",
+  "protection.from-users":
+    "Whom a passkey or a second factor is required of is set under Settings:",
+  "duty.title": "One more step",
+  "duty.passkey": "DomusVigil requires a passkey of your account. Add one, then everything opens.",
+  "duty.second-factor":
+    "DomusVigil requires a second factor of your account: a passkey or an authenticator app. Set one up, then everything opens.",
+  "duty.passkey.no-address":
+    "DomusVigil requires a passkey of your account, but has no fixed address with https:// any more. Passkeys work only with one (DOMUSVIGIL_PUBLIC_URL).",
+  "duty.second-factor.no-address":
+    "DomusVigil requires a second factor of your account. Set up an authenticator app, then everything opens.",
+  "duty.add-passkey": "Add a passkey",
+  "duty.add-app": "Set up an authenticator app",
+  "duty.done": "I have done that, go on",
+  "duty.release": "Switch the requirement off for everyone who administers",
+  "duty.release-failed": "That did not work. Please try again.",
+  "duty.ask": "That does not work on this device? Ask whoever runs DomusVigil.",
+  "duty.sign-out": "Sign out",
+  "duty.pending.passkey": "DomusVigil now requires a passkey of your account.",
+  "duty.pending.second-factor": "DomusVigil now requires a second factor of your account.",
+  "duty.pending.set-up": "Set it up now, before your next sign-in",
 
   "light.bad": "broken",
   "light.warn": "noticeable",
@@ -553,6 +588,42 @@ const de: Record<keyof typeof en, string> = {
   "workbench.area.version-check.name": "Versionsprüfung",
   "workbench.area.version-check.when":
     "einstellen, wann im Internet nach neueren Versionen gesucht wird, jetzt suchen, sehen, wer gefragt wird",
+  "workbench.area.sign-in-protection.name": "Anmeldeschutz",
+  "workbench.area.sign-in-protection.when":
+    "Passkey oder Zwei-Faktor-Anmeldung vorschreiben, und wieder hineinkommen",
+
+  "protection.own-none":
+    "Du selbst hast noch weder einen Passkey noch eine Authenticator-App. Richte zuerst eins davon ein, sonst holst du es bei deiner nächsten Anmeldung nach.",
+  "protection.own-no-passkey":
+    "Du selbst hast noch keinen Passkey. Schreibst du Passkeys vor, fügst du deinen bei deiner nächsten Anmeldung hinzu.",
+  "protection.own-set-up": "Für mich einrichten",
+  "protection.back": "Ausgesperrt?",
+  "protection.back-person":
+    "Jemand hat sein Gerät verloren: Setze unter Benutzer den zweiten Faktor zurück oder entferne die Passkeys.",
+  "protection.back-admin":
+    "Kein Admin kann sich mehr anmelden: Wer an den Server kommt, fordert mit der Datei RESCUE im Datenordner einen Link an.",
+  "protection.back-manual": "Schritt für Schritt im Handbuch",
+  "protection.from-users":
+    "Von wem ein Passkey oder ein zweiter Faktor verlangt wird, stellst du unter Einstellungen ein:",
+  "duty.title": "Noch ein Schritt",
+  "duty.passkey":
+    "DomusVigil verlangt für dein Konto einen Passkey. Füge einen hinzu, dann ist alles offen.",
+  "duty.second-factor":
+    "DomusVigil verlangt für dein Konto einen zweiten Faktor: einen Passkey oder eine Authenticator-App. Richte eins davon ein, dann ist alles offen.",
+  "duty.passkey.no-address":
+    "DomusVigil verlangt für dein Konto einen Passkey, hat aber keine feste Adresse mit https:// mehr. Nur damit funktionieren Passkeys (DOMUSVIGIL_PUBLIC_URL).",
+  "duty.second-factor.no-address":
+    "DomusVigil verlangt für dein Konto einen zweiten Faktor. Richte eine Authenticator-App ein, dann ist alles offen.",
+  "duty.add-passkey": "Passkey hinzufügen",
+  "duty.add-app": "Authenticator-App einrichten",
+  "duty.done": "Erledigt, weiter",
+  "duty.release": "Pflicht für alle ausschalten, die verwalten dürfen",
+  "duty.release-failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+  "duty.ask": "Auf diesem Gerät geht das nicht? Frag die Person, die DomusVigil betreibt.",
+  "duty.sign-out": "Abmelden",
+  "duty.pending.passkey": "DomusVigil verlangt für dein Konto jetzt einen Passkey.",
+  "duty.pending.second-factor": "DomusVigil verlangt für dein Konto jetzt einen zweiten Faktor.",
+  "duty.pending.set-up": "Jetzt einrichten, vor deiner nächsten Anmeldung",
 
   "light.bad": "gestört",
   "light.warn": "auffällig",

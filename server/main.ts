@@ -34,6 +34,7 @@ try {
     // Running requests get their answer first, for at most three seconds.
     await early.close();
     const started = await starting.catch(() => null); // a failed start has said so already
+    started?.app.rescue?.stop();
     await started?.app.monitor.stop();
     await started?.store.close();
   });

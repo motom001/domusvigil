@@ -17,6 +17,19 @@ For the link to work on other devices, [`DOMUSVIGIL_PUBLIC_URL`](../deploy.md#st
 
 If somebody should help to manage, grant that afterwards with the user, under the roles and rights.
 
+## Require a passkey or a second factor
+
+A password alone can be guessed or stolen. Under **Workbench → Settings → Sign-in protection** you ask for more, separately for everyone who administers and for everyone else:
+
+- **Two-factor sign-in:** a code from an authenticator app, or a passkey.
+- **Passkeys only:** the authenticator app is not enough then. This needs a fixed address with `https://` ([`DOMUSVIGIL_PUBLIC_URL`](../deploy.md#steps)).
+
+The requirement counts from the next sign-in: whoever does not meet it yet sees only the setup until it is done. Whoever is signed in already goes on and gets a notice.
+
+**So that you do not lock yourself out:** set up a passkey for yourself first, and best a second one on another device. Whoever manages the sign-in protection can also switch the requirement for administrators off on the setup page after signing in.
+
+**Lost a device?** An admin opens **Workbench → Users**, chooses the person and resets the second factor or the passkeys there. When no admin gets in any more, there is the [emergency access](problems.md#no-admin-can-sign-in-any-more).
+
 ## My account
 
 At the top right, beside your name, you open **My account**:

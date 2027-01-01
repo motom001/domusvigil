@@ -17,6 +17,19 @@ Damit der Link auf anderen Geräten funktioniert, muss [`DOMUSVIGIL_PUBLIC_URL`]
 
 Soll jemand mit verwalten, vergibst du das danach beim Benutzer unter **Rollen und Berechtigungen**.
 
+## Passkey oder zweiten Faktor vorschreiben
+
+Ein Passwort allein lässt sich erraten oder stehlen. Unter **Werkbank → Einstellungen → Anmeldeschutz** verlangst du mehr, getrennt für alle, die verwalten dürfen, und für alle anderen:
+
+- **Zwei-Faktor-Anmeldung:** ein Code aus einer Authenticator-App oder ein Passkey.
+- **Nur Passkeys:** Die Authenticator-App genügt dann nicht. Das geht erst mit einer festen Adresse mit `https://` ([`DOMUSVIGIL_PUBLIC_URL`](../deploy.de.md#schritte)).
+
+Die Pflicht gilt ab der nächsten Anmeldung: Wer sie noch nicht erfüllt, sieht nur die Einrichtung, bis sie erledigt ist. Wer schon angemeldet ist, arbeitet weiter und bekommt einen Hinweis.
+
+**Damit du dich nicht aussperrst:** Richte zuerst für dich selbst einen Passkey ein, am besten einen zweiten auf einem anderen Gerät. Wer den Anmeldeschutz verwaltet, kann die Pflicht für Verwaltende auch auf der Einrichtungsseite nach der Anmeldung noch ausschalten.
+
+**Gerät verloren?** Ein Admin öffnet **Werkbank → Benutzer**, wählt die Person und setzt dort den zweiten Faktor oder die Passkeys zurück. Kommt kein Admin mehr hinein, hilft der [Notfallzugang](problems.de.md#kein-admin-kann-sich-mehr-anmelden).
+
 ## Mein Konto
 
 Oben rechts neben deinem Namen öffnest du **Mein Konto**:
