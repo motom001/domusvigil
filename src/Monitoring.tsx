@@ -8,6 +8,9 @@ import {
   SAVE_BAR_TEXTS_DE,
   SAVE_BAR_TEXTS_EN,
   SaveBar,
+  Switch,
+  SWITCH_TEXTS_DE,
+  SWITCH_TEXTS_EN,
   useDraft,
 } from "@basis-app/ui";
 import { PageHead, type Texts } from "@basis-app/workbench";
@@ -24,6 +27,8 @@ import { valueText } from "./parts.tsx";
 const OPTIONS = "options";
 const barTexts = ({ language }: Texts) =>
   language.startsWith("de") ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN;
+const switchTexts = ({ language }: Texts) =>
+  language.startsWith("de") ? SWITCH_TEXTS_DE : SWITCH_TEXTS_EN;
 
 export function SystemList({
   texts: { t },
@@ -248,6 +253,9 @@ function SystemForm({
   };
   const containers = system.items.some((item) => item.kind === "container");
   const off = !form.watch;
+  const onOff = switchTexts(texts);
+  // "May be off: Off" would puzzle.
+  const yesNo = { ...onOff, on: t("monitoring.yes"), off: t("monitoring.no") };
 
   return (
     <form onSubmit={submit} onKeyDown={draft.onKeyDown}>
@@ -259,8 +267,9 @@ function SystemForm({
         help={false}
       />
       {error && <Notice tone="bad">{t("monitoring.wrong")}</Notice>}
-      <Check
+      <Switch
         label={t("monitoring.watch-system")}
+        texts={onOff}
         checked={form.watch}
         onChange={(watch) => setForm({ ...form, watch })}
       />
@@ -284,9 +293,10 @@ function SystemForm({
                 <tr key={key}>
                   <th scope="row">{name}</th>
                   <td>
-                    <Check
-                      hidden
+                    <Switch
+                      hideLabel
                       label={`${name}: ${t("monitoring.watch")}`}
+                      texts={onOff}
                       checked={own.watch}
                       disabled={off}
                       onChange={(watch) => setItem(key, { watch })}
@@ -295,9 +305,10 @@ function SystemForm({
                   {containers && (
                     <td>
                       {kind === "container" && (
-                        <Check
-                          hidden
+                        <Switch
+                          hideLabel
                           label={`${name}: ${t("monitoring.may-be-off")}`}
+                          texts={yesNo}
                           checked={own.mayBeOff}
                           disabled={off || !own.watch}
                           onChange={(mayBeOff) => setItem(key, { mayBeOff })}
@@ -346,28 +357,33 @@ function SystemForm({
                   if (!own) return null;
                   const limit = (which: "min" | "max", usual: number | null) =>
                     typeof row.value === "number" && (
-                      <input
-                        type="number"
-                        step="any"
-                        aria-label={`${row.name}: ${t(`monitoring.${which}`)}`}
-                        placeholder={usual?.toLocaleString(texts.language) ?? ""}
-                        disabled={off || !own.watch}
-                        value={own[which] ?? ""}
-                        onChange={(event) =>
-                          setValue(row.key, {
-                            [which]: event.target.value === "" ? null : event.target.valueAsNumber,
-                          })
-                        }
-                      />
+                      <span className="ba-unit">
+                        <input
+                          type="number"
+                          step="any"
+                          aria-label={`${row.name}: ${t(`monitoring.${which}`)}${row.unit ? ` (${row.unit})` : ""}`}
+                          placeholder={usual?.toLocaleString(texts.language) ?? ""}
+                          disabled={off || !own.watch}
+                          value={own[which] ?? ""}
+                          onChange={(event) =>
+                            setValue(row.key, {
+                              [which]:
+                                event.target.value === "" ? null : event.target.valueAsNumber,
+                            })
+                          }
+                        />
+                        {row.unit && <span aria-hidden="true">{row.unit}</span>}
+                      </span>
                     );
                   return (
                     <tr key={row.key}>
                       <th scope="row">{row.name}</th>
                       <td>{valueText(row.value, row.unit, texts)}</td>
                       <td>
-                        <Check
-                          hidden
+                        <Switch
+                          hideLabel
                           label={`${row.name}: ${t("monitoring.watch")}`}
+                          texts={onOff}
                           checked={own.watch}
                           disabled={off}
                           onChange={(watch) => setValue(row.key, { watch })}

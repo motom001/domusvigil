@@ -8,11 +8,11 @@ Everything CustosHome reports is watched by itself, new things too. Under **Work
 
 ## A container may be off
 
-Some containers run only at night or only when needed. Tick **May be off**. When it is stopped it stays green and says "off, as intended". When it is broken for another reason, you still learn of it.
+Some containers run only at night or only when needed. Switch on **May be off**. When it is stopped it stays green and says "off, as intended". When it is broken for another reason, you still learn of it.
 
 ## Do not watch something
 
-Clear **Watch**. The entry disappears from the Status page. **Watch this system** switches off a whole system.
+Switch off **Watch**. The entry disappears from the Status page. **Watch this system** switches off a whole system.
 
 ## Put an entry with the right service
 
@@ -20,7 +20,7 @@ DomusVigil assigns containers by itself, by their image and their compose projec
 
 ## Limits for values
 
-When a system has values, such as storage used, they stand below the entries. **Normal from** and **Normal up to** decide when a value becomes noticeable. An empty field takes the usual limit, shown in it in grey.
+When a system has values, such as storage used, they stand below the entries. **Normal from** and **Normal up to** decide when a value becomes noticeable, in the unit beside the field. An empty field takes the usual limit, shown in it in grey.
 
 ## How often DomusVigil looks
 

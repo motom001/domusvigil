@@ -26,7 +26,7 @@ Dann ist `DOMUSVIGIL_DEMO` eingeschaltet und CustosHome noch nicht verbunden. So
 ## Etwas ist kaputt, aber die Lage ist grün
 
 - **Gerade erst passiert?** Eine Störung zählt nach drei Prüfungen. „Zuletzt geprüft“ zeigt, wann die letzte war.
-- **Wird es überwacht?** Sieh unter **Werkbank → Überwachung** nach, ob dort das Häkchen fehlt oder „Darf aus sein“ gesetzt ist.
+- **Wird es überwacht?** Sieh unter **Werkbank → Überwachung** nach, ob es dort ausgeschaltet oder „Darf aus sein“ gesetzt ist.
 - **Kennt CustosHome es?** DomusVigil sieht nur, was CustosHome ihm zeigt.
 
 ## Ich habe das erste Passwort verpasst
