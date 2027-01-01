@@ -467,6 +467,7 @@ function Dashboard({
 }) {
   const { t } = texts;
   const { services, failure, from, at } = state;
+  const fresh = { texts, state, manages, load };
   const connect = manages && (
     <p>
       <a className="ba-button ba-button--primary" href="/workbench/connection">
@@ -513,7 +514,6 @@ function Dashboard({
       {head}
       {from === "demo" && <Notice tone="info">{t("status.demo")}</Notice>}
       <p className="app-dash__sum">{summary(texts, state, all)}</p>
-      <Freshness texts={texts} state={state} manages={manages} load={load} />
       {failure ? (
         <>
           <Notice tone="bad">{t(`failure.${failure.why}`)}</Notice>
@@ -524,12 +524,16 @@ function Dashboard({
             })}
           </p>
           {connect}
+          <Freshness {...fresh} />
         </>
       ) : services.length === 0 ? (
-        <p className="app-quiet">{t("status.nothing-watched")}</p>
+        <>
+          <p className="app-quiet">{t("status.nothing-watched")}</p>
+          <Freshness {...fresh} />
+        </>
       ) : (
         <>
-          <ul className="ba-wb-cards">
+          <Freshness {...fresh}>
             {cards.map(({ id, tone, value, sub }) => {
               const content = (
                 <>
@@ -548,7 +552,7 @@ function Dashboard({
                 </li>
               );
             })}
-          </ul>
+          </Freshness>
           <h2 className="app-title">{t("todo.title")}</h2>
           {open.length === 0 && <Notice tone="good">{t("todo.none")}</Notice>}
           <ul className="app-todo">

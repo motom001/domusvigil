@@ -38,8 +38,8 @@ describe("how fresh the state is", () => {
   it("says when the status and the versions were checked last", () => {
     show();
     const [status, versions] = screen.getAllByRole("status");
-    expect(status?.textContent).toMatch(/^01\.01\.2026, /u);
-    expect(versions?.textContent).toMatch(/^01\.01\.2026, /u);
+    expect(status?.textContent).toMatch(/^01\.01\.2026, \d\d:\d\d$/u);
+    expect(versions?.textContent).toMatch(/^01\.01\.2026, \d\d:\d\d$/u);
   });
 
   it("starts each check on its own, and says when CustosHome gives no answer", async () => {

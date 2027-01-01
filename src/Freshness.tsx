@@ -1,6 +1,6 @@
-/** From when the shown state is: the last status check and the last version check, each with its button. */
+/** From when the shown state is: the last status check and the last version check, each a card with its button. */
 import { type ReactNode, useState } from "react";
-import { Button, Notice, useLive } from "@basis-app/ui";
+import { Notice, useLive } from "@basis-app/ui";
 import type { Texts } from "@basis-app/workbench";
 import { areas } from "../shared/areas.ts";
 import type { CheckRun, HomeState } from "../shared/watch.ts";
@@ -16,9 +16,12 @@ export function Freshness({
   state: { at, lookup },
   manages,
   load,
+  children,
 }: {
   readonly texts: Texts;
   readonly state: HomeState;
+  /** Cards that stand before these two. */
+  readonly children?: ReactNode;
   /** May this person start a check? */
   readonly manages: boolean;
   readonly load: () => Promise<void>;
@@ -47,73 +50,134 @@ export function Freshness({
     }
   }
 
-  const when = (iso: string | null) => {
-    if (!iso) return t("fresh.never");
-    const [date, ago] = [times.at(iso), times.ago(iso)];
-    return ago === date ? date : `${date} (${ago})`;
+  /** Large the time of today or an earlier day, small below it how long ago or the exact time. */
+  const when = (iso: string | null): readonly [string, string?] => {
+    if (!iso) return ["–", t("fresh.never")];
+    const date = new Date(iso);
+    const isToday = date.toDateString() === new Date().toDateString();
+    const shown = new Intl.DateTimeFormat(
+      language,
+      isToday ? { timeStyle: "short" } : { day: "2-digit", month: "2-digit" },
+    );
+    return [shown.format(date), isToday ? times.ago(iso) : times.at(iso)];
   };
-  const name = (key: string, area: string) =>
-    manages ? <a href={areas.href(area)}>{t(key)}</a> : t(key);
+  const [checkedAt, checkedAgo] = when(at);
+  const [lookedAt, lookedAgo] = when(lookup?.at ?? null);
   const failed = lookup?.failed ?? 0;
+  const checking = asked.includes("check");
 
   return (
-    <section className="app-fresh" aria-label={t("fresh.title")}>
-      <Row
-        name={name("fresh.status", "checks")}
-        value={asked.includes("check") ? t("fresh.checking") : when(at)}
-      >
-        {manages && (
-          <Button small busy={asked.includes("check")} onClick={() => void start("check")}>
-            {t("fresh.check")}
-          </Button>
-        )}
-      </Row>
-      {lookup && (
-        <Row
-          name={name("fresh.versions", "version-check")}
-          value={
-            looking
-              ? t("fresh.looking")
-              : [
-                  when(lookup.at),
-                  ...(failed
-                    ? [t(failed === 1 ? "fresh.failed-one" : "fresh.failed", { count: failed })]
-                    : []),
-                  ...(lookup.off ? [t("fresh.off")] : []),
-                ].join(", ")
+    <>
+      <ul className="ba-wb-cards app-cards">
+        {children}
+        <Card
+          title={t("fresh.status")}
+          value={checkedAt}
+          sub={checking ? t("fresh.checking") : checkedAgo}
+          href={manages ? areas.href("checks") : undefined}
+          again={
+            manages && (
+              <Again label={t("fresh.check")} busy={checking} start={() => void start("check")} />
+            )
           }
-        >
-          {manages && !lookup.off && (
-            <Button small busy={looking} onClick={() => void start("lookups")}>
-              {t("fresh.look")}
-            </Button>
-          )}
-        </Row>
-      )}
+        />
+        {lookup && (
+          <Card
+            title={t("fresh.versions")}
+            value={lookedAt}
+            sub={
+              looking
+                ? t("fresh.looking")
+                : [
+                    lookedAgo,
+                    ...(failed
+                      ? [t(failed === 1 ? "fresh.failed-one" : "fresh.failed", { count: failed })]
+                      : []),
+                    ...(lookup.off ? [t("fresh.off")] : []),
+                  ].join(", ")
+            }
+            href={manages ? areas.href("version-check") : undefined}
+            again={
+              manages &&
+              !lookup.off && (
+                <Again label={t("fresh.look")} busy={looking} start={() => void start("lookups")} />
+              )
+            }
+          />
+        )}
+      </ul>
       {error && <Notice tone="bad">{t(error)}</Notice>}
-    </section>
+    </>
   );
 }
 
-function Row({
-  name,
+function Card({
+  title,
   value,
-  children,
+  sub,
+  href,
+  again,
 }: {
-  readonly name: ReactNode;
+  readonly title: string;
   readonly value: string;
-  readonly children: ReactNode;
+  readonly sub: string | undefined;
+  readonly href: string | undefined;
+  readonly again: ReactNode;
+}) {
+  const content = (
+    <>
+      <span className="ba-wb-card__title">{title}</span>
+      <span className="ba-wb-card__value">{value}</span>
+      <span className="ba-wb-card__sub" role="status">
+        {sub}
+      </span>
+    </>
+  );
+  // The button lies over the card instead of in it: a link must not hold a button.
+  return (
+    <li className={again ? "ba-wb-card app-card-again" : "ba-wb-card"}>
+      {href ? <a href={href}>{content}</a> : <div>{content}</div>}
+      {again}
+    </li>
+  );
+}
+
+/** A round arrow, which turns while it runs. */
+function Again({
+  label,
+  busy,
+  start,
+}: {
+  readonly label: string;
+  readonly busy: boolean;
+  readonly start: () => void;
 }) {
   return (
-    <div className="app-fresh__row">
-      <p>
-        {typeof name === "string" ? <span>{name}</span> : name}
-        <span role="status" className="app-quiet">
-          {value}
-        </span>
-      </p>
-      {children}
-    </div>
+    <button
+      type="button"
+      className="app-again"
+      aria-label={label}
+      title={label}
+      aria-busy={busy || undefined}
+      disabled={busy}
+      onClick={start}
+    >
+      <svg
+        className="ba-icon"
+        viewBox="0 0 24 24"
+        width="1em"
+        height="1em"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+        <path d="M21 3v5h-5" />
+      </svg>
+    </button>
   );
 }
 

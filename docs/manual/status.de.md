@@ -10,7 +10,7 @@ Die Lage öffnet mit dem **Dashboard**. Von oben nach unten wird es genauer; mei
 2. **Die vier Zahlen** zählen, was gestört, auffällig, in Ordnung und neu ist. Ein Klick auf Gestört, Auffällig oder Neue Versionen zeigt die Einträge dahinter.
 3. **„Was zu tun ist“** listet jede offene Sache mit ihrem nächsten Schritt, das Dringendste zuerst.
 
-Unter dem Satz steht, **von wann der Stand ist**: die letzte Statusabfrage und die letzte Versionsprüfung, jeweils mit Datum und Uhrzeit. Mit **Status jetzt abfragen** und **Versionen jetzt prüfen** holst du beides sofort neu. Die Namen davor führen zu den Einstellungen, wie oft DomusVigil das von selbst tut. Dasselbe steht in der Werkbank unter **Übersicht**. Knöpfe und Links sehen nur Konten, die verwalten dürfen.
+Zwei weitere Kacheln sagen, **von wann der Stand ist**: die letzte Statusabfrage und die letzte Versionsprüfung. Der runde Pfeil oben rechts holt ihn sofort neu. Ein Klick auf die Kachel führt zu den Einstellungen, wie oft DomusVigil das von selbst tut. Dieselben Kacheln stehen in der Werkbank unter **Übersicht**. Pfeil und Links haben nur Konten, die verwalten dürfen.
 
 Bei der Versionsprüfung zählt die älteste Antwort: Fragt DomusVigil nach einem Fehler ein einzelnes Image noch einmal, macht das den übrigen Stand nicht neuer.
 
