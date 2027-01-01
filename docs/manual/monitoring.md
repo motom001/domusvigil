@@ -22,7 +22,9 @@ Switch off **Watch**. The entry disappears from the Status page. **Watch this sy
 
 ## Put an entry with the right service
 
-DomusVigil assigns containers by itself, by their image and their compose project. If that does not fit, choose another service under **Belongs to**.
+DomusVigil assigns containers by itself, by their image and their compose project. If that does not fit, choose another service under **Belongs to**, or **A service of its own**.
+
+With two connections of the same kind, such as an old and a new Home Assistant, a container goes to the one you still watch. If DomusVigil cannot tell, the page of the container asks you. Notes and marks stay when you put things together.
 
 ## Limits for values
 

@@ -5,6 +5,7 @@ import { PageHead, type Texts } from "@basis-app/workbench";
 import {
   NOTE_MAX,
   QUIET_HOURS,
+  type Service,
   type Settled,
   type ValueRow,
   type VersionRow,
@@ -196,6 +197,9 @@ export function PartPage({
       {part.quietUntil && (
         <Notice tone="info">{t("part.muted-until", { when: times.at(part.quietUntil) })}</Notice>
       )}
+      {manages && service.maybe && (
+        <BelongsTo maybe={service.maybe} texts={texts} failed={() => setError(true)} />
+      )}
       {part.checking && <Notice tone="info">{t("part.checking-lead")}</Notice>}
       {part.cause && (
         <p>
@@ -341,6 +345,42 @@ export function PartPage({
         </Block>
       )}
     </div>
+  );
+}
+
+/** Asks which connection a container belongs to, where DomusVigil cannot tell. */
+function BelongsTo({
+  maybe: { part, services },
+  texts: { t },
+  failed,
+}: {
+  readonly maybe: NonNullable<Service["maybe"]>;
+  readonly texts: Texts;
+  readonly failed: () => void;
+}) {
+  const choose = async (service: string) => {
+    try {
+      await send("PUT", `parts/${part}`, { service });
+    } catch {
+      failed();
+      return;
+    }
+    // This service is gone then, so the container is opened where it is now.
+    if (service) window.location.assign(workHref(service, part));
+    else changed();
+  };
+  return (
+    <Notice tone="info">
+      <p>{t("belongs.lead")}</p>
+      <div className="app-actions">
+        {services.map(({ id, name }) => (
+          <Button key={id} onClick={() => void choose(id)}>
+            {t("belongs.to", { name })}
+          </Button>
+        ))}
+        <Button onClick={() => void choose("")}>{t("belongs.alone")}</Button>
+      </div>
+    </Notice>
   );
 }
 

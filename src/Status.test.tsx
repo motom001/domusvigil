@@ -167,6 +167,19 @@ describe("the work area", () => {
     expect(screen.getByRole("button", { name: "Wieder anzeigen" })).toBeTruthy();
   });
 
+  it("asks those who manage where a container belongs", async () => {
+    const home = state();
+    const maybe = { part: "app", services: [{ id: "new", name: "Neu" }] };
+    const unclear = { ...home, services: home.services.map((s) => ({ ...s, maybe })) };
+    show(unclear, { view: "garden" });
+    expect(await screen.findByRole("button", { name: "Gehört zu Neu" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ist ein eigener Dienst" })).toBeTruthy();
+    cleanup();
+    show(unclear, { view: "garden", manages: false });
+    expect(await screen.findByText("Er ist gestoppt.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Gehört zu Neu" })).toBeNull();
+  });
+
   it("shows the values with their entry, and says when only one of them is noticeable", async () => {
     const values = [
       { id: "a", name: "Mobilteil Küche verbunden", value: false, unit: null, odd: true },
