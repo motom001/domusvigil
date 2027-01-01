@@ -308,6 +308,13 @@ export function demoWorld(clock: () => number): { readonly home: Home; readonly 
     [];
   let images = IMAGES;
   let askedAt: number | null = null;
+  /** So long "the person" takes to answer. */
+  const answered = () => {
+    askedAt ??= clock();
+    if (clock() - askedAt < 5000) return false;
+    askedAt = null;
+    return true;
+  };
   const counted = (one: Sensor): Sensor => {
     if (one.id === "docker:images_unused")
       return {
@@ -379,11 +386,13 @@ export function demoWorld(clock: () => number): { readonly home: Home; readonly 
           return { container, state: "running", status };
         }),
       }),
+      plans: async () => true,
+      propose: async () => ({ is: "asked", id: "plan" }),
+      planState: async (id) => (answered() ? { is: "open", id } : { is: "asked", id }),
+      planDone: async () => {},
       take: async (_, step, container, tag) => {
         const item = itemOf(container);
         if (!item) return { is: "refused", says: "" };
-        // So long "the person" takes to answer.
-        if (step === "replace") await new Promise((done) => setTimeout(done, 4000));
         jobs.push({ step, container, from: clock(), tag });
         if (step === "replace") {
           before.set(container, now.get(container));
@@ -398,10 +407,6 @@ export function demoWorld(clock: () => number): { readonly home: Home; readonly 
       },
       images: async () => images,
       removeImages: async (_, ids) => {
-        // So long "the person" takes to answer.
-        askedAt ??= clock();
-        if (clock() - askedAt < 5000) return { is: "asked" };
-        askedAt = null;
         const gone = new Set(ids);
         images = images.filter(({ id }) => !gone.has(id));
         return { is: "done", removed: ids, kept: [] };

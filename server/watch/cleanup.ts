@@ -12,16 +12,16 @@ import {
   type CleanupPlan,
   type CleanupRun,
   type UnusedImage,
+  sizeText,
 } from "../../shared/watch.ts";
 import { HomeError } from "./custoshome.ts";
 import { CLEANUP_NEEDED, type Hands, type Image, type Removal } from "./hands.ts";
 import type { Sensor, Source } from "./home.ts";
+import { ANSWER_MS, type Language, WORDS, agree, languageOf } from "./plans.ts";
 import { count } from "./told.ts";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
-/** As for an update: CustosHome keeps a question open for 10 minutes. */
-const ANSWER_MS = 9 * MINUTE;
 const SILENT_MS = 10 * MINUTE;
 const RUNS_MAX = 10;
 /** The Docker package begins no new image after a minute and says so. */
@@ -38,12 +38,25 @@ interface Left extends ChosenImage {
 interface Run extends CleanupRun {
   readonly docker: Source;
   readonly left: readonly Left[];
+  readonly language?: Language;
+  /** The plan in CustosHome: it allows these very calls, each with all of its ids. */
+  readonly plan?: {
+    readonly calls: readonly (readonly string[])[];
+    readonly id?: string;
+    readonly isOpen?: true;
+  } | null;
 }
 type Runs = readonly Run[];
 type Kept = CleanupRun["kept"][number];
 type Failed = NonNullable<CleanupRun["failed"]>;
 
-const shown = ({ docker: _docker, left: _left, ...run }: Run): CleanupRun => run;
+const shown = ({
+  docker: _docker,
+  left: _left,
+  language: _language,
+  plan: _plan,
+  ...run
+}: Run): CleanupRun => run;
 
 /** Is this the number of images no container uses? */
 export const isCleanable = ({ id, source, value }: Sensor) =>
@@ -104,7 +117,7 @@ export function createCleanups(options: {
           const stays = tags.length > 1 ? { stays: true as const } : {};
           return { id, tags, name: nameOf(image), size, created, ...stays };
         });
-      return { ...nothing, images };
+      return { ...nothing, images, ...((await hands.plans()) ? { once: true as const } : {}) };
     } catch (error) {
       if (!(error instanceof HomeError)) throw error;
       return { ...nothing, block: "unreachable" };
@@ -166,32 +179,101 @@ export function createCleanups(options: {
         else if (!sameTags(now.tags, one.tags)) kept.push({ one, why: "changed" });
       }
       await settle(removed, kept);
-      return removed.length;
+      return { removed: removed.length, there };
+    }
+
+    const tellAsked = async (url?: string) => {
+      if (run.asked && run.url === url) return;
+      if (!run.asked) logger.info("Removal of unused images: waits for a yes in CustosHome");
+      await save((now) => ({ ...now, asked: true, ...(url ? { url } : {}) }));
+    };
+    const tellAnswered = () => save(({ asked: _asked, url: _url, ...now }) => now);
+
+    /** Hands in all calls at once; null when it can begin, with the plan or without one. */
+    async function consent(): Promise<Failed | null> {
+      if (run.plan?.isOpen) return null;
+      const isWanted = async () =>
+        (await hands.plans()) && (await hands.asks(run.docker, "remove"));
+      if (!(await isWanted().catch(() => false))) return null;
+      const ids = run.left.map(({ id }) => id);
+      const calls =
+        run.plan?.calls ??
+        Array.from({ length: Math.ceil(ids.length / CLEANUP_MAX) }, (_, i) =>
+          ids.slice(i * CLEANUP_MAX, (i + 1) * CLEANUP_MAX),
+        );
+      const inPlan = (id?: string) =>
+        save((now) => ({ ...now, plan: { calls, ...(id ? { id } : {}) } }));
+      const language = run.language ?? "en";
+      // Kept as it was handed in, so that it is the same question after a start of DomusVigil.
+      const planned = run.left.filter(({ id }) => calls.some((call) => call.includes(id)));
+      await inPlan(run.plan?.id);
+      const said = await agree({
+        hands,
+        docker: run.docker,
+        purpose: WORDS[language].remove(
+          planned.length,
+          sizeText(
+            planned.reduce((sum, { size }) => sum + size, 0),
+            language,
+          ),
+          [...new Set(planned.map(({ name, id }) => name || id.slice(0, 12)))].join(", "),
+        ),
+        steps: calls.map((images) => ({ step: "remove", input: { images } })),
+        id: run.plan?.id,
+        logger,
+        clock,
+        sleep,
+        asked: async ({ id, url }) => {
+          if (id && id !== run.plan?.id) await inPlan(id);
+          await tellAsked(url);
+        },
+      });
+      await tellAnswered();
+      if (said.is === "denied" || said.is === "unanswered") return { why: said.is };
+      await save((now) => ({
+        ...now,
+        plan: said.is === "open" ? { calls, id: said.id, isOpen: true } : null,
+      }));
+      return null;
+    }
+
+    /** The next call: as the plan has it, or what is left of it where not everything may go any more. */
+    function nextCall(there: ReadonlyMap<string, Image>) {
+      const left = new Map(run.left.map((one) => [one.id, one]));
+      const { calls = [], id, isOpen } = run.plan ?? {};
+      const call = calls.find((ids) => ids.some((one) => left.has(one)));
+      if (!isOpen || !id || !call) {
+        const batch = run.left.slice(0, CLEANUP_MAX);
+        return { batch, ids: batch.map((one) => one.id) };
+      }
+      const batch = call.flatMap((one) => left.get(one) ?? []);
+      // An image that stays must not be named, and another list is not what the person allowed.
+      return call.every((one) => left.has(one) || !there.has(one))
+        ? { batch, ids: call, plan: id }
+        : { batch, ids: batch.map((one) => one.id) };
     }
 
     /** Asks until there is an answer; "lost" when none came but images are gone. */
-    async function remove(batch: readonly Left[]): Promise<Removal | "lost" | "unanswered"> {
-      const ids = batch.map(({ id }) => id);
+    async function remove({
+      batch,
+      ids,
+      plan: id,
+    }: ReturnType<typeof nextCall>): Promise<Removal | "lost" | "unanswered"> {
       let from = clock();
       let silentSince: number | null = null;
-      const tellAsked = async (url?: string) => {
-        if (run.asked && run.url === url) return;
-        if (!run.asked) logger.info("Removal of unused images: waits for a yes in CustosHome");
-        await save((now) => ({ ...now, asked: true, ...(url ? { url } : {}) }));
-      };
       // CustosHome holds the call while it asks, so the page says so before the answer.
-      if (await hands.asks(run.docker, "remove").catch(() => false)) await tellAsked();
+      if (!id && (await hands.asks(run.docker, "remove").catch(() => false))) await tellAsked();
       for (;;) {
         let said: Removal;
         try {
-          said = await hands.removeImages(run.docker, ids);
+          said = await hands.removeImages(run.docker, ids, id);
         } catch (error) {
           if (!(error instanceof HomeError) || error.why !== "unreachable") throw error;
           silentSince ??= clock();
           if (clock() - silentSince > SILENT_MS) throw error;
           await sleep(5 * SECOND);
           const there = await images();
-          if (ids.every((id) => there.has(id))) continue;
+          if (batch.every((one) => there.has(one.id))) continue;
           // It works on without us: wait until nothing goes any more.
           for (let before = there.size, now = -1; now !== before;) {
             if (now >= 0) before = now;
@@ -209,19 +291,34 @@ export function createCleanups(options: {
     }
 
     async function all(): Promise<Failed | null> {
-      await look();
+      let { there } = await look();
+      if (run.left.length) {
+        const no = await consent();
+        if (no) return no;
+        // The answer may have taken minutes.
+        ({ there } = await look());
+      }
       while (run.left.length) {
-        const batch = run.left.slice(0, CLEANUP_MAX);
+        const call = nextCall(there);
+        const { batch } = call;
         const sent = new Set(batch.map(({ id }) => id));
         await save((now) => ({
           ...now,
           left: now.left.map((one) => (sent.has(one.id) ? { ...one, sent: true as const } : one)),
         }));
-        const said = await remove(batch);
-        await save(({ asked: _asked, url: _url, ...now }) => now);
+        const said = await remove(call);
+        await tellAnswered();
         if (said === "unanswered") return { why: "unanswered" };
         if (said === "lost") {
-          if (!(await look())) return { why: "unreachable" };
+          const now = await look();
+          if (!now.removed) return { why: "unreachable" };
+          ({ there } = now);
+          continue;
+        }
+        if (said.is === "over") {
+          // It took longer than the plan lasts: CustosHome asks for the rest by itself.
+          logger.info("Removal of unused images: the plan in CustosHome is over");
+          await save((now) => ({ ...now, plan: null }));
           continue;
         }
         if (said.is === "denied") return { why: "denied" };
@@ -243,7 +340,7 @@ export function createCleanups(options: {
           }),
         );
         if (run.left.length === before) return { why: "unclear" };
-        await look();
+        ({ there } = await look());
       }
       return null;
     }
@@ -255,11 +352,15 @@ export function createCleanups(options: {
       logger.warn("Removal of unused images broke off", { error: String(error) });
       failed = { why: error instanceof HomeError ? "unreachable" : "unclear" };
     }
+    const over = run.plan?.id;
     await save(({ asked: _asked, url: _url, ...now }) => ({
       ...now,
+      plan: null,
       to: iso(),
       ...(failed ? { failed } : {}),
     }));
+    // It ends by itself, too.
+    if (over) await hands.planDone(over).catch(() => undefined);
     logger[failed ? "warn" : "info"](
       `Removal of unused images ${failed ? "ended early" : "done"}: ${count(run.removed, "image")} removed, ${String(run.chosen - run.removed)} still there or gone before`,
       {
@@ -301,7 +402,15 @@ export function createCleanups(options: {
       place: string,
       id: string,
       { hands, docker }: { readonly hands: Hands; readonly docker: Source },
-      { chosen, by }: { readonly chosen: readonly ChosenImage[]; readonly by: string },
+      {
+        chosen,
+        by,
+        language = "en",
+      }: {
+        readonly chosen: readonly ChosenImage[];
+        readonly by: string;
+        readonly language?: string;
+      },
     ): Promise<boolean> {
       const { block, images } = await plan(hands, docker);
       const wanted = new Map(chosen.map((one) => [one.id, one.tags]));
@@ -319,6 +428,7 @@ export function createCleanups(options: {
         removed: 0,
         size: 0,
         kept: [],
+        language: languageOf(language),
         docker,
         left,
       };

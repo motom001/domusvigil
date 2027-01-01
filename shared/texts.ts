@@ -272,6 +272,9 @@ const en = {
   "update.back":
     "If the new container does not stay up, the old one comes back by itself. Data the new version has changed do not come back.",
   "update.asks": "CustosHome may ask you before each step. DomusVigil then waits for your answer.",
+  "update.asks-once":
+    "CustosHome may ask you once before it begins: for all steps together, also for bringing the old container back.",
+  "update.asks-file": "It asks about the change of the compose file by itself.",
   "update.backup":
     "DomusVigil makes no backup. If the new version changes your data, only a backup brings the old state back.",
   "update.backup-last": "Last backup: {when}.",
@@ -303,6 +306,7 @@ const en = {
   "update.was": "Update of {name} to {version}",
   "update.by": "Started by {by}, {when}",
   "update.steps": "Steps of the update",
+  "update.step-plan": "Get your consent in CustosHome",
   "update.step-pull": "Load the new version",
   "update.step-replace": "Change over to the new version",
   "update.step-check": "Look whether the service runs",
@@ -889,6 +893,9 @@ const de: Record<keyof typeof en, string> = {
     "Bleibt der neue Container nicht an, kommt der alte von selbst zurück. Daten, die die neue Version geändert hat, kommen nicht zurück.",
   "update.asks":
     "CustosHome kann dich vor jedem Schritt fragen. DomusVigil wartet dann auf deine Antwort.",
+  "update.asks-once":
+    "CustosHome kann dich einmal fragen, bevor es losgeht: für alle Schritte zusammen, auch für das Zurückholen des alten Containers.",
+  "update.asks-file": "Nach der Änderung der Compose-Datei fragt es für sich.",
   "update.backup":
     "DomusVigil legt keine Sicherung an. Ändert die neue Version deine Daten, bringt nur eine Sicherung den alten Stand zurück.",
   "update.backup-last": "Letzte Sicherung: {when}.",
@@ -920,6 +927,7 @@ const de: Record<keyof typeof en, string> = {
   "update.was": "Update von {name} auf {version}",
   "update.by": "Gestartet von {by}, {when}",
   "update.steps": "Schritte des Updates",
+  "update.step-plan": "Freigabe in CustosHome holen",
   "update.step-pull": "Neue Version laden",
   "update.step-replace": "Auf die neue Version umstellen",
   "update.step-check": "Nachsehen, ob der Dienst läuft",

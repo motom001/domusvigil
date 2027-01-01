@@ -14,15 +14,11 @@ import {
   type CleanupPlan,
   type CleanupRun,
   type UnusedImage,
+  sizeText,
 } from "../shared/watch.ts";
 import { type Times, changed, send, useWatch } from "./home.ts";
 import { Tool, WhyFailed } from "./Update.tsx";
 
-/** 235600000 → "236 MB", as Docker counts: 1 GB are 1000 MB. */
-export function sizeText(bytes: number, language: string): string {
-  const [value, unit, digits] = bytes >= 1e9 ? [bytes / 1e9, "GB", 1] : [bytes / 1e6, "MB", 0];
-  return `${value.toLocaleString(language, { maximumFractionDigits: digits })} ${unit}`;
-}
 const sizeOf = (images: readonly UnusedImage[]) => images.reduce((sum, { size }) => sum + size, 0);
 
 export function CleanupDialog({
@@ -187,7 +183,9 @@ export function CleanupDialog({
               </p>
               <p>{t("cleanup.for-good")}</p>
               <p>
-                {t("cleanup.asks", { count: Math.max(1, Math.ceil(chosen.length / CLEANUP_MAX)) })}
+                {t("cleanup.asks", {
+                  count: plan?.once ? 1 : Math.max(1, Math.ceil(chosen.length / CLEANUP_MAX)),
+                })}
               </p>
             </Notice>
             <CheckField label={t("cleanup.ready")}>

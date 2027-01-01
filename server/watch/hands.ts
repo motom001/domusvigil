@@ -1,7 +1,8 @@
 /**
  * What DomusVigil may change through CustosHome: move a container to another version of its image, set that
- * version in a compose file, and remove images no container uses. CustosHome decides per API key whether a step is allowed, and asks the
- * person first where it is set so; here that is an answer like any other.
+ * version in a compose file, and remove images no container uses. CustosHome decides per API key whether a
+ * step is allowed, and asks the person first where it is set so; here that is an answer like any other. Calls
+ * that belong to a plan the person allowed name it, and are not asked again.
  */
 import type { Source } from "./home.ts";
 import { HomeError } from "./custoshome.ts";
@@ -17,6 +18,9 @@ const STATE = "docker.updates.list";
 const PROJECTS = "docker.projects.list";
 const IMAGES = "docker.images.list";
 const REMOVE = "docker.images.remove";
+const PROPOSE = "custoshome.plan.propose";
+const PLAN_STATE = "custoshome.plan.status";
+const PLAN_DONE = "custoshome.plan.done";
 /** What removing unused images needs. */
 export const CLEANUP_NEEDED = [IMAGES, REMOVE];
 /** What an update needs at all. */
@@ -55,6 +59,32 @@ export type Said =
    */
   | { readonly is: "forbidden"; readonly tool: string; readonly says?: string };
 
+/** The plan this call named is not open any more: the same without it is asked by itself. */
+export interface Over {
+  readonly is: "over";
+}
+
+/** One call of a plan. The plan allows it with exactly this input. */
+export interface PlanStep {
+  readonly step: Step | "remove";
+  readonly input: Readonly<Record<string, unknown>>;
+  /** Under which condition it is taken, in words for the person. */
+  readonly when?: string;
+}
+export type Planned =
+  | { readonly is: "open"; readonly id: string }
+  | { readonly is: "asked"; readonly id: string; readonly url?: string }
+  | { readonly is: "denied" }
+  | Over
+  /** CustosHome takes no such plan. */
+  | { readonly is: "refused"; readonly says: string };
+
+/** The input of a step; only what goes to another version names the tag. */
+export const inputOf = (step: Step, container: string, tag: string | null) => ({
+  container,
+  ...(tag !== null && (step === "pull" || step === "replace") ? { tag } : {}),
+});
+
 export interface Image {
   readonly id: string;
   readonly tags: readonly string[];
@@ -68,6 +98,7 @@ export interface Image {
 /** What became of the images of one call; `kept` says why in the words of CustosHome. */
 export type Removal =
   | Exclude<Said, { is: "done" }>
+  | Over
   | {
       readonly is: "done";
       readonly removed: readonly string[];
@@ -85,14 +116,28 @@ export interface TextFile {
 export interface Hands {
   /** Which of these tools the key may not use for this connection of Docker. */
   missing(docker: Source, needed?: readonly string[]): Promise<readonly string[]>;
-  progress(docker: Source): Promise<Progress>;
+  /** With a plan it also keeps the plan open. */
+  progress(docker: Source, plan?: string): Promise<Progress>;
   /** Is the person asked before this step? CustosHome holds the call meanwhile, so it is known before. */
   asks(docker: Source, step: Step | "remove"): Promise<boolean>;
   /** Begins a step; `progress` tells how it goes on. */
-  take(docker: Source, step: Step, container: string, tag: string | null): Promise<Said>;
+  take(
+    docker: Source,
+    step: Step,
+    container: string,
+    tag: string | null,
+    plan?: string,
+  ): Promise<Said | Over>;
+  /** Does CustosHome take plans from this key? */
+  plans(): Promise<boolean>;
+  /** Asks the person for all steps at once. The same again goes on with the same question. */
+  propose(docker: Source, purpose: string, steps: readonly PlanStep[]): Promise<Planned>;
+  /** Goes on waiting for the answer. */
+  planState(id: string): Promise<Planned>;
+  planDone(id: string): Promise<void>;
   images(docker: Source): Promise<readonly Image[]>;
   /** At most 100 in one call. Asked again with the same ids, CustosHome goes on with the same question. */
-  removeImages(docker: Source, ids: readonly string[]): Promise<Removal>;
+  removeImages(docker: Source, ids: readonly string[], plan?: string): Promise<Removal>;
   /** The compose files a container was made from, as the host of Docker names them. */
   composeFiles(docker: Source, container: string): Promise<readonly string[]>;
   /** The file in every storage the key may change, by every end of its path: the start folder is unknown. */
@@ -115,6 +160,8 @@ const DEPTH_MAX = 8;
 interface Operation {
   readonly path: string;
   readonly tool: string;
+  /** The tool with its connection, as a plan names it. */
+  readonly rights: string;
   readonly connection: string | null;
   readonly asks: boolean;
 }
@@ -130,7 +177,7 @@ export function custosHands(options: {
   async function call(
     path: string,
     body?: Obj,
-    wait = WAIT_MS,
+    { wait = WAIT_MS, plan }: { readonly wait?: number; readonly plan?: string | undefined } = {},
   ): Promise<{ status: number; body: Obj }> {
     let response: Response;
     let said: unknown;
@@ -141,6 +188,7 @@ export function custosHands(options: {
           authorization: `Bearer ${options.key}`,
           accept: "application/json",
           ...(body ? { "content-type": "application/json" } : {}),
+          ...(plan ? { plan } : {}),
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
         // The key goes to this address only.
@@ -169,6 +217,7 @@ export function custosHands(options: {
             {
               path,
               tool: text(op["x-tool"]),
+              rights: text(op["x-rights"]) || text(op["x-tool"]),
               connection: isObj(at) ? text(at.id) : null,
               asks: op["x-decision"] === "confirm",
             },
@@ -192,15 +241,28 @@ export function custosHands(options: {
   const pathOf = async (tool: string, docker: Source) =>
     (await operationOf(tool, docker))?.path ?? null;
 
-  async function read(path: string | null, query = ""): Promise<Obj | null> {
+  async function read(path: string | null, query = "", plan?: string): Promise<Obj | null> {
     if (!path) return null;
-    const { status, body } = await call(path + query);
+    let { status, body } = await call(path + query, undefined, { plan });
+    // Reading goes on without the plan; the next step finds out that it is over.
+    if (plan && status === 409) ({ status, body } = await call(path + query));
     return status === 200 && body.failed !== true && isObj(body.data) ? body : null;
   }
 
   async function change(tool: string, path: string, input: Obj): Promise<Said> {
     const { status, body } = await call(path, input);
     return saidOf(tool, status, body);
+  }
+  const isOver = (status: number, { code }: Obj) => status === 409 && code === "plan-over";
+  function plannedOf(status: number, body: Obj): Planned {
+    const data = isObj(body.data) ? body.data : {};
+    const id = text(data.plan);
+    if (status === 200 && id && data.state === "open") return { is: "open", id };
+    if (isOver(status, body)) return { is: "over" };
+    const said = saidOf(PROPOSE, status, body);
+    if (said.is === "asked" && id) return { ...said, id };
+    if (said.is === "denied") return said;
+    return { is: "refused", says: "says" in said ? (said.says ?? "") : "" };
   }
   function saidOf(tool: string, status: number, body: Obj): Said {
     if (status === 200)
@@ -224,8 +286,8 @@ export function custosHands(options: {
       const paths = await Promise.all(needed.map((tool) => pathOf(tool, docker)));
       return needed.filter((_, i) => !paths[i]);
     },
-    async progress(docker) {
-      const said = await read(await pathOf(STATE, docker));
+    async progress(docker, plan) {
+      const said = await read(await pathOf(STATE, docker), "", plan);
       if (!said) throw new HomeError("unusable", `answer of ${STATE}`);
       const data = said.data as Obj;
       return {
@@ -246,10 +308,37 @@ export function custosHands(options: {
     },
     asks: async (docker, step) =>
       (await operationOf(step === "remove" ? REMOVE : TOOLS[step], docker))?.asks === true,
-    async take(docker, step, container, tag) {
+    async take(docker, step, container, tag, plan) {
       const path = await pathOf(TOOLS[step], docker);
       if (!path) return { is: "forbidden", tool: TOOLS[step] };
-      return change(TOOLS[step], path, { container, ...(tag === null ? {} : { tag }) });
+      const { status, body } = await call(path, inputOf(step, container, tag), { plan });
+      return plan && isOver(status, body) ? { is: "over" } : saidOf(TOOLS[step], status, body);
+    },
+    plans: async () => {
+      const all = new Set((await operations()).map(({ tool }) => tool));
+      return [PROPOSE, PLAN_STATE, PLAN_DONE].every((tool) => all.has(tool));
+    },
+    async propose(docker, purpose, steps) {
+      const path = (await operations()).find(({ tool }) => tool === PROPOSE)?.path;
+      if (!path) return { is: "refused", says: "" };
+      const named = await Promise.all(
+        steps.map(async ({ step, ...one }) => {
+          const tool = step === "remove" ? REMOVE : TOOLS[step];
+          return { tool: (await operationOf(tool, docker))?.rights ?? tool, ...one };
+        }),
+      );
+      const { status, body } = await call(path, { purpose, steps: named });
+      return plannedOf(status, body);
+    },
+    async planState(id) {
+      const path = (await operations()).find(({ tool }) => tool === PLAN_STATE)?.path;
+      if (!path) return { is: "over" };
+      const { status, body } = await call(`${path}?plan=${encodeURIComponent(id)}`);
+      return plannedOf(status, body);
+    },
+    async planDone(id) {
+      const path = (await operations()).find(({ tool }) => tool === PLAN_DONE)?.path;
+      if (path) await call(path, { plan: id });
     },
     async images(docker) {
       const said = await read(await pathOf(IMAGES, docker));
@@ -272,10 +361,11 @@ export function custosHands(options: {
         return [{ id, tags, usedBy, size, repository, created: text(one.created) || null }];
       });
     },
-    async removeImages(docker, ids) {
+    async removeImages(docker, ids, plan) {
       const path = await pathOf(REMOVE, docker);
       if (!path) return { is: "forbidden", tool: REMOVE };
-      const { status, body } = await call(path, { images: ids }, REMOVE_MS);
+      const { status, body } = await call(path, { images: ids }, { wait: REMOVE_MS, plan });
+      if (plan && isOver(status, body)) return { is: "over" };
       const data = isObj(body.data) ? body.data : {};
       // Also when none was removed: then the reasons count.
       if (status === 200 && Array.isArray(data.removed))
