@@ -15,6 +15,7 @@ import { workHref } from "../shared/work.ts";
 import { type Times, changed, send } from "./home.ts";
 import {
   type Found,
+  KnownTag,
   LightTag,
   SettledTag,
   Step,
@@ -64,7 +65,7 @@ export function SettledPage({
         help={false}
       />
       <p className="app-tags">
-        <SettledTag t={t} />
+        {end === "known" ? <KnownTag t={t} /> : <SettledTag t={t} />}
         <span className="app-quiet">
           {t(part.atFirst ? "settled.span-at-first" : "settled.span", {
             from: times.at(part.since ?? to),
@@ -164,6 +165,7 @@ export function PartPage({
   const steps = stepsOf(found, texts);
   const [trouble, ...others] = part.troubles;
   const upset = part.what === "item" && part.light !== "good" && !part.byValue;
+  const canKnow = manages && upset && !part.known;
   const values = part.values && (
     <Block title={t("part.values")}>
       <Values rows={part.values} texts={texts} times={times} manages={manages} />
@@ -284,16 +286,22 @@ export function PartPage({
           </a>
         </p>
       )}
+      {canKnow && part.light !== "muted" && <p className="app-quiet">{t("part.know-hint")}</p>}
       {manages && part.what === "item" && (upset || part.quietUntil) && (
         <div className="app-actions">
-          <Button onClick={() => void run("PUT", { known: !part.known })}>
-            {t(part.known ? "part.not-know" : "part.know")}
-          </Button>
-          <Mute
-            quiet={part.quietUntil !== undefined}
-            t={t}
-            mute={(quietHours) => void run("PUT", { quietHours })}
-          />
+          {canKnow && (
+            <Button onClick={() => void run("PUT", { known: true })}>{t("part.know")}</Button>
+          )}
+          {part.known && (
+            <Button onClick={() => void run("PUT", { known: false })}>{t("part.not-know")}</Button>
+          )}
+          {((upset && !part.known) || part.quietUntil) && (
+            <Mute
+              quiet={part.quietUntil !== undefined}
+              t={t}
+              mute={(quietHours) => void run("PUT", { quietHours })}
+            />
+          )}
           {part.gone && (
             <Button kind="danger" onClick={() => void run("DELETE")}>
               {t("part.forget")}

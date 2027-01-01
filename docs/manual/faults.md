@@ -14,9 +14,17 @@ Click the message on the dashboard. It always answers the same questions: what i
 
 DomusVigil does not step in itself. You start a container where you always do.
 
-## Say that you are on it
+## Hide a problem you know about
 
-**I know about it** shows the others at home that somebody knows. The fault stays in sight but moves to the end of the list. Once it is over, DomusVigil forgets the mark, so the next fault stands out again.
+**I know about it** fits when you know the problem and want to hear no more of it. The entry moves from **Open** to **Settled**, with the mark "known" and your note. It counts nowhere any more, and its service is no longer noticeable.
+
+This holds until the state changes:
+
+- When something else comes up or it gets worse, the entry is back under **Open**. An example: the container does not just report a problem but has stopped.
+- When all was well in between, the next problem counts again.
+- When the system gives no answer for a while, the mark stays.
+
+**No longer known** takes it back at any time.
 
 ## Quiet for a while
 
@@ -38,7 +46,7 @@ CustosHome does not name the entry any more. If you removed or renamed it, press
 Values stand on the page of the entry they belong to. For values this works for each one by itself: **More** beside the value opens "I know about it", muting and notes. An example is a spare handset of the FRITZ!Box that is not connected and is not meant to be.
 
 - A known value no longer makes its entry noticeable. It stays in the list, with "known" and your note. All other values are still watched.
-- Unlike with a fault the mark stays, also when all was well in between, until you choose **No longer known**.
+- Unlike with a whole entry the mark stays, also when all was well in between, until you choose **No longer known**.
 - It holds for the state you accepted. When a number gets worse by more than about 5 %, DomusVigil reports it again.
 
 ## Who may do this

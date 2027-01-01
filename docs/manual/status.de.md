@@ -33,7 +33,7 @@ Die Seite eines Teils, der in Ordnung ist, sagt, was dafür geprüft wurde, und 
 
 ## Offen und erledigt
 
-Unter **Gestört** und **Auffällig** wechselst du zwischen **Offen** und **Erledigt**. Eine Störung, die vorbei ist, wandert von selbst zu Erledigt. Dort liest du weiterhin, was es war, von wann bis wann es dauerte, wie es endete und deine Notizen. Hast du ihre Seite in dem Moment offen, bleibt sie stehen und sagt, dass es vorbei ist.
+Unter **Gestört** und **Auffällig** wechselst du zwischen **Offen** und **Erledigt**. Die Zahlen links und auf dem Dashboard zählen nur, was offen ist. Eine Störung, die vorbei ist, wandert von selbst zu Erledigt, ebenso alles, was du als [bekannt](faults.de.md#ein-bekanntes-problem-ausblenden) markierst. Dort liest du weiterhin, was es war, von wann bis wann es dauerte, wie es endete und deine Notizen. Hast du ihre Seite in dem Moment offen, bleibt sie stehen und sagt, dass es vorbei ist.
 
 Als erledigt gilt sie auch, wenn der Eintrag nicht mehr genannt wird, wenn du ihn nicht mehr überwachst oder wenn du erlaubst, dass er aus ist. Solange CustosHome einen Eintrag nicht prüfen kann, ist seine Störung nicht erledigt. Die letzten 100 bleiben erhalten.
 

@@ -324,6 +324,7 @@ function ItemNow({ item, t }: { readonly item: System["items"][number]; readonly
       <Tag tone={item.light} dot small>
         {t(`light.${item.light}`)}
       </Tag>
+      {item.known && <Tag small>{t("part.known")}</Tag>}
       {more && <div className="app-quiet app-small">{more}</div>}
     </>
   );

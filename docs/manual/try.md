@@ -33,7 +33,7 @@ In the made-up home the Omada controller has stopped, storage is running low, an
 
 1. **Read the sentence at the top of the dashboard.** "One thing at home does not work: Omada." Nobody who just takes a quick look needs to know more.
 2. **Open the first message** under "What there is to do". You see what it means and what you can do.
-3. **Press "I know about it".** The sentence on the dashboard now adds that you know.
+3. **Press "I know about it".** The message moves to "Settled", and the sentence on the dashboard no longer names it.
 4. **Unfold Garden on the left.** The container `import` is off, yet green: it may be off.
 5. **Open Workbench → Monitoring → Docker** and switch off "May be off" for `import`. Once saved, the Status page reports it as broken.
 

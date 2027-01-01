@@ -33,7 +33,7 @@ Above the groups are **Broken**, **Noticeable** and **New versions** with their 
 
 ## Open and settled
 
-Under **Broken** and **Noticeable** you switch between **Open** and **Settled**. A fault that is over moves to Settled by itself. There you still read what it was, from when to when it lasted, how it ended and your notes. If you have its page open at that moment, it stays and says that it is over.
+Under **Broken** and **Noticeable** you switch between **Open** and **Settled**. The numbers on the left and on the dashboard count only what is open. A fault that is over moves to Settled by itself, and so does what you mark as [known](faults.md#hide-a-problem-you-know-about). There you still read what it was, from when to when it lasted, how it ended and your notes. If you have its page open at that moment, it stays and says that it is over.
 
 It also counts as settled when the entry is not named any more, when you stop watching it, or when you allow it to be off. As long as CustosHome cannot check an entry, its fault is not settled. The last 100 are kept.
 

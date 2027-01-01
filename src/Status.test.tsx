@@ -78,9 +78,29 @@ describe("the work area", () => {
     expect(screen.getByText(/^bemerkt am 01\.01\.2026/u)).toBeTruthy();
   });
 
-  it("says that somebody knows", async () => {
-    show(state({ known: { by: "Sam", at: "2026-01-01T12:01:00Z" } }));
+  it("moves what somebody knows from the open to the settled ones, and lets it be taken back", async () => {
+    const known = { by: "Sam", at: "2026-01-01T12:01:00Z" };
+    const end = { to: "2026-01-01T12:01:00Z", end: "known" } as const;
+    const given = state(
+      { known },
+      { settled: [{ id: "app-1", service: { id: "garden", name: "Garden" }, part, ...end }] },
+    );
+    const home = {
+      ...given,
+      services: given.services.map((s) => ({ ...s, light: "good" as const })),
+    };
+    show(home);
+    expect(await screen.findByText("Zu Hause ist alles in Ordnung.")).toBeTruthy();
+    cleanup();
+    show(home, { view: "is-broken" });
+    expect(await screen.findByRole("link", { name: "Offen 0" })).toBeTruthy();
+    // Once, not again as a fault that is over.
+    expect(screen.getByRole("link", { name: "Erledigt 1" })).toBeTruthy();
+    cleanup();
+    show(home, { view: "is-broken-settled" });
     expect(await screen.findByText(/Sam weiß Bescheid/u)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Nicht mehr bekannt" })).toBeTruthy();
+    expect(screen.queryByText("gestört")).toBeNull();
   });
 
   it("leads from a step to just this entry under Monitoring, but only those who manage", async () => {

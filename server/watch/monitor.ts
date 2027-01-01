@@ -15,6 +15,7 @@ import {
   type Selection,
   type SystemChoice,
 } from "../../shared/watch.ts";
+import { acceptance } from "./accepted.ts";
 import { LOOKED_FORM, type Looked, assess, foundFor, selectionOf, servicesOf } from "./assess.ts";
 import { type Cases, NO_CASES, follow, settledOf } from "./cases.ts";
 import { HomeError, custosHome } from "./custoshome.ts";
@@ -343,14 +344,14 @@ export function createMonitor(options: MonitorOptions) {
   }
 
   /** Changes one entry of the memory; false when there is none. */
-  const change = (slug: string, edit: (kept: Kept) => Kept | null) =>
+  const change = (slug: string, edit: (kept: Kept, memory: Memory) => Kept | null) =>
     inTurn(async () => {
       const where = await place();
       const memory = await memoryOf(where);
       const name = fromSlug(slug);
       const kept = Object.hasOwn(memory.items, name) ? memory.items[name] : undefined;
       if (!kept) return false;
-      const next = edit(kept);
+      const next = edit(kept, memory);
       if (next === kept) return false;
       const { [name]: _old, ...others } = memory.items;
       await store.set(where.name("memory"), {
@@ -445,12 +446,15 @@ export function createMonitor(options: MonitorOptions) {
       await again();
     },
 
-    /** Somebody knows; it stays in sight, but asks for nothing more. */
+    /** Somebody accepts the fault the entry has now; it counts no more until the state changes. */
     setKnown: (slug: string, by: string | null) =>
-      change(slug, ({ known: _old, ...kept }) => ({
-        ...kept,
-        ...(by === null ? {} : { known: { by, at: iso() } }),
-      })),
+      change(slug, (before, { sensors }) => {
+        const { known: _old, ...kept } = before;
+        if (by === null) return kept;
+        if (kept.status === "ok") return before;
+        const { quietUntil: _quiet, ...loud } = kept;
+        return { ...loud, known: acceptance(kept, sensors, { by, at: iso() }) };
+      }),
     setQuiet: (slug: string, hours: number) =>
       change(slug, ({ quietUntil: _old, ...kept }) => ({
         ...kept,

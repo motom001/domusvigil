@@ -14,6 +14,7 @@ import {
   type VersionRow,
   hasNewer,
 } from "../../shared/watch.ts";
+import { type Normal, isAccepted, isKnown } from "./accepted.ts";
 import { type Place, itemName, placesOf, shownAt, appOfImage, differ } from "./catalogue.ts";
 import { fineOf, isGerman, troubleOf } from "./help.ts";
 import {
@@ -26,7 +27,7 @@ import {
   toSlug,
 } from "./home.ts";
 import { itemLink, usualAddress, valueLink } from "./links.ts";
-import { type Kept, type Mark, type Memory, OWN, type Skip } from "./memory.ts";
+import { type Kept, type Memory, OWN, type Skip } from "./memory.ts";
 import { type Found, isFixed, lookupKey, newerThan, newsLink, runningVersion } from "./newest.ts";
 import type { Settings } from "./settings.ts";
 
@@ -82,12 +83,6 @@ function saidBy({ reported, lookup }: Item): NonNullable<VersionRow["by"]> {
   return isFixed(lookup?.tag ?? null) ? "tag" : "image";
 }
 
-interface Normal {
-  readonly min?: number;
-  readonly max?: number;
-  readonly is?: number | string | boolean;
-}
-
 /** What counts as normal: what a person chose before what the package says. */
 function limits(sensor: Sensor, settings: Settings): Normal {
   const own = settings.sensors[keyOf(sensor)];
@@ -107,21 +102,6 @@ const isOutside = ({ value }: Sensor, { min, max, is }: Normal) => {
     return (min !== undefined && value < min) || (max !== undefined && value > max);
   return is !== undefined && value !== is;
 };
-
-/** So much further from its limit is still the number a person accepted. */
-const SAME_NUMBER = 0.05;
-
-/**
- * Is this the state somebody accepted? "Not connected" is, whenever it comes back. A number is, as long as it
- * does not get clearly worse: who knows about a disk at 91 % still hears about 98 %.
- */
-function isKnown(known: Mark["known"], { value }: Sensor, { min, max }: Normal): boolean {
-  if (!known) return false;
-  if (typeof value !== "number" || typeof known.value !== "number") return value === known.value;
-  const room = Math.abs(known.value) * SAME_NUMBER;
-  if (max !== undefined && value > max) return known.value > max && value <= known.value + room;
-  return min !== undefined && known.value < min && value >= known.value - room;
-}
 
 /** Counts of things that are entries themselves: the entry is the message, not its number. */
 const COUNTS = new Set(["docker", "omada"]);
@@ -219,6 +199,9 @@ export function survey(memory: Memory, settings: Settings) {
     return undefined;
   }
 
+  /** Somebody accepted just this fault, and nothing else is to blame. */
+  const isKnownFault = (entry: Entry) => !isOff(entry) && !causeOf(entry) && isAccepted(entry.kept);
+
   const watched = new Map(entries.map((e) => [e.key, e]));
   const troubled = new Set(
     everything
@@ -233,23 +216,31 @@ export function survey(memory: Memory, settings: Settings) {
     // The numbers stand with their entry.
     const entry = watched.get(`${from}|${shownAt(sensor)}`) ?? owner;
     const range = limits(sensor, settings);
-    // The state of the entry says it already, a newer version changes no light.
+    const accepted = isAccepted(owner.kept) ? owner.kept.known : undefined;
+    // The state of the entry says it already, unless somebody accepted that; a newer version changes no light.
     const said =
-      memory.items[`${from}|${sensor.item}`]?.item.status !== "ok" ||
+      (owner.kept.item.status !== "ok" && !accepted) ||
       sensor.id.endsWith(":updates") ||
       (COUNTS.has(sensor.source.package) && troubled.has(from));
     const odd = !said && isOutside(sensor, range);
     const mark = memory.marks?.[key];
-    const known = odd && isKnown(mark?.known, sensor, range);
+    const then = accepted?.values?.[key];
+    const known =
+      odd &&
+      (isKnown(mark?.known, sensor, range) ||
+        (then !== undefined && isKnown({ value: then }, sensor, range)));
     return [{ key, sensor, entry, said, ...range, odd, known, mark }];
   });
-  return { entries, values, isOff, causeOf, isOneOfSeveral, maybe };
+  return { entries, values, isOff, causeOf, isKnownFault, isOneOfSeveral, maybe };
 }
 export type Survey = ReturnType<typeof survey>;
 
 export function assess(known: Known): Pick<HomeState, "at" | "services" | "failure"> {
   const { memory, settings, help, looked, failure, language, now } = known;
-  const { entries, values, isOff, causeOf, isOneOfSeveral, maybe } = survey(memory, settings);
+  const { entries, values, isOff, causeOf, isKnownFault, isOneOfSeveral, maybe } = survey(
+    memory,
+    settings,
+  );
   const isQuiet = ({ kept }: Entry) => kept.quietUntil !== undefined && kept.quietUntil > now;
 
   function partOf(entry: Entry, version: VersionRow | undefined): Part {
@@ -259,12 +250,19 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     const cause = causeOf(entry);
     const link = itemLink(item, settings.sources[sourceKey(item.source)]?.address);
     const rows = valuesOf(key);
+    const known = !failure && isKnownFault(entry);
     const own: Light =
-      failure || cause ? "muted" : off ? "good" : isQuiet(entry) ? "muted" : LIGHT[kept.status];
+      failure || cause
+        ? "muted"
+        : off
+          ? "good"
+          : isQuiet(entry) && !known
+            ? "muted"
+            : LIGHT[kept.status];
     // A fault of the entry itself comes first. What is said about the entry is not said about its values.
     const byValue =
       !failure &&
-      (own === "good" || own === "muted") &&
+      (known || own === "good" || own === "muted") &&
       rows.some((row) => row.odd && !row.accepted);
     return {
       id: toSlug(key),
@@ -290,8 +288,12 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
             },
           }
         : {}),
-      ...(kept.known && !byValue ? { known: kept.known } : {}),
-      ...(isQuiet(entry) && kept.quietUntil && !byValue ? { quietUntil: kept.quietUntil } : {}),
+      ...(known && kept.known && !byValue
+        ? { known: { by: kept.known.by, at: kept.known.at } }
+        : {}),
+      ...(isQuiet(entry) && kept.quietUntil && !known && !byValue
+        ? { quietUntil: kept.quietUntil }
+        : {}),
       ...(kept.gone ? { gone: true } : {}),
       source: item.source.name,
       ...(link ? { link } : {}),
@@ -459,7 +461,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
             }
           : {}),
         parts,
-        light: worst(parts.map((p) => p.light)),
+        light: worst(parts.filter((p) => !p.known).map((p) => p.light)),
         newer: parts.some(hasNewer),
       };
     },
@@ -478,8 +480,9 @@ export function selectionOf(
   known: Pick<Known, "memory" | "settings" | "language" | "help" | "failure">,
 ): Selection {
   const { memory, settings, language, help, failure } = known;
-  const { entries: watched, values, isOff } = survey(memory, settings);
+  const { entries: watched, values, isOff, isKnownFault } = survey(memory, settings);
   const off = new Set(watched.filter(isOff).map((e) => e.key));
+  const accepted = new Set(watched.filter(isKnownFault).map((e) => e.key));
   const odd = new Set(values.filter((v) => v.odd && !v.known).map((v) => v.key));
   const entries = Object.entries(memory.items);
   const { usual, services } = servicesOf(memory, settings);
@@ -526,6 +529,7 @@ export function selectionOf(
           light: failure ? "muted" : off.has(key) ? "good" : LIGHT[status],
           ...(trouble ? { trouble: trouble.help?.name ?? trouble.detail ?? trouble.reason } : {}),
           ...(off.has(key) ? { off: true as const } : {}),
+          ...(accepted.has(key) ? { known: true as const } : {}),
         },
       ],
     });

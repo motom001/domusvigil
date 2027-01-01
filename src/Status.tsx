@@ -29,6 +29,7 @@ import {
 import { type Times, useTimes, useWatch } from "./home.ts";
 import {
   type Found,
+  KnownTag,
   LightTag,
   SettledTag,
   foundOf,
@@ -41,18 +42,33 @@ import {
 import { PartPage, SettledPage } from "./PartPage.tsx";
 
 const FITS: Readonly<Record<Filter, (part: Part) => boolean>> = {
-  "is-broken": (part) => part.light === "bad",
-  "is-noticeable": (part) => part.light === "warn",
+  "is-broken": (part) => part.light === "bad" && !part.known,
+  "is-noticeable": (part) => part.light === "warn" && !part.known,
   "is-new": hasNewer,
 };
+/** What a person accepted stands with what is settled, by the filter it would be under. */
+const knownIn = (filter: Filter, all: readonly Found[]) =>
+  all.filter(({ part }) => part.known && part.light === (filter === "is-broken" ? "bad" : "warn"));
+/** What is over; not once more what stands there as known. */
+const overIn = (filter: Filter, state: HomeState, known: readonly Found[]) =>
+  state.settled.filter(
+    ({ part, end, to }) =>
+      FITS[filter](part) &&
+      !(
+        end === "known" &&
+        !part.byValue &&
+        known.some((x) => x.part.id === part.id && to >= (x.part.since ?? ""))
+      ),
+  );
 const RANK: Readonly<Record<Light, number>> = { bad: 0, warn: 1, muted: 2, good: 3 };
 /** Broken first; what somebody knows about comes after the rest. */
 const urgency = ({ part }: Found) => (part.known ? 10 : 0) + RANK[part.light];
 /** Unknown without a known cause needs a look too; muted entries do not. */
 const isOpen = (part: Part) =>
-  part.light === "bad" ||
-  part.light === "warn" ||
-  (part.light === "muted" && !part.cause && !part.quietUntil) ||
+  (!part.known &&
+    (part.light === "bad" ||
+      part.light === "warn" ||
+      (part.light === "muted" && !part.cause && !part.quietUntil))) ||
   hasNewer(part);
 
 export function StatusPage({
@@ -139,17 +155,47 @@ export function StatusPage({
     />
   );
 
+  const partPage = (found: Found) => (
+    <PartPage
+      key={found.part.id}
+      found={found}
+      all={all}
+      texts={texts}
+      times={times}
+      at={state.at}
+      manages={manages}
+      narrow={narrow}
+    />
+  );
+
   const settledFilter = settledOf(view);
   if (settledFilter) {
-    const over = state.settled.filter(({ part }) => FITS[settledFilter](part));
-    const one = over.find((x) => x.id === chosen) ?? (chosen || narrow ? undefined : over[0]);
+    const known = knownIn(settledFilter, all);
+    const over = overIn(settledFilter, state, known);
+    const first = !chosen && !narrow;
+    const live = known.find((x) => x.part.id === chosen) ?? (first ? known[0] : undefined);
+    const one = over.find((x) => x.id === chosen) ?? (first && !live ? over[0] : undefined);
+    // Taken back or changed while its page is open: it goes on there.
+    const shown = live ?? (one ? undefined : all.find((x) => x.part.id === chosen));
+    const count = known.length + over.length;
     const list = (
       <>
         {back}
         <ListHead title={t(`status.${settledFilter}`)} />
         <OpenOrSettled filter={settledFilter} settled state={state} all={all} t={t} />
-        {over.length === 0 && <p className="app-quiet">{t("status.nothing-settled")}</p>}
+        {count === 0 && <p className="app-quiet">{t("status.nothing-settled")}</p>}
         <EntryList label={t("status.entries")}>
+          {known.map((x) => (
+            <ListEntry
+              key={x.part.id}
+              title={x.service.name}
+              id={partName(x, texts)}
+              sub={partState(x, texts)}
+              tag={<KnownTag t={t} />}
+              current={x === live}
+              href={workHref(view, x.part.id)}
+            />
+          ))}
           {over.map((x) => {
             const found = foundOf(x, all);
             return (
@@ -158,7 +204,7 @@ export function StatusPage({
                 title={found.service.name}
                 {...(x.part.what === "item" ? { id: partName(found, texts) } : {})}
                 sub={`${partState(found, texts)}, ${times.at(x.to)}`}
-                tag={<SettledTag t={t} />}
+                tag={x.end === "known" ? <KnownTag t={t} /> : <SettledTag t={t} />}
                 current={x === one}
                 href={workHref(view, x.id)}
               />
@@ -173,12 +219,14 @@ export function StatusPage({
       home: workHref(view),
       open: chosen,
       list,
-      page: one ? (
+      page: shown ? (
+        partPage(shown)
+      ) : one ? (
         settledPage(one)
       ) : chosen ? (
         <Notice tone="warn">{t("status.gone")}</Notice>
       ) : (
-        <p className="app-quiet">{t(over.length ? "status.pick" : "status.nothing-settled")}</p>
+        <p className="app-quiet">{t(count ? "status.pick" : "status.nothing-settled")}</p>
       ),
     };
     return narrow ? <WorkArea {...own} /> : <WorkArea {...own} views={nav} />;
@@ -235,16 +283,7 @@ export function StatusPage({
   const page = over ? (
     settledPage(over)
   ) : shown ? (
-    <PartPage
-      key={shown.part.id}
-      found={shown}
-      all={all}
-      texts={texts}
-      times={times}
-      at={state.at}
-      manages={manages}
-      narrow={narrow}
-    />
+    partPage(shown)
   ) : chosen ? (
     <Notice tone="warn">{t("status.gone")}</Notice>
   ) : (
@@ -254,7 +293,7 @@ export function StatusPage({
   return narrow ? <WorkArea {...own} list={list} /> : <WorkArea {...own} views={nav} list={list} />;
 }
 
-/** Two lists of one filter: what lasts, and what is over. */
+/** Two lists of one filter: what lasts, and what is over or accepted. */
 function OpenOrSettled({
   filter,
   settled,
@@ -268,13 +307,18 @@ function OpenOrSettled({
   readonly all: readonly Found[];
   readonly t: Texts["t"];
 }) {
-  const fits = ({ part }: { readonly part: Part }) => FITS[filter](part);
+  const known = knownIn(filter, all);
   const choices = [
-    { view: filter, label: "status.open", count: all.filter(fits).length, current: !settled },
+    {
+      view: filter,
+      label: "status.open",
+      count: all.filter(({ part }) => FITS[filter](part)).length,
+      current: !settled,
+    },
     {
       view: settledView(filter),
       label: "status.settled",
-      count: state.settled.filter(fits).length,
+      count: known.length + overIn(filter, state, known).length,
       current: settled,
     },
   ];
@@ -358,9 +402,11 @@ function Navigation({
                 current: view === service.id && chosen === part.id,
                 ...(hasNewer(part)
                   ? { note: t("part.new") }
-                  : part.light !== "good"
-                    ? { note: t(`light.${part.light}`) }
-                    : {}),
+                  : part.known
+                    ? { note: t("part.known") }
+                    : part.light !== "good"
+                      ? { note: t(`light.${part.light}`) }
+                      : {}),
               })),
             })),
         })).filter((group) => group.items.length > 0),
@@ -372,18 +418,17 @@ function Navigation({
 /** One sentence for everyone who lives there, before any detail. */
 function summary({ t }: Texts, state: HomeState, all: readonly Found[]): string {
   if (state.failure) return t("sum.muted");
-  const of = (light: Light) => all.filter(({ part }) => part.light === light && !part.quietUntil);
+  const of = (light: Light) =>
+    all.filter(({ part }) => part.light === light && !part.known && !part.quietUntil);
   const bad = of("bad");
   const found = bad.length ? bad : of("warn");
   if (!found.length)
     return t(state.services.some((s) => s.light === "good") ? "sum.good" : "sum.muted");
   const names = [...new Set(found.map(({ service }) => service.name))];
-  const by = found.every(({ part }) => part.known) ? found[0]?.part.known?.by : undefined;
-  const text = t(bad.length ? "sum.bad" : "sum.warn", {
+  return t(bad.length ? "sum.bad" : "sum.warn", {
     count: names.length,
     names: names.join(", "),
   });
-  return by ? `${text} ${t("sum.known", { by })}` : text;
 }
 
 function Dashboard({
