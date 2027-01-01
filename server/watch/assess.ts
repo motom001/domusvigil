@@ -15,7 +15,7 @@ import {
   hasNewer,
 } from "../../shared/watch.ts";
 import { type Normal, isAccepted, isKnown } from "./accepted.ts";
-import { type Place, itemName, placesOf, shownAt } from "./catalogue.ts";
+import { type Place, itemName, placesOf, shownAt, appOfImage, differ } from "./catalogue.ts";
 import { fineOf, isGerman, troubleOf } from "./help.ts";
 import {
   type Help,
@@ -241,7 +241,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
   );
   const isQuiet = ({ kept }: Entry) => kept.quietUntil !== undefined && kept.quietUntil > now;
 
-  function partOf(entry: Entry): Part {
+  function partOf(entry: Entry, version: VersionRow | undefined): Part {
     const { key, kept, place } = entry;
     const { item } = kept;
     const off = isOff(entry);
@@ -301,6 +301,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         : {}),
       ...(kept.note ? { note: kept.note } : {}),
       ...(rows.length ? { values: rows } : {}),
+      ...(version ? { version } : {}),
       ...(kept.earlier.length
         ? {
             earlier: kept.earlier.map((p) => ({ light: LIGHT[p.status], from: p.from, to: p.to })),
@@ -309,7 +310,42 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
     };
   }
 
-  function versionsOf(id: string, own: readonly Entry[]): Part[] {
+  const whyNobody = ({ lookup }: Item): NonNullable<VersionRow["why"]> => {
+    if (!lookup) return "silent";
+    if (!settings.lookUp) return "off";
+    const last = looked[lookupKey(lookup)];
+    return last && !last.found ? "failed" : "waiting";
+  };
+
+  /**
+   * An app and the container it runs in are one program: the app knows exactly what runs, the container
+   * often what is newer. Only when it is certain that they belong together and do not contradict each other.
+   */
+  function joined(own: readonly Entry[], rows: readonly VersionRow[]) {
+    const items = own.filter(({ kept }) => !kept.gone).map(({ key, kept }) => ({ key, ...kept }));
+    const [app, second] = items.filter(({ item }) => item.kind === "app");
+    if (!app || second) return null;
+    const [container, other] = items.filter(
+      ({ item }) => item.kind === "container" && appOfImage(item) === app.item.source.package,
+    );
+    if (!container || other) return null;
+    const [mine, its] = [app, container].map(({ key }) => rows.find((v) => v.id === toSlug(key)));
+    if (!mine || !its || differ(mine.running, its.running)) return null;
+    const running = mine.running ?? its.running;
+    // Another image with the version that runs already: only its tag tells the two apart.
+    if (its.newer && its.newer === running) return null;
+    const ids = [mine.id, its.id];
+    const only = mine.newer === null ? (its.newer !== null || mine.why ? its : mine) : mine;
+    if (mine.newer === null || its.newer === null)
+      return { ids, row: { ...only, name: mine.name, running } };
+    if (mine.newer !== its.newer) return null;
+    const { skipped, ...row } = mine;
+    const both = skipped && its.skipped ? { skipped } : {};
+    return { ids, row: { ...row, running, also: its.id, ...both } };
+  }
+
+  /** What to say about each entry, and every version once. */
+  function versionsOf(own: readonly Entry[]) {
     const rows = own
       .filter(
         ({ kept }) => !kept.gone && (kept.item.version ?? kept.item.lookup ?? kept.item.reported),
@@ -325,6 +361,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
           running: runningVersion(item, found),
           newer,
           from: item.reported ? "system" : found ? "internet" : "nobody",
+          ...(item.reported || found ? {} : { why: whyNobody(item) }),
           ...(newer === null ? {} : { by: saidBy(item) }),
           ...(item.lookup?.from === "image" ? { tag: item.lookup.tag ?? "latest" } : {}),
           ...(link ? { link } : {}),
@@ -338,8 +375,25 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         const same = row.newer && !row.link && all.find((x) => x.newer === row.newer && x.link);
         return same && same.link ? { ...row, link: same.link } : row;
       });
+    const pair = joined(own, rows);
+    return {
+      of: (id: string) => (pair?.ids.includes(id) ? pair.row : rows.find((row) => row.id === id)),
+      once: pair
+        ? rows.flatMap((row) =>
+            row.id === pair.ids[0] ? [pair.row] : pair.ids.includes(row.id) ? [] : [row],
+          )
+        : rows,
+    };
+  }
+
+  /** A part of its own only for what is newer: there it is read about and skipped. */
+  function newerOf(id: string, own: readonly Entry[], all: readonly VersionRow[]): Part[] {
+    const rows = all.filter((row) => row.newer !== null);
     if (!rows.length) return [];
-    const sources = [...new Set(own.map(({ kept }) => kept.item.source.name))];
+    const concerned = own.filter(({ key }) =>
+      rows.some((row) => [row.id, row.also].includes(toSlug(key))),
+    );
+    const sources = [...new Set(concerned.map(({ kept }) => kept.item.source.name))];
     return [
       {
         id: `v.${id}`,
@@ -387,7 +441,11 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
             Number(a.kept.item.kind === "container") - Number(b.kept.item.kind === "container") ||
             byName(itemName(a.kept.item, language), itemName(b.kept.item, language)),
         );
-      const parts = [...own.map(partOf), ...versionsOf(place.id, own)];
+      const versions = versionsOf(own);
+      const parts = [
+        ...own.map((entry) => partOf(entry, versions.of(toSlug(entry.key)))),
+        ...newerOf(place.id, own, versions.once),
+      ];
       const unclear = own.find((e) => maybe(e).length > 0);
       return {
         ...place,
@@ -476,6 +534,9 @@ export function selectionOf(
   for (const sensor of memory.sensors) {
     const own = settings.sensors[keyOf(sensor)];
     const link = valueLink(sensor, settings.sources[sourceKey(sensor.source)]?.address);
+    const from = sourceKey(sensor.source);
+    const of = `${from}|${sensor.item}`;
+    const shown = `${from}|${shownAt(sensor)}`;
     add(sensor.source, {
       values: [
         {
@@ -492,6 +553,8 @@ export function selectionOf(
           is: own?.is ?? null,
           usualIs: typeof sensor.normal?.is === "boolean" ? sensor.normal.is : null,
           odd: !failure && odd.has(keyOf(sensor)),
+          at: memory.items[shown] ? shown : of,
+          of,
           ...(sensor.id.endsWith(":updates") ? { updates: true as const } : {}),
         },
       ],

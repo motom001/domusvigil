@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](versions.de.md)
 
-**New versions** lists every service for which there is something newer. The table shows what is running and what is newer; **What is new** leads to the release of just that version where DomusVigil finds it on GitHub, otherwise to the place the image comes from.
+**New versions** lists every service for which there is something newer. The table shows what is running and what is newer; Below it says how DomusVigil knows; **What is new** leads to the release of just that version where DomusVigil finds it on GitHub, otherwise to the place the image comes from.
 
 ![A new version for Home Assistant](images/versions-en.webp)
 
@@ -34,4 +34,4 @@ For a tag such as `latest` it compares the image behind it; for a fixed version 
 
 The numbers come from the image itself or from the list of tags on Docker Hub, the changes from the releases on GitHub.
 
-Those it asks learn which images are asked about and see the address of your internet connection. If you do not want that, switch it off under **Workbench → Monitoring → How often and what**. These containers then say "not looked up".
+Those it asks learn which images are asked about and see the address of your internet connection. If you do not want that, switch it off under **Workbench → Monitoring → How often and what**. These containers then say that the search is switched off.

@@ -178,7 +178,7 @@ describe("the services", () => {
       expect(others).toEqual([]);
       expect(service).toMatchObject({ id: "home_assistant.new", name: "New" });
       expect(service).not.toHaveProperty("maybe");
-      expect(service?.parts.filter((p) => p.what === "versions")).toHaveLength(1);
+      expect(service?.parts.map((p) => p.what)).toEqual(["item", "item"]);
       expect(part({ services: [service!] }, ha)?.note).toBe("Runs on the NAS.");
     });
 
@@ -893,6 +893,59 @@ describe("newer versions", () => {
     const skipped = { [keyOf(app)]: { by: "Sam", at: at(1), version: "2.17.1" } };
     expect(row({ skipped })).toMatchObject({ skipped: { by: "Sam" }, up: false });
     expect(remember({ ...memory, skipped }, answer([app]), at(2)).skipped).toEqual(skipped);
+  });
+
+  it("stand with their entry, and on a page of their own only when there is something newer", () => {
+    const omada = source("omada");
+    const device = (id: string, newer: string | null) =>
+      thing(omada, id, { version: "1.0", reported: { update: newer !== null, version: newer } });
+    const seen = (items: Item[], more: Partial<Memory> = {}) =>
+      parts(see({ ...remember(EMPTY, answer(items), at(0)), ...more }));
+    const ap = device("ap", null);
+    const sw = device("switch", "1.1");
+    expect(seen([ap]).map((p) => [p.what, p.version?.running])).toEqual([["item", "1.0"]]);
+    expect(
+      seen([ap, sw])
+        .at(-1)
+        ?.versions?.map((v) => v.name),
+    ).toEqual(["switch"]);
+    // Skipped it stays there, or nobody could take that back.
+    const skipped = { [keyOf(sw)]: { by: "Sam", at: at(1), version: "1.1" } };
+    expect(seen([ap, sw], { skipped }).at(-1)?.versions).toHaveLength(1);
+  });
+
+  it("join an app and its container, with exactly what runs beside what is newer", () => {
+    const app = thing(source("omada"), "controller", { version: "6.3.0.45" });
+    const container = thing(DOCKER, "net/omada", {
+      ...image("mbentley/omada-controller", "6.3"),
+      version: "6.3",
+      lookup: { from: "image", image: "docker.io/mbentley/omada-controller", tag: "6.3" },
+    });
+    const looked = {
+      [lookupKey(container.lookup!)]: {
+        at: at(0),
+        digests: ["sha256:0a"],
+        found: { digest: "sha256:0b", version: "6.3.0.112" },
+      },
+    };
+    const seen = (first: Item, more: Parameters<typeof see>[1] = { looked }) =>
+      parts(see(remember(EMPTY, answer([first, container]), at(0)), more));
+    const joined = { name: "controller", running: "6.3.0.45", newer: "6.3.0.112", by: "image" };
+    const [mine, its, page] = seen(app);
+    expect(page?.versions).toEqual([expect.objectContaining(joined)]);
+    expect([mine?.version, its?.version]).toEqual([page?.versions?.[0], page?.versions?.[0]]);
+    // Both say the same: one line for two entries.
+    const reported = { ...app, reported: { update: true, version: "6.3.0.112" } };
+    expect(seen(reported).at(-1)?.versions).toMatchObject([{ also: toSlug(keyOf(container)) }]);
+    // Another version is another program.
+    expect(seen({ ...app, version: "5.9.1" }).at(-1)?.versions?.[0]?.running).toBe("6.3");
+    // Why nothing is known about a newer one.
+    expect(seen(app, {}).map((p) => p.version?.why)).toEqual(["waiting", "waiting"]);
+    const settings = { ...USUAL, lookUp: false };
+    expect(seen(app, { settings })[1]?.version?.why).toBe("off");
+    expect(parts(see(remember(EMPTY, answer([app]), at(0)))).map((p) => p.version?.why)).toEqual([
+      "silent",
+    ]);
   });
 
   it("name whom they ask", () => {

@@ -74,7 +74,7 @@ const isOpen = (part: Part) =>
 export function StatusPage({
   texts,
   view,
-  part: chosen,
+  part: asked,
   person,
   manages,
 }: {
@@ -96,6 +96,9 @@ export function StatusPage({
       ),
     [state],
   );
+  // The page of a newer version ends with the update; its old address leads to the service.
+  const isOver = asked?.startsWith("v.") && state && !all.some((x) => x.part.id === asked);
+  const chosen = isOver ? undefined : asked;
   const common = {
     name: t("status.all"),
     texts,

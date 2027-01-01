@@ -175,11 +175,21 @@ body {
   margin: 12px 0 8px;
 }
 
-.app-about ul:not([hidden]) {
-  display: grid;
-  gap: 6px;
-  margin: 8px 0;
-  padding-inline-start: 20px;
+/* The tone of a hint: green would say "in order". */
+.app-about .ba-disclosure--framed,
+.app-about .ba-disclosure-body {
+  border-color: var(--ba-accent);
+  background: var(--ba-accent-soft);
+}
+
+.app-about .ba-disclosure-body {
+  margin-bottom: 0;
+  padding-top: 8px;
+  padding-inline-start: 34px;
+}
+
+.app-about .ba-disclosure-body[hidden] {
+  display: none;
 }
 
 .app-lead {
@@ -293,6 +303,35 @@ body {
 }
 
 .app-table .app-table__more > * {
+  border-bottom: 0;
+}
+
+/* The values hang below their entry. */
+.app-table .app-table__values {
+  padding: 0 0 20px 20px;
+}
+
+.app-table__values .app-table {
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--ba-line-strong);
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* The columns of all those tables stand in line, as far as there is room. */
+.app-table__values thead th:first-child {
+  width: 26%;
+}
+
+.app-table__values thead th:nth-child(2) {
+  width: 12%;
+}
+
+.app-table__values thead th:nth-child(3) {
+  width: 16%;
+}
+
+.app-table__values tr:last-child > * {
   border-bottom: 0;
 }
 

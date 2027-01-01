@@ -95,7 +95,8 @@ const BY_IMAGE = new Map(
   Object.entries(APPS).flatMap(([id, app]) => (app.images ?? []).map((image) => [image, id])),
 );
 
-const appOfImage = (item: Item): string | null =>
+/** The app an image belongs to, by the id of its package. */
+export const appOfImage = (item: Item): string | null =>
   BY_IMAGE.get(shortImage(item.image?.name ?? "")) ?? null;
 
 /** The image whose name a registry may know better; null where the catalogue has one, or nobody to ask. */
@@ -142,7 +143,7 @@ export interface Places {
 }
 
 /** "6.3" and "6.3.0.45" may be one, "2026.12.2" and "2026.11.0" are not; without both nobody knows. */
-function differ(a: string | null, b: string | null): boolean {
+export function differ(a: string | null, b: string | null): boolean {
   const [x, y] = [a, b].map((v) => /^v?(\d+(?:\.\d+)+)$/u.exec(v ?? "")?.[1]?.split("."));
   return Boolean(x && y && x.some((n, i) => y[i] !== undefined && Number(n) !== Number(y[i])));
 }

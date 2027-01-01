@@ -26,8 +26,8 @@ import {
   partTitle,
   sinceText,
   stepsOf,
+  limitText,
   valueText,
-  versionOf,
   versionText,
 } from "./parts.tsx";
 
@@ -80,13 +80,13 @@ export function SettledPage({
         </p>
       )}
       {error && <Notice tone="bad">{t("part.failed")}</Notice>}
-      {part.values && <Values rows={part.values} texts={texts} times={times} then />}
       {(means || trouble?.detail) && (
         <Block title={t("part.means")}>
           {means && <p>{means}</p>}
           {trouble?.detail && <p>{t("part.said", { detail: trouble.detail })}</p>}
         </Block>
       )}
+      {part.values && <Values rows={part.values} texts={texts} times={times} then />}
       {steps.length > 0 && (
         <Block title={t("part.steps")}>
           <ol>
@@ -158,7 +158,9 @@ export function PartPage({
     }
     changed();
   };
-  const version = versionOf(found);
+  const { version } = part;
+  // Only what has something newer has a page for it.
+  const newerPage = service.parts.find((p) => version?.newer != null && p.versions)?.id;
   const cause = part.cause && all.find((x) => x.part.id === part.cause?.part);
   const steps = stepsOf(found, texts);
   const [trouble, ...others] = part.troubles;
@@ -212,6 +214,12 @@ export function PartPage({
           </a>
         </p>
       )}
+      {means && (
+        <Block title={t("part.means")}>
+          <p>{means}</p>
+          {trouble?.detail && <p>{t("part.said", { detail: trouble.detail })}</p>}
+        </Block>
+      )}
       {part.versions && (
         <Versions rows={part.versions} texts={texts} times={times} manages={manages} />
       )}
@@ -225,13 +233,6 @@ export function PartPage({
       )}
       {!upset && values}
 
-      {means && (
-        <Block title={t("part.means")}>
-          <p>{means}</p>
-          {trouble?.detail && <p>{t("part.said", { detail: trouble.detail })}</p>}
-        </Block>
-      )}
-      {part.versions && <HowKnown rows={part.versions} texts={texts} />}
       {steps.length > 0 && (
         <Block title={t("part.steps")}>
           <ol>
@@ -318,9 +319,13 @@ export function PartPage({
           },
           {
             label: t("part.versions"),
-            value: version && (
-              <a href={workHref(service.id, version.page)}>{versionText(version.row, t)}</a>
-            ),
+            value:
+              version &&
+              (newerPage ? (
+                <a href={workHref(service.id, newerPage)}>{versionText(version, t)}</a>
+              ) : (
+                versionText(version, t)
+              )),
           },
           { label: t("part.image"), value: part.image },
           { label: t("part.source"), value: t("part.source-value", { name: part.source }) },
@@ -446,27 +451,6 @@ function Note({
   );
 }
 
-/** Why DomusVigil says that there is something newer, also when nobody names a number. */
-function HowKnown({
-  rows,
-  texts: { t },
-}: {
-  readonly rows: readonly VersionRow[];
-  readonly texts: Texts;
-}) {
-  const said = new Set(
-    rows.flatMap((row) => (row.by ? [t(`version.by-${row.by}`, { tag: row.tag ?? "" })] : [])),
-  );
-  if (!said.size) return null;
-  return (
-    <Block title={t("version.how")}>
-      {[...said].map((text) => (
-        <p key={text}>{text}</p>
-      ))}
-    </Block>
-  );
-}
-
 function Versions({
   rows,
   texts,
@@ -480,14 +464,11 @@ function Versions({
 }) {
   const { t } = texts;
   const [error, setError] = useState(false);
-  const skip = async ({ id, newer, skipped }: VersionRow) => {
-    // An app and its container with the same new version are one decision.
-    const same = rows.filter(
-      (row) => row.id === id || (newer && row.newer === newer && !row.skipped === !skipped),
-    );
+  const skip = async ({ id, also, newer, skipped }: VersionRow) => {
     try {
-      for (const row of same)
-        await send("PUT", `versions/${row.id}`, { skip: !skipped, newer: row.newer });
+      // An app and its container with the same new version are one decision.
+      for (const one of also ? [id, also] : [id])
+        await send("PUT", `versions/${one}`, { skip: !skipped, newer });
       setError(false);
     } catch {
       setError(true);
@@ -495,7 +476,7 @@ function Versions({
     changed();
   };
   // A system that reports an update without its number gives nothing to tell the next one by.
-  const canSkip = (row: VersionRow) => row.newer !== null && (row.newer || row.by === "image");
+  const canSkip = (row: VersionRow) => row.newer || row.by === "image";
   const said = new Set(
     rows.flatMap(({ skipped }) =>
       skipped ? [t("version.skipped-by", { by: skipped.by, when: times.at(skipped.at) })] : [],
@@ -524,17 +505,18 @@ function Versions({
               <th scope="row">{row.name}</th>
               <td>{row.running ?? t("value.unknown")}</td>
               <td>
-                {row.newer === null ? (
-                  t(row.from === "nobody" ? "version.not-looked" : "version.up-to-date")
-                ) : (
-                  <Tag {...(row.skipped ? {} : { tone: "info" as const })}>
-                    {row.newer || t("version.new-unnamed")}
-                  </Tag>
-                )}{" "}
-                {row.newer !== null && row.link && (
+                <Tag {...(row.skipped ? {} : { tone: "info" as const })}>
+                  {row.newer || t("version.new-unnamed")}
+                </Tag>{" "}
+                {row.link && (
                   <a href={row.link} target="_blank" rel="noreferrer">
                     {t("version.read")}
                   </a>
+                )}
+                {row.by && (
+                  <div className="app-quiet">
+                    {t(`version.by-${row.by}`, { tag: row.tag ?? "" })}
+                  </div>
                 )}
               </td>
               {manages && rows.some(canSkip) && (
@@ -554,9 +536,10 @@ function Versions({
   );
 }
 
-function normalText({ min, max, is }: ValueRow, { t, language }: Texts): string {
+function normalText({ min, max, is, unit }: ValueRow, { t, language }: Texts): string {
   if (is !== undefined) return t(is ? "value.yes" : "value.no");
-  const [from, to] = [min?.toLocaleString(language) ?? "", max?.toLocaleString(language) ?? ""];
+  const words = (limit?: number) => (limit === undefined ? "" : limitText(limit, unit, language));
+  const [from, to] = [words(min), words(max)];
   if (from && to) return t("value.between", { min: from, max: to });
   return from ? t("value.from", { min: from }) : to ? t("value.to", { max: to }) : "";
 }

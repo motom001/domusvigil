@@ -32,19 +32,12 @@ export function partName({ service, part }: Found, { t }: Texts): string {
 export const sinceText = (part: Part, { t }: Texts, when: string) =>
   t(part.atFirst ? "part.at-first" : "part.since", { when });
 
-/** The line of an entry in the versions of its service. */
-export const versionOf = ({ service, part }: Found) => {
-  for (const { id, versions } of service.parts) {
-    const row = versions?.find((v) => v.id === part.id);
-    if (row) return { page: id, row };
-  }
-  return undefined;
-};
-
-export function versionText({ running, newer, from, skipped }: VersionRow, t: Texts["t"]): string {
+export function versionText({ running, newer, why, skipped }: VersionRow, t: Texts["t"]): string {
+  const now = running ?? t("value.unknown");
+  if (why) return `${now} (${t(`version.why-${why}`)})`;
   const state =
     newer === null
-      ? t(from === "nobody" ? "version.not-looked" : "version.up-to-date")
+      ? t("version.up-to-date")
       : skipped
         ? newer
           ? t("version.skipped-named", { version: newer })
@@ -52,7 +45,7 @@ export function versionText({ running, newer, from, skipped }: VersionRow, t: Te
         : newer
           ? t("version.new", { version: newer })
           : t("version.new-unnamed");
-  return `${running ?? t("value.unknown")}, ${state}`;
+  return `${now}, ${state}`;
 }
 
 /** One line on how it is. */
@@ -67,15 +60,10 @@ export function partState({ part }: Found, { t }: Texts): string {
           ),
         ),
       ].join(", ");
-    const checked = part.versions.some((v) => v.from !== "nobody");
-    const running = part.versions.length === 1 ? part.versions[0]?.running : null;
-    const skipped = part.versions.find((v) => v.skipped);
-    if (skipped)
-      return skipped.newer
-        ? t("version.skipped-named", { version: skipped.newer })
-        : t("version.skipped");
-    const state = t(checked ? "version.up-to-date" : "version.not-looked");
-    return running ? `${running}, ${state}` : state;
+    const named = part.versions.find((v) => v.newer);
+    return named?.newer
+      ? t("version.skipped-named", { version: named.newer })
+      : t("version.skipped");
   }
   if (part.byValue)
     return (part.values ?? [])
@@ -109,6 +97,26 @@ export function valueText(
   }
   return value.toLocaleString(language) + (unit ? ` ${unit}` : "");
 }
+
+/** Seconds are for machines: a limit for a duration is set and shown in hours. */
+export const HOUR = 3600;
+const inHours = (limit: number) => Number((limit / HOUR).toFixed(6));
+export const limitIn = (limit: number, unit: string | null) =>
+  unit === "s" ? inHours(limit) : limit;
+
+export const hoursText = (language: string, hours?: number) => {
+  const style = { style: "unit", unit: "hour", unitDisplay: "long" } as const;
+  const format = new Intl.NumberFormat(language, style);
+  return hours === undefined
+    ? (format.formatToParts(2).find((part) => part.type === "unit")?.value ?? "h")
+    : format.format(hours);
+};
+
+/** A limit as somebody set it, never rounded to a day as the value beside it. */
+export const limitText = (limit: number, unit: string | null, language: string): string =>
+  unit === "s"
+    ? hoursText(language, inHours(limit))
+    : limit.toLocaleString(language) + (unit ? ` ${unit}` : "");
 
 /** The name of a value, and with an address the way to what is behind it. */
 export const ValueName = ({
@@ -176,13 +184,10 @@ export const partTitle = (found: Found, texts: Texts): string => {
   const { service, part } = found;
   const { t } = texts;
   if (part.versions) {
-    // An app and its container report the same new version: that is one, not two.
-    const count = new Set(part.versions.filter(isNewer).map((v) => v.newer)).size;
+    const count = part.versions.filter(isNewer).length;
     return count
       ? t("version.title-new", { count, service: service.name })
-      : t(part.versions.some((v) => v.skipped) ? "version.title-skipped" : "version.title", {
-          service: service.name,
-        });
+      : t("version.title-skipped", { service: service.name });
   }
   const name = partName(found, texts);
   const own =
