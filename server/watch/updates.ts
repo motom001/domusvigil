@@ -11,15 +11,14 @@ import type { UpdateBlock, UpdatePlan, UpdateRun, UpdateStep } from "../../share
 import { itemName } from "./catalogue.ts";
 import { versionPlace } from "./compose.ts";
 import { HomeError } from "./custoshome.ts";
-import type { Hands, Job, Progress, Said, Step } from "./hands.ts";
+import { type Hands, type Job, type Progress, type Said, type Step, inputOf } from "./hands.ts";
 import { type Home, type Item, type Sensor, type Source, keyOf, toSlug } from "./home.ts";
 import { shortImage } from "./names.ts";
+import { ANSWER_MS, type Language, WORDS, agree, languageOf } from "./plans.ts";
 import { type Found, isFixed, newerThan, runningVersion } from "./newest.ts";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
-/** CustosHome keeps a question open for 10 minutes and holds a call for 40 seconds: end before it asks anew. */
-const ANSWER_MS = 9 * MINUTE;
 /** AdGuard Home or the network may be what is being moved, so silence is normal for a while. */
 const SILENT_MS = 10 * MINUTE;
 /** A big database may take this long to start anew. */
@@ -30,6 +29,7 @@ const RUNS_MAX = 20;
 
 /** The words of the log. */
 const STEP: Readonly<Record<UpdateStep["what"], string>> = {
+  plan: "ask for all steps at once",
   pull: "load the image",
   replace: "move over to the new container",
   check: "look whether it runs",
@@ -69,6 +69,10 @@ interface Run extends UpdateRun {
   readonly ill?: true;
   /** A fixed version: what to change in the compose file, by the name of the service there. */
   readonly compose?: { readonly service: string; readonly name: string; readonly from: string };
+  /** The plan in CustosHome; named with every call once the person allowed it. */
+  readonly plan?: string | null;
+  /** What the person who started it reads; missing in a run from before there were plans. */
+  readonly language?: Language;
 }
 type Runs = readonly Run[];
 
@@ -209,7 +213,13 @@ export function createUpdates(options: {
           await sleep(5 * SECOND);
         }
     }
-    const progress = () => patient(() => hands.progress(run.source));
+    /** The plan the calls belong to, while the person's yes counts. */
+    const planned = () => (run.plan && isDone("plan") ? run.plan : undefined);
+    const progress = () => patient(() => hands.progress(run.source, planned()));
+    /** A plan ends 15 minutes after its last call, and looking or asking may take longer. */
+    const keepPlan = async () => {
+      if (planned()) await progress();
+    };
     /** What the kept containers say about a step nobody saw the end of. */
     const isTaken = (step: Step, { kept }: Progress) => {
       const pair = kept.some((one) => one.container === run.container);
@@ -230,16 +240,24 @@ export function createUpdates(options: {
       let job = now.jobs.find((one) => isIt(one) && !old.has(mark(one)));
       if (!job && (resumed || step === "forget") && isTaken(step, now)) return null;
       const from = clock();
-      if (!job && (await patient(() => hands.asks(run.source, step))))
+      if (!job && !planned() && (await patient(() => hands.asks(run.source, step))))
         await tell(step, { state: "asked" });
       while (!job) {
         let said;
         try {
-          said = await hands.take(run.source, step, run.container, run.tag);
+          said = await hands.take(run.source, step, run.container, run.tag, planned());
         } catch (error) {
           if (!(error instanceof HomeError) || error.why !== "unreachable") throw error;
           if (clock() - from > SILENT_MS) throw error;
           await sleep(3 * SECOND);
+        }
+        if (said?.is === "over") {
+          // It took longer than the plan lasts: CustosHome asks for this step by itself.
+          logger.info(`Update of ${run.name}: the plan in CustosHome is over`, { of: run.key });
+          await save({ plan: null });
+          if (await patient(() => hands.asks(run.source, step)))
+            await tell(step, { state: "asked" });
+          continue;
         }
         if (said?.is === "denied") return { why: "denied" };
         if (said?.is === "forbidden") return forbidden(said);
@@ -318,6 +336,7 @@ export function createUpdates(options: {
         const fine = new Set(answer.items.filter((i) => i.status === "ok").map(keyOf));
         if (run.apps.every((key) => fine.has(key))) return null;
         if (clock() - from > CHECK_MS) return { why: "unclear" };
+        await keepPlan();
         await sleep(15 * SECOND);
       }
     }
@@ -331,6 +350,7 @@ export function createUpdates(options: {
         save({ byHand: { file, old: `${name}:${from}`, new: `${name}:${to}` } });
       const asked = clock();
       for (;;) {
+        await keepPlan();
         // Read again every time: the file counts only as it is now.
         const there = await placeIn(hands, files, { service, image: name, from, to });
         if (there === "set") return null;
@@ -359,6 +379,12 @@ export function createUpdates(options: {
         from: run.before,
         to: run.after,
       });
+      // While a person decides, what they decide still belongs to it.
+      if (how === "open" || !run.plan) return;
+      const { plan: over } = run;
+      await save({ plan: null });
+      // It ends by itself, too.
+      await hands.planDone(over).catch(() => undefined);
     };
     const isDone = (what: UpdateStep["what"]) =>
       run.steps.some((one) => one.what === what && one.state === "done");
@@ -383,6 +409,48 @@ export function createUpdates(options: {
       return why === "down" ? restore() : end("open");
     }
 
+    /**
+     * Hands in every step at once, also the way back, so that it does not wait for another yes. True when it
+     * can begin: with the plan, or without one where CustosHome asks for none or takes none.
+     */
+    async function consent(): Promise<boolean> {
+      const STEPS = ["pull", "replace", "restore", "forget"] as const;
+      const isWanted = await patient(async () => {
+        if (!(await hands.plans())) return false;
+        const asks = await Promise.all(STEPS.map((one) => hands.asks(run.source, one)));
+        return asks.includes(true);
+      }).catch(() => false);
+      if (!isWanted) return true;
+      const words = WORDS[run.language ?? "en"];
+      const when: Partial<Record<Step, string>> = { restore: words.back, forget: words.clean };
+      let isNone = false;
+      const isAllowed = await step("plan", async () => {
+        const said = await agree({
+          hands,
+          docker: run.source,
+          purpose: words.update(run.name, run.after),
+          steps: STEPS.map((one) => ({
+            step: one,
+            input: inputOf(one, run.container, run.tag),
+            ...(when[one] ? { when: when[one] } : {}),
+          })),
+          id: run.plan ?? undefined,
+          logger,
+          clock,
+          sleep,
+          asked: async ({ id, url }) => {
+            if (id && id !== run.plan) await save({ plan: id });
+            await tell("plan", { state: "asked", ...(url ? { url } : {}) });
+          },
+        });
+        if (said.is === "open") await save({ plan: said.id });
+        isNone = said.is === "none";
+        return said.is === "denied" || said.is === "unanswered" ? { why: said.is } : null;
+      });
+      if (isNone) await forgetSteps("plan");
+      return isAllowed;
+    }
+
     // Kept before anything happens.
     const noted = save({});
     return {
@@ -392,6 +460,8 @@ export function createUpdates(options: {
         if (isDone("restore")) return end("back");
         if (run.steps.some((one) => one.what === "restore")) return restore();
         if (isDone("check")) return finish();
+        if (run.steps.every((one) => one.what === "plan" && one.state !== "done"))
+          if (!(await consent())) return end("unchanged");
         for (const what of ["pull", "replace"] as const) {
           if (isDone(what)) continue;
           const before = begun(what);
@@ -448,6 +518,7 @@ export function createUpdates(options: {
     let block = blockOf(item);
     let missing: readonly string[] = [];
     let compose: UpdatePlan["compose"];
+    let isOnce = false;
     if (!block)
       try {
         missing = await hands.missing(item.source);
@@ -458,6 +529,7 @@ export function createUpdates(options: {
           else if (working || isOtherBusy() || now.jobs.some((job) => job.state === "running"))
             block = "busy";
         }
+        isOnce = !block && (await hands.plans());
         const [first] = choices;
         if (!block && fixed && own && first) {
           const files = await hands.composeFiles(item.source, item.name);
@@ -485,6 +557,7 @@ export function createUpdates(options: {
       ...(link ? { link } : {}),
       ...(block ? { block } : {}),
       missing,
+      ...(isOnce ? { once: true as const } : {}),
       ...(compose ? { compose } : {}),
       ...(DNS.test(shortImage(image)) ? { dns: true } : {}),
       siblings: siblings.map((one) => one.name),
@@ -515,7 +588,7 @@ export function createUpdates(options: {
       place: string,
       { hands, home }: { readonly hands: Hands; readonly home: Home },
       candidate: Candidate,
-      wish: { readonly tag: string; readonly by: string },
+      wish: { readonly tag: string; readonly by: string; readonly language?: string },
     ): Promise<boolean> {
       const asked = await plan(hands, candidate, "en");
       const choice = asked.choices.find((one) => one.tag === wish.tag);
@@ -534,6 +607,7 @@ export function createUpdates(options: {
         before: asked.before,
         after: choice.name,
         steps: [],
+        language: languageOf(wish.language ?? "en"),
         container: item.name,
         source: item.source,
         tag: asked.moving === null ? choice.tag : null,

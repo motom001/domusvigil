@@ -28,6 +28,12 @@ function setUp(images: Image[]) {
     /** What happens to a call; without it the images go. */
     answers: [] as ((ids: string[]) => Response | Error | null)[],
     calls: [] as string[][],
+    /** With plans: what was handed in, and which calls came with one. */
+    plans: false,
+    denies: false,
+    proposed: [] as { purpose: string; steps: { input: { images: string[] } }[] }[],
+    named: [] as (string | null)[],
+    done: 0,
   };
   const TOOLS = ["images.list", "images.remove", "updates.list"];
   const remove = (ids: string[]) => {
@@ -45,10 +51,17 @@ function setUp(images: Image[]) {
     if (path === "/openapi.json")
       return Response.json({
         paths: Object.fromEntries(
-          TOOLS.filter((tool) => !world.locked.includes(tool)).map((tool) => [
-            `/docker/${tool.replace(".", "/")}`,
-            { post: { "x-tool": `docker.${tool}`, "x-decision": "confirm" } },
-          ]),
+          [
+            ...TOOLS.map((tool) => `docker.${tool}`),
+            ...(world.plans ? ["propose", "status", "done"] : []).map(
+              (one) => `custoshome.plan.${one}`,
+            ),
+          ]
+            .filter((tool) => !world.locked.includes(tool.replace("docker.", "")))
+            .map((tool) => [
+              `/${tool.replaceAll(".", "/")}`,
+              { post: { "x-tool": tool, "x-decision": "confirm" } },
+            ]),
         ),
       });
     if (path.endsWith("/updates/list"))
@@ -60,6 +73,17 @@ function setUp(images: Image[]) {
           .join("\n"),
         data: { images: world.images.map((one) => ({ ...one, size_bytes: 5e6, created: null })) },
       });
+    if (path === "/custoshome/plan/propose") {
+      world.proposed.push(JSON.parse(String(init.body)) as (typeof world.proposed)[number]);
+      return world.denies
+        ? Response.json({ error: "no", code: "person" }, { status: 403 })
+        : Response.json({ text: "", data: { plan: "plan_1", state: "open" } });
+    }
+    if (path === "/custoshome/plan/done") {
+      world.done += 1;
+      return Response.json({ text: "" });
+    }
+    world.named.push(new Headers(init.headers).get("plan"));
     const { images: ids } = JSON.parse(String(init.body)) as { images: string[] };
     world.calls.push(ids);
     const answer = world.answers.shift()?.(ids);
@@ -189,6 +213,61 @@ describe("removing unused images", () => {
     await start(all);
     expect(await result()).toMatchObject({ chosen: 101, removed: 101, kept: [] });
     expect(world.calls.map((ids) => ids.length)).toEqual([100, 41]);
+  });
+
+  it("asks once for more than 100 with a plan, and repeats its very calls", async () => {
+    const all = Array.from({ length: 101 }, (_, i) => image(i + 1));
+    const { world, start, result, remove } = setUp(all);
+    world.plans = true;
+    world.answers = [
+      (ids) => {
+        const data = remove(ids.slice(0, 60));
+        const kept = ids.slice(60).map((id) => ({ id, reason: "not reached in this call" }));
+        return Response.json({ text: "", data: { ...data, kept } });
+      },
+      (ids) => {
+        const kept = ids.slice(0, 60).map((id) => ({ id, reason: "no image with this id" }));
+        return Response.json({ text: "", data: { ...remove(ids.slice(60)), kept } });
+      },
+    ];
+    await start(all);
+    const run = await result();
+    expect(run).toMatchObject({ chosen: 101, removed: 101, kept: [] });
+    expect(run).not.toHaveProperty("plan");
+    expect(world.proposed).toHaveLength(1);
+    const [plan] = world.proposed;
+    expect(plan?.purpose).toBe("Remove 101 unused images, 505 MB: ghcr.io/example/web");
+    const [first, second] = plan?.steps.map(({ input }) => input.images) ?? [];
+    expect(world.calls).toEqual([first, first, second]);
+    expect(new Set(world.named)).toEqual(new Set(["plan_1"]));
+    expect(world.done).toBe(1);
+  });
+
+  it("names no image that got a tag since the plan, and asks for the rest by itself", async () => {
+    const all = [image(1), image(2)];
+    const { world, start, result, remove } = setUp(all);
+    world.plans = true;
+    world.answers = [
+      (ids) => {
+        const data = remove([ids[0] ?? ""]);
+        // Somebody tags the other one before the next call.
+        world.images = [image(2, ["web:2"]), image(3)];
+        const kept = [{ id: ids[1], reason: "not reached in this call" }];
+        return Response.json({ text: "", data: { ...data, kept } });
+      },
+    ];
+    await start(all);
+    expect(await result()).toMatchObject({ removed: 1, kept: [{ why: "changed" }] });
+    expect(world.calls).toHaveLength(1);
+  });
+
+  it("removes nothing after a no to the plan", async () => {
+    const { world, start, result } = setUp([image(1)]);
+    world.plans = true;
+    world.denies = true;
+    await start([image(1)]);
+    expect(await result()).toMatchObject({ removed: 0, failed: { why: "denied" } });
+    expect(world.calls).toEqual([]);
   });
 
   it("removes nothing after a no, without an answer, or without the right", async () => {

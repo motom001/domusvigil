@@ -404,8 +404,19 @@ export interface Lookups {
   readonly sources: readonly LookupSource[];
 }
 
-/** The steps of an update in the order they happen; going back takes the place of the last two. */
-export const UPDATE_STEPS = ["pull", "replace", "check", "compose", "forget", "restore"] as const;
+/**
+ * The steps of an update in the order they happen; going back takes the place of the last two. `plan` is the
+ * one yes for all of them, where CustosHome takes plans.
+ */
+export const UPDATE_STEPS = [
+  "plan",
+  "pull",
+  "replace",
+  "check",
+  "compose",
+  "forget",
+  "restore",
+] as const;
 
 /** One step of an update. */
 export interface UpdateStep {
@@ -484,6 +495,8 @@ export interface UpdatePlan {
   readonly compose?: { readonly how: "edit" | "hand"; readonly file: string | null };
   /** It answers the names in the home: while it is away, CustosHome may be out of reach. */
   readonly dns?: true;
+  /** CustosHome takes a plan, so it asks once for all steps. */
+  readonly once?: true;
   /** Other containers of the same project with the same image and tag. */
   readonly siblings: readonly string[];
   /** The last backup the service itself reports; null when there was none. */
@@ -510,6 +523,8 @@ export interface CleanupPlan {
   /** The tools of CustosHome the API key may not use yet. */
   readonly missing: readonly string[];
   readonly images: readonly UnusedImage[];
+  /** CustosHome takes a plan, so it asks once, however many they are. */
+  readonly once?: true;
 }
 
 /** The removal of unused images, as it stands. */
@@ -554,3 +569,9 @@ export const MINUTES = {
 } as const;
 export const QUIET_HOURS = [1, 8, 24, 168] as const;
 export const NOTE_MAX = 2000;
+
+/** 235600000 → "236 MB", as Docker counts: 1 GB are 1000 MB. */
+export function sizeText(bytes: number, language: string): string {
+  const [value, unit, digits] = bytes >= 1e9 ? [bytes / 1e9, "GB", 1] : [bytes / 1e6, "MB", 0];
+  return `${value.toLocaleString(language, { maximumFractionDigits: digits })} ${unit}`;
+}

@@ -64,7 +64,34 @@ function fake() {
     jobs: [] as { id: number; step: string; state: string; says: string; started: string }[],
     calls: [] as string[],
     bodies: [] as unknown[],
+    /** Does it take plans, and how does the person answer them? */
+    plans: null as Policy | null,
+    /** So long a plan lasts after its last call. */
+    planMs: 15 * 60_000,
+    proposed: [] as { purpose: string; steps: { tool: string; input: unknown; when?: string }[] }[],
+    ended: [] as string[],
   };
+  let plan: { id: string; state: "waiting" | "open" | "over"; until: number } | null = null;
+  const askPlan = (): Response => {
+    const id = plan?.id ?? "";
+    if (world.plans === "deny") {
+      plan = null;
+      return answer({ error: "no", code: "person", data: { plan: id, state: "denied" } }, 403);
+    }
+    now += 40_000;
+    if (world.plans === "silent" || (plan && now < plan.until))
+      return answer(
+        {
+          status: "waiting",
+          url: "https://home.example.org/ask/2",
+          data: { plan: id, state: "waiting" },
+        },
+        202,
+      );
+    plan = { id, state: "open", until: now + world.planMs };
+    return say({ plan: id, state: "open" });
+  };
+  const OVER = () => answer({ error: "No such plan is open.", code: "plan-over" }, 409);
   let since = 0;
   let waiting: { step: string; until: number } | null = null;
   const STEPS: Record<string, string> = {
@@ -82,6 +109,10 @@ function fake() {
     "/storage/files/read": "storage.files.read",
     "/storage/files/edit": "storage.files.edit",
   };
+  const PLANS = ["propose", "status", "done"].map((one) => [
+    `/custoshome/plan/${one}`,
+    `custoshome.plan.${one}`,
+  ]);
   const iso = () => new Date(now).toISOString();
   const answer = (body: unknown, status = 200) => Response.json(body, { status });
   const say = (data: unknown, text = "") => answer({ text, data });
@@ -106,13 +137,14 @@ function fake() {
     if (path === "/openapi.json")
       return answer({
         paths: Object.fromEntries(
-          Object.entries(paths)
-            .filter(([, tool]) => !world.locked.includes(tool))
-            .map(([p, tool]) => [
+          [...Object.entries(paths), ...(world.plans ? PLANS : [])]
+            .filter(([, tool = ""]) => !world.locked.includes(tool))
+            .map(([p = "", tool = ""]) => [
               p,
               {
                 post: {
                   "x-tool": tool,
+                  "x-rights": p.includes("@nas") ? tool.replace("docker.", "docker.@nas.") : tool,
                   "x-decision": tool === "docker.containers.forget" ? "confirm" : "allow",
                   ...(p.includes("@nas") ? { "x-instance": { id: "nas", name: "NAS" } } : {}),
                 },
@@ -120,6 +152,22 @@ function fake() {
             ]),
         ),
       });
+    if (path === "/custoshome/plan/propose") {
+      world.proposed.push(JSON.parse(String(init.body)) as (typeof world.proposed)[number]);
+      plan ??= { id: "plan_1", state: "waiting", until: now + 90_000 };
+      return askPlan();
+    }
+    if (path === "/custoshome/plan/status") return plan?.state === "waiting" ? askPlan() : OVER();
+    if (path === "/custoshome/plan/done") {
+      world.ended.push((JSON.parse(String(init.body)) as { plan: string }).plan);
+      plan = null;
+      return say({});
+    }
+    const named = new Headers(init.headers).get("plan");
+    if (named) {
+      if (plan?.id !== named || plan.state !== "open" || now > plan.until) return OVER();
+      plan.until = now + world.planMs;
+    }
     if (path.endsWith("/updates/list")) {
       const age = Math.round((now - since) / 1000);
       const [state, status] = world.status(age);
@@ -157,7 +205,18 @@ function fake() {
       : (STEPS[path.replace("/docker/@nas/", "")] ?? "");
     if (world.closed.includes(paths[path] ?? ""))
       return answer({ error: "No such tool, or you may not use it.", code: "not-found" }, 404);
-    const held = decide(step);
+    // A plan allows the very calls that were handed in, nothing else.
+    const isPlanned =
+      named !== null &&
+      world.proposed
+        .at(-1)
+        ?.steps.some(
+          ({ tool, input: given }) =>
+            tool === (paths[path] ?? "").replace("docker.", "docker.@nas.") &&
+            JSON.stringify(given) === JSON.stringify(body),
+        );
+    if (named && !isPlanned) throw new Error(`not in the plan: ${step}`);
+    const held = isPlanned ? null : decide(step);
     if (held) return held;
     world.calls.push(step);
     world.bodies.push(body);
@@ -440,6 +499,123 @@ describe("an update", () => {
     );
     expect(both.filter(Boolean)).toHaveLength(1);
     await updates.idle();
+  });
+});
+
+describe("an update with a plan", () => {
+  const moving = container("example/web", "latest");
+  const fixed = container("example/web", "1.2.0");
+  const higher: Found = { version: "1.3.0", higher: ["1.3.0", "1.2.1"] };
+  const ask = { pull: "ask", replace: "ask", restore: "ask", forget: "ask" } as const;
+
+  it("asks once for all steps, the way back too, and closes the plan", async () => {
+    const { world, update, states, seen } = setUp();
+    world.plans = "ask";
+    world.policy = ask;
+    const run = await update(moving, NEWER, "latest");
+    expect(run?.end).toBe("done");
+    expect(states(run)).toEqual([
+      "plan done",
+      "pull done",
+      "replace done",
+      "check done",
+      "forget done",
+    ]);
+    const asked = seen.flatMap(({ steps }) => steps.filter((step) => step.state === "asked"));
+    expect(new Set(asked.map((step) => step.what))).toEqual(new Set(["plan"]));
+    expect(asked.at(-1)?.url).toBe("https://home.example.org/ask/2");
+    // Handed in once; after that it waits by the id.
+    expect(world.proposed).toHaveLength(1);
+    const input = { container: "media-web-1" };
+    expect(world.proposed[0]).toEqual({
+      purpose: "Update Web to 1.1.0",
+      steps: [
+        { tool: "docker.@nas.images.pull", input },
+        { tool: "docker.@nas.containers.replace", input },
+        {
+          tool: "docker.@nas.containers.restore",
+          input,
+          when: "only if the new version does not run",
+        },
+        { tool: "docker.@nas.containers.forget", input, when: "only if the new version runs" },
+      ],
+    });
+    expect(world.ended).toEqual(["plan_1"]);
+    expect(Object.keys(run ?? {})).not.toContain("plan");
+  });
+
+  it("brings the old container of a fixed version back without another yes", async () => {
+    const { world, update } = setUp();
+    world.plans = "ask";
+    world.policy = ask;
+    world.status = (age) => ["restarting", `Restarting (1) ${String(age)} seconds ago`];
+    expect((await update(fixed, higher, "1.3.0"))?.end).toBe("back");
+    expect(world.calls).toEqual(["pull", "replace", "restore"]);
+    // Only what goes to another version names it.
+    expect(world.bodies).toEqual([
+      { container: "media-web-1", tag: "1.3.0" },
+      { container: "media-web-1", tag: "1.3.0" },
+      { container: "media-web-1" },
+    ]);
+  });
+
+  it("changes nothing after a no or without an answer", async () => {
+    for (const [policy, why] of [
+      ["deny", "denied"],
+      ["silent", "unanswered"],
+    ] as const) {
+      const { world, update, states } = setUp();
+      world.plans = policy;
+      const run = await update(moving, NEWER, "latest");
+      expect(run?.end).toBe("unchanged");
+      expect(states(run)).toEqual([`plan failed ${why}`]);
+      expect(world.calls).toEqual([]);
+    }
+  });
+
+  it("asks step by step again when the plan is over", async () => {
+    const { world, update, states, seen } = setUp();
+    world.plans = "ask";
+    world.policy = ask;
+    world.planMs = -1;
+    const run = await update(moving, NEWER, "latest");
+    expect(run?.end).toBe("done");
+    expect(states(run)?.[0]).toBe("plan done");
+    const asked = seen.flatMap(({ steps }) => steps.filter((step) => step.state === "asked"));
+    expect(new Set(asked.map((step) => step.what))).toEqual(
+      new Set(["plan", "pull", "replace", "forget"]),
+    );
+    expect(world.calls).toEqual(["pull", "replace", "forget"]);
+  });
+
+  it("keeps the plan while a person decides, so that their decision needs no other yes", async () => {
+    const { world, updates, through, update, run } = setUp();
+    world.plans = "ask";
+    world.policy = { ...ask, restore: "deny" };
+    world.apps = () => [{ ...app, status: "down" }];
+    expect((await update(moving, NEWER, "latest", { apps: [app] }))?.end).toBe("open");
+    expect(world.ended).toEqual([]);
+    await updates.decide(PLACE, through(), keyOf(moving), "restore");
+    expect((await run())?.end).toBe("back");
+    expect(world.ended).toEqual(["plan_1"]);
+  });
+
+  it("goes on waiting for the same question after a start of DomusVigil", async () => {
+    const { world, kept, make, through, run, seen, update } = setUp();
+    world.plans = "ask";
+    await update(moving, NEWER, "latest");
+    const waiting = seen.find((one) => one.steps[0]?.url !== undefined);
+    world.calls.length = 0;
+    world.jobs.length = 0;
+    // The question is still open in CustosHome.
+    await through().hands.propose(DOCKER, "", world.proposed[0]?.steps as never);
+    world.proposed.length = 1;
+    kept.set(PLACE, [waiting]);
+    const next = make();
+    await next.resume(PLACE, through());
+    expect((await run(next))?.end).toBe("done");
+    expect(world.proposed).toHaveLength(1);
+    expect(world.calls).toEqual(["pull", "replace", "forget"]);
   });
 });
 

@@ -41,11 +41,11 @@ Ohne diesen Schritt liest DomusVigil nur. Möchtest du damit [Container aktualis
 
 Die vier ändernden Werkzeuge sperrt das Docker-Paket, bis **jedes in seiner eigenen Zeile erlaubt ist**, in der Spalte des Schlüssels; das Paket oder eine Gruppe zu erlauben, öffnet sie nicht. Die Tabelle kann sie trotzdem grün zeigen, denn das ist das allgemeine Recht des Schlüssels. Nimm das Recht dann in der Zeile des Werkzeugs weg und erlaube es noch einmal. Ist noch eines gesperrt, hält das Update bei diesem Schritt an und nennt es.
 
-CustosHome kann dich vor jedem Schritt fragen, und beim Ändern einer Datei fragt es immer. Antwortest du nicht, wenn der neue Container nicht anbleibt, wartet der alte, bis du ihn zurückholst.
+Steht ein Schritt auf Rückfrage, reicht DomusVigil alle zusammen als **einen Plan** ein, bevor es losgeht, und du sagst einmal Ja. Die Anfrage nennt den Dienst und die Version und gilt auch für das Zurückholen des alten Containers. Sie erlaubt genau diese Aufrufe. Nach dem Ändern einer Compose-Datei fragt CustosHome immer für sich. Nimmt dein CustosHome von API-Schlüsseln noch keine Pläne an, fragt es vor jedem Schritt; antwortest du dort nicht, wenn der neue Container nicht anbleibt, wartet der alte, bis du ihn zurückholst.
 
 ### Löschen von Images erlauben
 
-Möchtest du mit DomusVigil [ungenutzte Images löschen](manual/versions.de.md#ungenutzte-images-löschen), erlaube seinem Schlüssel `docker.images.list` und `docker.images.remove`. Das zweite ist gesperrt, bis du dem Schlüssel in der Zeile dieses Werkzeugs **Löschen** erlaubst. CustosHome fragt dich vorher mit der ganzen Liste, wenn du es nicht anders einstellst.
+Möchtest du mit DomusVigil [ungenutzte Images löschen](manual/versions.de.md#ungenutzte-images-löschen), erlaube seinem Schlüssel `docker.images.list` und `docker.images.remove`. Das zweite ist gesperrt, bis du dem Schlüssel in der Zeile dieses Werkzeugs **Löschen** erlaubst. CustosHome fragt dich vorher einmal, wenn du es nicht anders einstellst, auch bei mehr als 100 Images. Der Plan nennt Anzahl, Größe und Herkunft und die Images mit ihren Kennungen; ihre Namen siehst du in DomusVigil, bevor du startest.
 
 ## Sicher betreiben
 

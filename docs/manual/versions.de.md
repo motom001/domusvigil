@@ -16,7 +16,7 @@ Bei einem Container wählst du **Aktualisieren**, neben **Überspringen**. Ein F
 - **Was sich ändert**, und wie lange der Dienst weg ist.
 - **Deine Sicherung.** DomusVigil legt keine an. Du bestätigst, dass du eine hast oder bewusst ohne weitermachst. Meldet der Dienst seine letzte Sicherung, zeigt das Fenster, wann sie war.
 
-Danach siehst du jeden Schritt: neue Version laden, umstellen, nachsehen, ob der Dienst läuft, alten Container entfernen. Eine feste Version ändert DomusVigil auch in der Compose-Datei, oder es zeigt dir die Zeile, die du ändern musst. Fragt CustosHome dich vorher, steht das auf der Seite, und nach deiner Antwort geht es weiter.
+Danach siehst du jeden Schritt: neue Version laden, umstellen, nachsehen, ob der Dienst läuft, alten Container entfernen. Eine feste Version ändert DomusVigil auch in der Compose-Datei, oder es zeigt dir die Zeile, die du ändern musst. Fragt CustosHome dich vorher, steht das auf der Seite, und nach deiner Antwort geht es weiter. Es fragt einmal für alle Schritte zusammen, auch für den Weg zurück; nur nach der Änderung der Compose-Datei fragt es für sich.
 
 Bleibt der neue Container nicht an, kommt der alte von selbst zurück. Läuft er, aber DomusVigil kann nicht feststellen, ob der Dienst funktioniert, bleibt der alte Container da und du entscheidest: noch einmal nachsehen, die neue Version behalten oder die alte zurückholen. **Daten, die die neue Version geändert hat, kommen mit dem alten Container nicht zurück**; das kann nur eine Sicherung.
 
@@ -46,7 +46,7 @@ Jedes Update lässt das alte Image zurück. Die Seite von Docker zählt sie unte
 
 **Gelöschte Images kommen nicht zurück.** Eines mit Tag lässt sich meist neu laden, eine alte Version ohne Tag vielleicht nicht. Frei wird weniger, als die Größen zusammen ergeben, weil Images sich Teile teilen.
 
-CustosHome fragt dich einmal für bis zu 100 Images. Direkt davor sieht DomusVigil noch einmal nach: Was inzwischen ein Container nutzt, laufend oder gestoppt, bleibt. Solange ein Update läuft, wird nichts gelöscht, und umgekehrt. Danach steht auf der Seite, wie viele weg sind und was geblieben ist, und auch im Protokoll.
+CustosHome fragt dich einmal für alle. Direkt davor sieht DomusVigil noch einmal nach: Was inzwischen ein Container nutzt, laufend oder gestoppt, bleibt. Solange ein Update läuft, wird nichts gelöscht, und umgekehrt. Danach steht auf der Seite, wie viele weg sind und was geblieben ist, und auch im Protokoll.
 
 Das können nur Konten, die verwalten dürfen, und CustosHome muss es vorher [erlauben](../deploy.de.md#löschen-von-images-erlauben).
 

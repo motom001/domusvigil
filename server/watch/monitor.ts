@@ -838,7 +838,10 @@ export function createMonitor(options: MonitorOptions) {
       return candidate && through ? updates.plan(through.hands, candidate, language) : null;
     },
     /** False when something speaks against it by now. */
-    async update(slug: string, wish: { readonly tag: string; readonly by: string }) {
+    async update(
+      slug: string,
+      wish: { readonly tag: string; readonly by: string; readonly language?: string },
+    ) {
       const where = await place();
       const [candidate, through] = [await candidateOf(where, slug), handsOf(where)];
       if (!candidate || !through) return false;
@@ -860,7 +863,11 @@ export function createMonitor(options: MonitorOptions) {
     /** False when something speaks against it by now. */
     async cleanUp(
       slug: string,
-      wish: { readonly chosen: readonly ChosenImage[]; readonly by: string },
+      wish: {
+        readonly chosen: readonly ChosenImage[];
+        readonly by: string;
+        readonly language?: string;
+      },
     ) {
       const where = await place();
       const at = await dockerOf(where, slug);
