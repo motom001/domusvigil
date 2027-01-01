@@ -35,6 +35,6 @@ Im ausgedachten Zuhause steht der Omada-Controller still, der Speicher wird knap
 2. **Öffne die erste Meldung** unter „Was zu tun ist“. Du siehst, was sie bedeutet und was du tun kannst.
 3. **Drücke „Ist bekannt“.** Der Satz auf dem Dashboard sagt jetzt dazu, dass du Bescheid weißt.
 4. **Klappe links Garden auf.** Der Container `import` ist aus, aber grün: Er darf aus sein.
-5. **Öffne Werkbank → Überwachung → Docker** und nimm dort bei `import` das Häkchen „Darf aus sein“ weg. Nach dem Speichern meldet ihn die Lage als gestört.
+5. **Öffne Werkbank → Überwachung → Docker** und schalte dort bei `import` „Darf aus sein“ aus. Nach dem Speichern meldet ihn die Lage als gestört.
 
 Gefällt es dir? Dann geht es weiter mit [DomusVigil mit Docker betreiben](../deploy.de.md).

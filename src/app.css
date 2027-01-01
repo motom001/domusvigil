@@ -72,8 +72,7 @@ body {
   font: inherit;
 }
 
-.app-field small,
-.app-check + small {
+.app-field small {
   font-size: 0.875rem;
 }
 
@@ -295,12 +294,6 @@ body {
   background: var(--ba-surface);
   color: var(--ba-ink);
   font: inherit;
-}
-
-.app-check {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
 }
 
 .app-table td:last-child > .ba-button {

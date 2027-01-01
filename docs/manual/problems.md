@@ -26,7 +26,7 @@ Then `DOMUSVIGIL_DEMO` is on and CustosHome is not connected yet. As soon as the
 ## Something is broken, but the status is green
 
 - **Did it just happen?** A fault counts after three checks. "Last checked" shows when the last one was.
-- **Is it watched?** Look under **Workbench → Monitoring** whether the tick is missing there or "May be off" is set.
+- **Is it watched?** Look under **Workbench → Monitoring** whether it is switched off there or "May be off" is set.
 - **Does CustosHome know it?** DomusVigil sees only what CustosHome shows it.
 
 ## I missed the first password

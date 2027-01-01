@@ -35,6 +35,6 @@ In the made-up home the Omada controller has stopped, storage is running low, an
 2. **Open the first message** under "What there is to do". You see what it means and what you can do.
 3. **Press "I know about it".** The sentence on the dashboard now adds that you know.
 4. **Unfold Garden on the left.** The container `import` is off, yet green: it may be off.
-5. **Open Workbench → Monitoring → Docker** and clear "May be off" for `import`. Once saved, the Status page reports it as broken.
+5. **Open Workbench → Monitoring → Docker** and switch off "May be off" for `import`. Once saved, the Status page reports it as broken.
 
 Do you like it? Then go on with [Run DomusVigil with Docker](../deploy.md).
