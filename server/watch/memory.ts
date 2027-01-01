@@ -207,5 +207,19 @@ const standIn = (source: Source, detail: string): Item => ({
   source,
 });
 
+/**
+ * Entries of connections that CustosHome no longer names, because they were removed or may not be read any
+ * more. They are kept with their notes in case the connection comes back, but not shown. When nothing else is
+ * left they do show: an empty page would look as if all was well.
+ */
+export function withoutLost({ items }: Memory): [string, Kept][] {
+  const all = Object.entries(items);
+  const there = all.filter(
+    ([, { gone, pending, reasons }]) =>
+      !(gone && !pending && reasons.some((r) => r.id === OWN.noSource)),
+  );
+  return there.length ? there : all;
+}
+
 /** Something was seen that does not count yet: look again soon. */
 export const inDoubt = (memory: Memory) => Object.values(memory.items).some((k) => k.pending);

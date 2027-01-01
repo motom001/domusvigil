@@ -190,6 +190,23 @@ describe("the services", () => {
       ).toBeTruthy();
     });
 
+    it("no longer show a connection that CustosHome does not name, and keep what was said about it", () => {
+      const kept = { ...memory.items[keyOf(old)]!, note: "Moved to the NAS." };
+      const noted = { ...memory, items: { ...memory.items, [keyOf(old)]: kept } };
+      const later = again(noted, answer([fresh, ha]));
+      const { services } = see(later);
+      expect(services.map((s) => [s.id, s.name])).toEqual([["home_assistant.new", "New"]]);
+      expect(services[0]?.parts.some((p) => p.oneOfSeveral)).toBe(false);
+      const choice = selectionOf({ memory: later, settings: USUAL, help: [], language: "en" });
+      expect(choice.systems.map((s) => s.name)).toEqual(["docker", "New"]);
+      expect(choice.services.map((s) => s.name)).toEqual(["New"]);
+      const back = remember(later, answer([old, fresh, ha]), at(30));
+      expect(part(see(back), old)?.note).toBe("Moved to the NAS.");
+      // Nothing may be read any more: that must not look like a quiet home.
+      const nothing = again(memory, answer([]));
+      expect(names(nothing).length).toBeGreaterThan(0);
+    });
+
     it("ask instead of guessing while both are watched", () => {
       const alone = see(memory).services.find((s) => s.name === "Home Assistant");
       expect(alone?.maybe).toEqual({
