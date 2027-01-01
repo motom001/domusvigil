@@ -11,11 +11,13 @@ import type {
   Item,
   Kind,
   Lookup,
+  OwnApp,
   Reason,
   Sensor,
   Source,
   Status,
 } from "./home.ts";
+import { repoOf } from "./newest.ts";
 import { readAddress } from "./links.ts";
 
 export class HomeError extends Error {
@@ -82,10 +84,24 @@ const readReasons = (x: unknown): Reason[] =>
     return id ? [{ id, ...(detail ? { detail } : {}) }] : [];
   });
 
+const APP_NAME_MAX = 60;
+
+/** Title and source count only together with the schema: an image inherits those of the one it is built on. */
+function readApp(x: unknown): OwnApp | null {
+  if (!isObj(x) || x["de.basis-app.schema"] !== "1") return null;
+  const id = x["de.basis-app.id"];
+  if (typeof id !== "string" || !/^[a-z][a-z0-9_]{1,39}$/u.test(id)) return null;
+  const title = text(x["org.opencontainers.image.title"])?.replace(/[\p{C}\s]+/gu, " ");
+  const name = title && text([...title].slice(0, APP_NAME_MAX).join(""));
+  const repo = repoOf(text(x["org.opencontainers.image.source"]) ?? undefined);
+  return { id, ...(name ? { name } : {}), ...(repo ? { repo } : {}) };
+}
+
 function readItem(x: Obj): Item | null {
   const [id, name, source] = [text(x.id), text(x.name), readSource(x.source)];
   if (!id || !name || !source) return null;
   const lookup = readLookup(x.lookup);
+  const app = readApp(x.labels);
   return {
     id,
     name,
@@ -98,6 +114,7 @@ function readItem(x: Obj): Item | null {
       ? { reported: { update: x.reported.update === true, version: text(x.reported.version) } }
       : {}),
     ...(lookup ? { lookup } : {}),
+    ...(app && x.kind === "container" ? { app } : {}),
     ...(isObj(x.image)
       ? {
           image: {

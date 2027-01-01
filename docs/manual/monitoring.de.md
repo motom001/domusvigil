@@ -24,6 +24,8 @@ Schalte **Überwachen** aus. Der Eintrag verschwindet aus der Lage. Ein ganzes S
 
 DomusVigil ordnet Container von selbst zu, nach ihrem Image und ihrem Compose-Projekt. Eine App, die es nicht kennt, heißt wie ihr Image; bei der Suche nach neueren Versionen fragt es die Registry einmal, wie man den Namen schreibt. Eine Datenbank bleibt bei der App ihres Projekts, solange es nur eine gibt. Passt das nicht, wähle unter **Gehört zu** einen anderen Dienst oder **Ein eigener Dienst**.
 
+Apps der Familie, etwa DomusVigil selbst, sagen in den [Etiketten ihres Containers](https://github.com/motom001/basis-app/blob/main/docs/guides/container-labels.de.md), wer sie sind. Eine neue steht von selbst mit ihrem Namen unter **Eigene Apps**. Dafür braucht es das Docker-Paket in CustosHome ab Version 0.12.0; ohne Etiketten bleibt alles wie oben beschrieben. Zwei Installationen einer solchen App, zum Beispiel ein Test neben der echten, sind zwei Dienste mit ihrem Compose-Projekt hinter dem Namen. Zu welcher davon eine Verbindung von CustosHome gehört, wählst du unter **Gehört zu**. Für einen eigenen Namen setz in der Compose-Datei das Etikett `org.opencontainers.image.title`.
+
 Eine Verbindung, die CustosHome nicht mehr nennt, weil du sie entfernt oder das Leserecht entzogen hast, verschwindet nach drei Prüfungen. Kommt sie zurück, sind auch ihre Notizen wieder da.
 
 Bei zwei Verbindungen derselben Art, etwa einem alten und einem neuen Home Assistant, kommt ein Container zu der, die du noch überwachst. Kann DomusVigil das nicht entscheiden, fragt dich die Seite des Containers. Notizen und Markierungen bleiben beim Zusammenlegen erhalten.

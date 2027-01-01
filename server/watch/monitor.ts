@@ -44,7 +44,7 @@ import {
   sourceKey,
 } from "./home.ts";
 import { EMPTY, type Kept, type Mark, type Memory, TIMES, inDoubt, remember } from "./memory.ts";
-import { appOfImage, unnamedImage } from "./catalogue.ts";
+import { appIdOf, unnamedImage } from "./catalogue.ts";
 import { type Protocol, protocolOf, questionsOf, slotsOf, sourcesOf } from "./lookups.ts";
 import { findOnline, newerThan } from "./newest.ts";
 import { type Settings, USUAL, choose } from "./settings.ts";
@@ -203,9 +203,7 @@ export function createMonitor(options: MonitorOptions) {
       found,
       others: there.flatMap((one) => (one === own ? [] : [one.kept.item])),
       apps: same.flatMap(({ kept }) =>
-        kept.item.kind === "app" && kept.item.source.package === appOfImage(item)
-          ? [kept.item]
-          : [],
+        kept.item.kind === "app" && kept.item.source.package === appIdOf(item) ? [kept.item] : [],
       ),
       sensors: memory.sensors,
       name: same.some(({ kept }) => kept.item.kind === "container")

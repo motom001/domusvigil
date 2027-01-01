@@ -40,7 +40,20 @@ export interface Item {
     readonly tag: string | null;
     readonly digest: string | null;
   };
+  readonly app?: OwnApp;
   readonly source: Source;
+}
+
+/**
+ * Who an app of the family says it is, in the labels of its container
+ * (https://github.com/motom001/basis-app/blob/main/docs/guides/container-labels.md). Anybody can write those, so
+ * they are only for showing and sorting.
+ */
+export interface OwnApp {
+  readonly id: string;
+  readonly name?: string;
+  /** `owner/name` on GitHub. */
+  readonly repo?: string;
 }
 
 /** One entry behind a number, such as a device that does not answer. */

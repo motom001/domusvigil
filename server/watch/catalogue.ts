@@ -1,12 +1,13 @@
 /**
  * Which service an entry of CustosHome belongs to. CustosHome merges nothing (its ADR 0004), so Home
  * Assistant comes twice: as a container and as a connection. The image and the compose project bring both
- * together here; a person can choose otherwise in the Workbench.
+ * together here; a person can choose otherwise in the Workbench. An app of the family says itself who it is, in
+ * the labels of its container; the list knows it only for images without them.
  */
 import type { Group } from "../../shared/watch.ts";
 import { isGerman } from "./help.ts";
 import { familyOf, isCompanion, readable, shortImage, wordOf } from "./names.ts";
-import { type Item, type Sensor, type Source, sourceKey, toSlug } from "./home.ts";
+import { type Item, type Sensor, type Source, keyOf, sourceKey, toSlug } from "./home.ts";
 
 interface App {
   readonly name: string;
@@ -95,13 +96,22 @@ const BY_IMAGE = new Map(
   Object.entries(APPS).flatMap(([id, app]) => (app.images ?? []).map((image) => [image, id])),
 );
 
-/** The app an image belongs to, by the id of its package. */
-export const appOfImage = (item: Item): string | null =>
-  BY_IMAGE.get(shortImage(item.image?.name ?? "")) ?? null;
+/** What the labels say, unless they take the id of another maker's app: its faults could hide behind that. */
+const toldBy = ({ app }: Item) => (app && (APPS[app.id]?.group ?? "own") === "own" ? app : null);
+
+/** The app a container runs, by the id of its package. */
+export const appIdOf = (item: Item): string | null =>
+  toldBy(item)?.id ?? BY_IMAGE.get(shortImage(item.image?.name ?? "")) ?? null;
+
+/** Name and group of the app a container runs. */
+function appOfItem(item: Item): App | undefined {
+  const [told, listed] = [toldBy(item), APPS[appIdOf(item) ?? ""]];
+  return told ? { name: told.name ?? listed?.name ?? readable(told.id), group: "own" } : listed;
+}
 
 /** The image whose name a registry may know better; null where the catalogue has one, or nobody to ask. */
 export const unnamedImage = (item: Item): string | null =>
-  item.lookup?.from === "image" && !appOfImage(item) ? item.lookup.image : null;
+  item.lookup?.from === "image" && !appIdOf(item) ? item.lookup.image : null;
 
 /** CustosHome names entries in English only, unlike values; what a German reader would stumble over. */
 const GERMAN_NAMES: Readonly<Record<string, string>> = { "fritzbox:telephony": "Telefonie" };
@@ -125,6 +135,10 @@ export interface Place {
 /** `docker:garden/db/2` → "garden"; null for a container without a compose project. */
 const projectOf = (item: Item) =>
   item.kind === "container" ? (/^[^:]+:([^/]+)\/.+$/u.exec(item.id)?.[1] ?? null) : null;
+
+const projectKey = (item: Item) => `${sourceKey(item.source)}|${projectOf(item) ?? ""}`;
+/** Where a container is installed: its compose project, otherwise it stands for itself. */
+const homeOf = (item: Item) => (projectOf(item) ? projectKey(item) : keyOf(item));
 
 /** What the services are made from: everything that is known, and what of it still counts. */
 export interface Member {
@@ -162,6 +176,9 @@ export function placesOf(
   const connections = new Map<string, Map<string, Linked>>();
   /** How many containers run each app. */
   const running = new Map<string, number>();
+  /** Apps with labels, and where each is installed: does one of its containers there still count? */
+  const labelled = new Map<string, Item>();
+  const installed = new Map<string, Map<string, boolean>>();
   for (const { item, counts } of members) {
     const { source, version } = item;
     const same = connections.get(source.package) ?? new Map<string, Linked>();
@@ -170,13 +187,31 @@ export function placesOf(
     same.set(sourceKey(source), one);
     one.counts ||= counts;
     if (item.kind === "app" && version) one.versions.push(version);
-    const app = item.kind === "container" && counts && appOfImage(item);
-    if (app) running.set(app, (running.get(app) ?? 0) + 1);
+    const app = item.kind === "container" ? appIdOf(item) : null;
+    if (!app) continue;
+    if (counts) running.set(app, (running.get(app) ?? 0) + 1);
+    if (toldBy(item) && !labelled.has(app)) labelled.set(app, item);
+    const places = installed.get(app) ?? new Map<string, boolean>();
+    installed.set(app, places.set(homeOf(item), places.get(homeOf(item)) || counts));
   }
+  /**
+   * One of several installations of an app, such as a test beside the real one. Only for apps with labels; the
+   * containers of any other app stay together.
+   */
+  const isSeparate = (app: string, container: Item): boolean => {
+    const places = installed.get(app);
+    if (!labelled.has(app) || !places || places.size < 2) return false;
+    const counting = [...places].filter(([, counts]) => counts).map(([place]) => place);
+    return counting.length !== 1 || counting[0] !== homeOf(container);
+  };
   // One connection is the service itself; of several, each is one, under the name a person gave it. One that
   // is switched off still counts here, so the address of the other one stays the same.
   const ofSource = (source: Source): Place => {
-    const app = APPS[source.package];
+    const told = labelled.get(source.package);
+    const own = told && appOfItem(told);
+    // The name of one installation is not that of all.
+    const isOne = told && !isSeparate(source.package, told);
+    const app = isOne ? own : (APPS[source.package] ?? own);
     const several = (connections.get(source.package)?.size ?? 0) > 1;
     return {
       id: several ? toSlug(`${source.package}.${source.connection ?? ""}`) : source.package,
@@ -190,6 +225,7 @@ export function placesOf(
       (c) => c.counts && !c.versions.some((v) => differ(v, container.version)),
     );
   const ofApp = (id: string, container: Item): Place | null => {
+    if (isSeparate(id, container)) return null;
     const known = [...(connections.get(id)?.values() ?? [])];
     if (known.length > 1) {
       // Certain only with one connection in use and one container; otherwise a person is asked.
@@ -197,7 +233,7 @@ export function placesOf(
       const certain = known.filter((c) => c.counts).length === 1 && (running.get(id) ?? 0) <= 1;
       return only && certain ? ofSource(only.source) : null;
     }
-    const app = APPS[id];
+    const app = appOfItem(container);
     return app ? { id, name: app.name, group: app.group } : null;
   };
 
@@ -209,7 +245,6 @@ export function placesOf(
     readonly companions: Item[];
   }
   const projects = new Map<string, Project>();
-  const projectKey = (item: Item) => `${sourceKey(item.source)}|${projectOf(item) ?? ""}`;
   /** Compose calls what it builds itself `project-service`. */
   const family = (item: Item) => {
     const [image, project] = [item.image?.name ?? "", projectOf(item) ?? ""];
@@ -226,14 +261,14 @@ export function placesOf(
       companions: [],
     };
     projects.set(key, own);
-    const app = appOfImage(item);
+    const app = appIdOf(item);
     if (app) own.apps.set(app, item);
     else if (isCompanion(item.image?.name ?? "")) own.companions.push(item);
     else own.families.set(family(item), [...(own.families.get(family(item)) ?? []), item]);
   }
   /** Which app a container belongs to, and the container that runs it. */
   const appOf = (item: Item): readonly [string, Item] | undefined => {
-    const own = appOfImage(item);
+    const own = appIdOf(item);
     if (own) return [own, item];
     const siblings = [...(projects.get(projectKey(item))?.apps ?? [])];
     return siblings.length === 1 ? siblings[0] : undefined;
@@ -241,18 +276,24 @@ export function placesOf(
 
   const hostOf = ({ source }: Item) => (source.connection ? `${source.connection}.` : "");
   const nameOf = (item: Item): string => {
-    const app = APPS[appOfImage(item) ?? ""];
+    const app = appOfItem(item);
     const image = item.image?.name;
     if (app || !image) return app?.name ?? readable(item.name);
     return names[item.lookup?.from === "image" ? item.lookup.image : ""] || readable(wordOf(image));
   };
   const groupOf = (item: Item): Group =>
-    APPS[appOfImage(item) ?? ""]?.group ??
+    appOfItem(item)?.group ??
     (familyOf(item.image?.name ?? "") === "ghcr.io/motom001" ? "own" : "other");
   const single = (item: Item): Place => ({
     id: toSlug(`c.${hostOf(item)}${item.name}`),
     name: nameOf(item),
     group: groupOf(item),
+  });
+  /** One installation of an app, with all its containers. */
+  const installation = (app: string, container: Item): Place => ({
+    id: toSlug(`c.${hostOf(container)}${projectOf(container) ?? container.name}.${app}`),
+    name: nameOf(container),
+    group: groupOf(container),
   });
   /** For a container the catalogue does not know: with what it belongs to in its project. */
   const unknown = (item: Item): Place => {
@@ -282,7 +323,7 @@ export function placesOf(
   const plain = (item: Item): Place => {
     if (item.kind !== "container") return ofSource(item.source);
     const app = appOf(item);
-    if (app) return ofApp(...app) ?? single(item);
+    if (app) return ofApp(...app) ?? (isSeparate(...app) ? installation(...app) : single(item));
     return unknown(item);
   };
   const sameName = new Map<string, Set<string>>();
@@ -301,7 +342,7 @@ export function placesOf(
     of: (item) => distinct(plain(item), item),
     alone: (item) => distinct(single(item), item),
     maybe(item) {
-      const app = item.kind === "container" ? appOfImage(item) : null;
+      const app = item.kind === "container" ? appIdOf(item) : null;
       if (!app || ofApp(app, item)) return [];
       return fitting(app, item).map((c) => ofSource(c.source));
     },
