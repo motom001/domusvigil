@@ -30,7 +30,7 @@ Bei zwei Verbindungen derselben Art, etwa einem alten und einem neuen Home Assis
 
 Hat ein System Messwerte, etwa belegten Speicher, stehen sie unter den Einträgen. **Normal ab** und **Normal bis** legen fest, wann ein Wert auffällig wird, in der Einheit neben dem Feld. Ein leeres Feld übernimmt die übliche Grenze, die grau darin steht.
 
-Bei einem Messwert, der nur ja oder nein sein kann, wählst du stattdessen, was davon normal ist. Soll etwas dauerhaft aus bleiben, wähle **Nein**. Sobald es an ist, meldet DomusVigil es.
+Bei einem Messwert, der nur ja oder nein sein kann, wählst du stattdessen bei **Normal ist**, welcher Zustand richtig ist. Soll etwas dauerhaft aus bleiben, wähle **Nein**. Sobald es an ist, meldet DomusVigil es.
 
 ## Direkt ins System springen
 

@@ -30,7 +30,7 @@ With two connections of the same kind, such as an old and a new Home Assistant, 
 
 When a system has values, such as storage used, they stand below the entries. **Normal from** and **Normal up to** decide when a value becomes noticeable, in the unit beside the field. An empty field takes the usual limit, shown in it in grey.
 
-A value that is yes or no has one choice instead: which of the two is normal. When something is meant to stay off, choose **No**, and DomusVigil reports it as soon as it is on.
+A value that is yes or no has one choice instead, **Normal is**. When something is meant to stay off, choose **No**, and DomusVigil reports it as soon as it is on.
 
 ## Jump straight into the system
 

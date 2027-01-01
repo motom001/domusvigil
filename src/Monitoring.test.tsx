@@ -80,7 +80,10 @@ describe("what is watched of a system", () => {
   });
 
   it("lets a person say which state of a yes or no is normal", () => {
-    const normal = screen.getByRole<HTMLSelectElement>("combobox", { name: "Fallback: Normal" });
+    const normal = screen.getByRole<HTMLSelectElement>("combobox", {
+      name: "Fallback: Normal ist",
+    });
+    expect(normal.closest("label")?.textContent).toMatch(/^Normal ist/u);
     expect(normal.selectedOptions[0]?.text).toBe("egal (keine Meldung)");
     fireEvent.change(normal, { target: { value: "false" } });
     expect(normal.selectedOptions[0]?.text).toBe("Nein");

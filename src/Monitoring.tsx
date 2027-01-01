@@ -535,24 +535,27 @@ function SystemForm({
                       </td>
                       {typeof row.value === "boolean" || row.usualIs !== null || own.is !== null ? (
                         <td colSpan={2}>
-                          <select
-                            aria-label={`${row.name}: ${t("value.normal")}`}
-                            value={own.is === null ? "" : String(own.is)}
-                            disabled={off || !own.watch}
-                            onChange={({ target: { value } }) =>
-                              setValue(row.key, { is: value === "" ? null : value === "true" })
-                            }
-                          >
-                            <option value="">
-                              {row.usualIs === null
-                                ? t("monitoring.is-any")
-                                : t("monitoring.usual", {
-                                    name: row.usualIs ? yesNo.on : yesNo.off,
-                                  })}
-                            </option>
-                            <option value="true">{yesNo.on}</option>
-                            <option value="false">{yesNo.off}</option>
-                          </select>
+                          <label className="app-normal">
+                            <span>{t("monitoring.is")}</span>
+                            <select
+                              aria-label={`${row.name}: ${t("monitoring.is")}`}
+                              value={own.is === null ? "" : String(own.is)}
+                              disabled={off || !own.watch}
+                              onChange={({ target: { value } }) =>
+                                setValue(row.key, { is: value === "" ? null : value === "true" })
+                              }
+                            >
+                              <option value="">
+                                {row.usualIs === null
+                                  ? t("monitoring.is-any")
+                                  : t("monitoring.usual", {
+                                      name: row.usualIs ? yesNo.on : yesNo.off,
+                                    })}
+                              </option>
+                              <option value="true">{yesNo.on}</option>
+                              <option value="false">{yesNo.off}</option>
+                            </select>
+                          </label>
                         </td>
                       ) : (
                         <>
