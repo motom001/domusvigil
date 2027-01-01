@@ -296,7 +296,13 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
       light: byValue ? "warn" : own,
       troubles: kept.reasons.map((r) => troubleOf(r, item.source.package, help, language)),
       ...(own === "good" && kept.status === "ok" && !kept.pending
-        ? { fine: fineOf(item, language) }
+        ? {
+            fine: fineOf(
+              item,
+              memory.sensors.filter((s) => sourceKey(s.source) === sourceKey(item.source)),
+              language,
+            ),
+          }
         : {}),
       // Since when the value is so, only the list of faults knows.
       ...(byValue ? { byValue } : { since: kept.since }),
