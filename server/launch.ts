@@ -6,6 +6,8 @@
 import { startContainer } from "@basis-app/server";
 import { APP } from "../shared/app.ts";
 import { dataDir, port } from "./settings.ts";
+// First of all, so that the page about a broken data folder stops at once as well.
+import "./stop.ts";
 
 await startContainer({ app: APP.name, dir: dataDir, port });
 await import("./main.ts");

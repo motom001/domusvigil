@@ -431,9 +431,17 @@ export function createMonitor(options: MonitorOptions) {
       started = true;
       void round();
     },
-    stop() {
+    /** Resolves once the change that is being written is complete; after it, nothing is written any more. */
+    stop(): Promise<void> {
       started = false;
       clearTimeout(timer);
+      return new Promise((written) => {
+        // This turn never ends, so a check that still runs cannot begin another change.
+        void inTurn(() => {
+          written();
+          return new Promise(() => {});
+        });
+      });
     },
 
     lastCheck: (): CheckRun | null => lastCheck?.read() ?? null,
