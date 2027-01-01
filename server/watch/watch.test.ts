@@ -327,6 +327,61 @@ describe("a value somebody accepted", () => {
     expect(light(home([handset(1, false), handset(2, false)], marks))).toBe("warn");
   });
 
+  it("stands with its entry, the handsets beside the phone numbers", () => {
+    const number = { ...handset(7, true), id: "fritzbox:number/7", item: "fritzbox:telephony" };
+    const uptime = { ...handset(8, true), id: "fritzbox:uptime", value: 5, normal: {} };
+    const said = answer([thing(box, "box"), thing(box, "telephony")], {
+      sensors: [uptime, number, handset(2, false)],
+    });
+    const memory = remember(EMPTY, said, at(0));
+    const shown = see(memory, { language: "de" }).services[0]?.parts ?? [];
+    expect(shown.map((p) => [p.name, p.light, p.values?.length])).toEqual([
+      ["box", "good", 1],
+      ["Telefonie", "warn", 2],
+    ]);
+    expect(shown[1]).toMatchObject({ byValue: true });
+    expect(shown[1]?.since).toBeUndefined();
+
+    // Once over, it is found at the same entry.
+    const open = follow(NO_CASES, memory, USUAL, at(0));
+    const fine = { ...memory, sensors: [handset(2, true)] };
+    const over = follow(open, fine, USUAL, at(5));
+    const [settled] = settledOf(over, { memory: fine, help: [], language: "de" });
+    expect(settled?.part).toMatchObject({ id: shown[1]?.id, name: "Telefonie", byValue: true });
+
+    // Without telephony among the watched entries they stay at the box.
+    const settings = {
+      ...USUAL,
+      items: { [keyOf(thing(box, "telephony"))]: { ignore: true as const } },
+    };
+    expect(see(memory, { settings }).services[0]?.parts[0]).toMatchObject({ byValue: true });
+  });
+
+  it("comes with what in order means, as long as that is known", () => {
+    const omada = source("omada");
+    const ap = { ...thing(omada, "A8-42"), kind: "device" as const };
+    const wan = { ...thing(omada, "wan/24-2F/1"), kind: "other" as const };
+    const other = thing(source("homey"), "core");
+    const fine = (items: Item[], more = {}) =>
+      parts(see(remember(EMPTY, answer(items), at(0)), more)).map((p) => p.fine);
+    expect(fine([ap, wan]).join(" ")).toMatch(/internet port.*manages the device/u);
+    expect(fine([other], { language: "de" })).toEqual(["CustosHome meldet dafür keine Störung."]);
+    expect(fine([{ ...ap, ...down("disconnected") }])).toEqual([undefined]);
+  });
+
+  it("does not hide behind a muted entry, and leaves a fault of the entry in front", () => {
+    const memory = home([handset(2, false)]);
+    const key = keyOf(thing(box, "box"));
+    const quiet = { ...memory.items[key]!, quietUntil: at(99) };
+    const [muted] = see({ ...memory, items: { [key]: quiet } }).services[0]?.parts ?? [];
+    expect(muted).toMatchObject({ light: "warn", byValue: true });
+    expect(muted?.quietUntil).toBeUndefined();
+    const broken = { ...memory.items[key]!, status: "down" as const };
+    const [bad] = see({ ...memory, items: { [key]: broken } }).services[0]?.parts ?? [];
+    expect(bad?.light).toBe("bad");
+    expect(bad?.byValue).toBeUndefined();
+  });
+
   it("stays accepted after it was fine in between", () => {
     const marks = { [spare]: known(false) };
     const between = remember(

@@ -4,7 +4,8 @@
  * together here; a person can choose otherwise in the Workbench.
  */
 import type { Group } from "../../shared/watch.ts";
-import { type Item, type Source, sourceKey, toSlug } from "./home.ts";
+import { isGerman } from "./help.ts";
+import { type Item, type Sensor, type Source, sourceKey, toSlug } from "./home.ts";
 
 interface App {
   readonly name: string;
@@ -91,6 +92,19 @@ const appOfImage = (item: Item): string | null => {
   const image = (item.image?.name ?? "").toLowerCase().replace(/^docker\.io\/(?:library\/)?/u, "");
   return BY_IMAGE.get(image) ?? null;
 };
+
+/** CustosHome names entries in English only, unlike values; what a German reader would stumble over. */
+const GERMAN_NAMES: Readonly<Record<string, string>> = { "fritzbox:telephony": "Telefonie" };
+
+export const itemName = ({ id, name }: Item, language: string) =>
+  (isGerman(language) ? GERMAN_NAMES[id] : undefined) ?? name;
+
+/**
+ * The entry a person looks for a value at. Nearly always the one CustosHome names; only the handsets hang on
+ * the box there, and everybody expects them beside the phone numbers.
+ */
+export const shownAt = ({ id, item }: Sensor) =>
+  id.startsWith("fritzbox:handset/") ? "fritzbox:telephony" : item;
 
 export interface Place {
   readonly id: string;

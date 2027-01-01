@@ -25,7 +25,9 @@ The Status page opens with the **dashboard**. It gets more detailed from top to 
 
 ## Services, not containers
 
-On the left every service stands once, in groups such as Network, Smart home or Media. Unfold it to see its parts: the app, its container, the version and values. Folded, it shows the worst state of its parts, so nothing stays hidden.
+On the left every service stands once, in groups such as Network, Smart home or Media. Unfold it to see its parts: the app, its container and the version. Values stand with the part they belong to, such as phone numbers and handsets with Telephony. Folded, it shows the worst state of its parts, so nothing stays hidden.
+
+The page of a part that is in order says what was checked for that, and shows its version and its values.
 
 Above the groups are **Broken**, **Noticeable** and **New versions** with their numbers. The search field on top finds a service by name.
 

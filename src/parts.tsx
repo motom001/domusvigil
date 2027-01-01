@@ -1,14 +1,21 @@
 /** The parts of a service in words: their names, their state, and the next steps. */
 import { Tag } from "@basis-app/ui";
 import type { Texts } from "@basis-app/workbench";
-import { type Part, type Settled, type Service, hasNewer, isNewer } from "../shared/watch.ts";
+import {
+  type Part,
+  type Settled,
+  type Service,
+  type VersionRow,
+  hasNewer,
+  isNewer,
+} from "../shared/watch.ts";
 
 export interface Found {
   readonly service: Service;
   readonly part: Part;
 }
 
-/** The name of a part: versions and values are named by the page, a container by what it is. */
+/** The name of a part: versions are named by the page, a container by what it is. */
 export function partName({ service, part }: Found, { t }: Texts): string {
   if (part.what !== "item") return t(`part.${part.what}`);
   if (part.kind === "container") {
@@ -20,6 +27,29 @@ export function partName({ service, part }: Found, { t }: Texts): string {
 
 export const sinceText = (part: Part, { t }: Texts, when: string) =>
   t(part.atFirst ? "part.at-first" : "part.since", { when });
+
+/** The line of an entry in the versions of its service. */
+export const versionOf = ({ service, part }: Found) => {
+  for (const { id, versions } of service.parts) {
+    const row = versions?.find((v) => v.id === part.id);
+    if (row) return { page: id, row };
+  }
+  return undefined;
+};
+
+export function versionText({ running, newer, from, skipped }: VersionRow, t: Texts["t"]): string {
+  const state =
+    newer === null
+      ? t(from === "nobody" ? "version.not-looked" : "version.up-to-date")
+      : skipped
+        ? newer
+          ? t("version.skipped-named", { version: newer })
+          : t("version.skipped")
+        : newer
+          ? t("version.new", { version: newer })
+          : t("version.new-unnamed");
+  return `${running ?? t("value.unknown")}, ${state}`;
+}
 
 /** One line on how it is. */
 export function partState({ part }: Found, { t }: Texts): string {
@@ -43,12 +73,11 @@ export function partState({ part }: Found, { t }: Texts): string {
     const state = t(checked ? "version.up-to-date" : "version.not-looked");
     return running ? `${running}, ${state}` : state;
   }
-  if (part.values) {
-    const odd = part.values.filter((v) => v.odd && !v.accepted);
-    return (odd.length ? odd : part.values.slice(0, 2))
+  if (part.byValue)
+    return (part.values ?? [])
+      .filter((v) => v.odd && !v.accepted)
       .map((v) => `${v.name} ${valueText(v.value, v.unit, { t })}`)
       .join(", ");
-  }
   if (part.off) return t("part.off");
   if (part.light === "good") return t(part.kind === "container" ? "part.runs" : "light.good");
   const [trouble] = part.troubles;
@@ -125,8 +154,6 @@ export const partTitle = (found: Found, texts: Texts): string => {
           service: service.name,
         });
   }
-  if (part.values)
-    return t(part.light === "warn" ? "value.odd-title" : "value.title", { service: service.name });
   const name = partName(found, texts);
   const own =
     part.name === service.name || part.kind === "container" ? `${service.name}, ${name}` : name;
@@ -137,6 +164,7 @@ export const partTitle = (found: Found, texts: Texts): string => {
         source: part.source,
       })
     : own;
+  if (part.byValue) return t("value.odd-title", { name: full });
   if (part.off) return `${full}: ${t("part.off")}`;
   return part.light === "good"
     ? t("part.is-good", { name: full })
@@ -145,6 +173,6 @@ export const partTitle = (found: Found, texts: Texts): string => {
 
 export const stepsOf = ({ part }: Found, { t }: Texts): readonly string[] => {
   if (hasNewer(part)) return [t("version.step-1"), t("version.step-2"), t("version.step-3")];
-  if (part.values && part.light === "warn") return [t("value.odd-step-1"), t("value.odd-step-2")];
+  if (part.byValue) return [t("value.odd-step-1"), t("value.odd-step-2")];
   return part.troubles[0]?.help?.steps ?? [];
 };
