@@ -26,7 +26,7 @@ import {
   sourceKey,
   toSlug,
 } from "./home.ts";
-import { affectedLink, itemLink, usualAddress, valueLink } from "./links.ts";
+import { affectedDetail, affectedLink, itemLink, usualAddress, valueLink } from "./links.ts";
 import { type Kept, type Memory, OWN, type Skip, withoutLost } from "./memory.ts";
 import { type Found, isFixed, lookupKey, newerThan, newsLink, runningVersion } from "./newest.ts";
 import type { Settings } from "./settings.ts";
@@ -423,7 +423,8 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
       const affected = (sensor.affected ?? [])
         .map((a) => {
           const page = affectedLink(a, sensor.source, address);
-          const { id, name, detail } = a;
+          const { id, name } = a;
+          const detail = affectedDetail(a, sensor.source);
           return { id, name, ...(detail ? { detail } : {}), ...(page ? { link: page } : {}) };
         })
         .sort((a, b) => byName(a.name, b.name));
