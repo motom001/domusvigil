@@ -2,7 +2,14 @@
 import { useState, type ReactNode } from "react";
 import { Button, Facts, Markdown, Notice, Tag } from "@basis-app/ui";
 import { PageHead, type Texts } from "@basis-app/workbench";
-import { NOTE_MAX, QUIET_HOURS, type Settled, type ValueRow, hasNewer } from "../shared/watch.ts";
+import {
+  NOTE_MAX,
+  QUIET_HOURS,
+  type Settled,
+  type ValueRow,
+  type VersionRow,
+  hasNewer,
+} from "../shared/watch.ts";
 import { workHref } from "../shared/work.ts";
 import { type Times, changed, send } from "./home.ts";
 import {
@@ -187,7 +194,9 @@ export function PartPage({
           </a>
         </p>
       )}
-      {part.versions && <Versions found={found} texts={texts} />}
+      {part.versions && (
+        <Versions rows={part.versions} texts={texts} times={times} manages={manages} />
+      )}
       {part.values && <Values rows={part.values} texts={texts} times={times} manages={manages} />}
 
       {means && (
@@ -196,6 +205,7 @@ export function PartPage({
           {trouble?.detail && <p>{t("part.said", { detail: trouble.detail })}</p>}
         </Block>
       )}
+      {part.versions && <HowKnown rows={part.versions} texts={texts} />}
       {steps.length > 0 && (
         <Block title={t("part.steps")}>
           <ol>
@@ -351,19 +361,80 @@ function Note({
   );
 }
 
-function Versions({ found, texts: { t } }: { readonly found: Found; readonly texts: Texts }) {
+/** Why DomusVigil says that there is something newer, also when nobody names a number. */
+function HowKnown({
+  rows,
+  texts: { t },
+}: {
+  readonly rows: readonly VersionRow[];
+  readonly texts: Texts;
+}) {
+  const said = new Set(
+    rows.flatMap((row) => (row.by ? [t(`version.by-${row.by}`, { tag: row.tag ?? "" })] : [])),
+  );
+  if (!said.size) return null;
+  return (
+    <Block title={t("version.how")}>
+      {[...said].map((text) => (
+        <p key={text}>{text}</p>
+      ))}
+    </Block>
+  );
+}
+
+function Versions({
+  rows,
+  texts,
+  times,
+  manages,
+}: {
+  readonly rows: readonly VersionRow[];
+  readonly texts: Texts;
+  readonly times: Times;
+  readonly manages: boolean;
+}) {
+  const { t } = texts;
+  const [error, setError] = useState(false);
+  const skip = async ({ id, newer, skipped }: VersionRow) => {
+    // An app and its container with the same new version are one decision.
+    const same = rows.filter(
+      (row) => row.id === id || (newer && row.newer === newer && !row.skipped === !skipped),
+    );
+    try {
+      for (const row of same)
+        await send("PUT", `versions/${row.id}`, { skip: !skipped, newer: row.newer });
+      setError(false);
+    } catch {
+      setError(true);
+    }
+    changed();
+  };
+  // A system that reports an update without its number gives nothing to tell the next one by.
+  const canSkip = (row: VersionRow) => row.newer !== null && (row.newer || row.by === "image");
+  const said = new Set(
+    rows.flatMap(({ skipped }) =>
+      skipped ? [t("version.skipped-by", { by: skipped.by, when: times.at(skipped.at) })] : [],
+    ),
+  );
   return (
     <div className="app-scroll">
+      {error && <Notice tone="bad">{t("part.failed")}</Notice>}
+      {[...said].map((text) => (
+        <Notice key={text} tone="info">
+          {text}
+        </Notice>
+      ))}
       <table className="app-table">
         <thead>
           <tr>
             <th scope="col">{t("version.service")}</th>
             <th scope="col">{t("version.running")}</th>
             <th scope="col">{t("version.newest")}</th>
+            {manages && rows.some(canSkip) && <th scope="col" aria-label={t("version.skip")} />}
           </tr>
         </thead>
         <tbody>
-          {found.part.versions?.map((row) => (
+          {rows.map((row) => (
             <tr key={row.id}>
               <th scope="row">{row.name}</th>
               <td>{row.running ?? t("value.unknown")}</td>
@@ -371,7 +442,9 @@ function Versions({ found, texts: { t } }: { readonly found: Found; readonly tex
                 {row.newer === null ? (
                   t(row.from === "nobody" ? "version.not-looked" : "version.up-to-date")
                 ) : (
-                  <Tag tone="info">{row.newer || t("version.new-unnamed")}</Tag>
+                  <Tag {...(row.skipped ? {} : { tone: "info" as const })}>
+                    {row.newer || t("version.new-unnamed")}
+                  </Tag>
                 )}{" "}
                 {row.newer !== null && row.link && (
                   <a href={row.link} target="_blank" rel="noreferrer">
@@ -379,6 +452,15 @@ function Versions({ found, texts: { t } }: { readonly found: Found; readonly tex
                   </a>
                 )}
               </td>
+              {manages && rows.some(canSkip) && (
+                <td>
+                  {canSkip(row) && (
+                    <Button onClick={() => void skip(row)}>
+                      {t(row.skipped ? "version.unskip" : "version.skip")}
+                    </Button>
+                  )}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

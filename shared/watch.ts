@@ -37,8 +37,14 @@ export interface VersionRow {
   readonly newer: string | null;
   /** Who says so: the system itself, DomusVigil on the internet, or nobody (yet). */
   readonly from: "system" | "internet" | "nobody";
+  /** How it is known that there is a newer one: another image behind the tag, a higher tag, a release. */
+  readonly by?: "system" | "image" | "tag" | "release";
+  /** The tag of the image that runs. */
+  readonly tag?: string;
   /** What is new, or where the image comes from. */
   readonly link?: string;
+  /** Somebody does not want the newer one; the next one counts again. */
+  readonly skipped?: { readonly by: string; readonly at: string };
 }
 
 /** One value a system offers. */
@@ -147,8 +153,9 @@ export interface HomeState {
 export const waits = (part: Part) =>
   (part.light === "bad" || part.light === "warn") && !part.known && !part.quietUntil;
 
-export const hasNewer = (part: Part) =>
-  part.versions?.some((version) => version.newer !== null) === true;
+/** A newer version nobody has skipped. */
+export const isNewer = (row: VersionRow) => row.newer !== null && !row.skipped;
+export const hasNewer = (part: Part) => part.versions?.some(isNewer) === true;
 
 /** The Workbench: what is watched, per connection of CustosHome. */
 export interface SystemItem {

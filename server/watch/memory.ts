@@ -53,11 +53,22 @@ export interface Mark {
   readonly note?: string;
 }
 
+/** A newer version a person does not want; the next one is shown again. */
+export interface Skip {
+  readonly by: string;
+  readonly at: string;
+  /** "" when its number is not known. */
+  readonly version: string;
+  /** The image behind a tag that moves. */
+  readonly digest?: string;
+}
+
 export interface Memory {
   readonly at: string | null;
   readonly items: Readonly<Record<string, Kept>>;
   readonly sensors: readonly Sensor[];
   readonly marks?: Readonly<Record<string, Mark>>;
+  readonly skipped?: Readonly<Record<string, Skip>>;
 }
 
 export const EMPTY: Memory = { at: null, items: {}, sensors: [] };
@@ -149,8 +160,14 @@ export function remember(memory: Memory, answer: Answer, now: string): Memory {
       const item = standIn(source, reason);
       items[keyOf(item)] = follow(undefined, item, now);
     }
-  const { marks } = memory;
-  return { at: now, items, sensors: answer.sensors, ...(marks ? { marks } : {}) };
+  const { marks, skipped } = memory;
+  return {
+    at: now,
+    items,
+    sensors: answer.sensors,
+    ...(marks ? { marks } : {}),
+    ...(skipped ? { skipped } : {}),
+  };
 }
 
 const standIn = (source: Source, detail: string): Item => ({

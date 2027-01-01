@@ -1,7 +1,7 @@
 /** The parts of a service in words: their names, their state, and the next steps. */
 import { Tag } from "@basis-app/ui";
 import type { Texts } from "@basis-app/workbench";
-import { type Part, type Settled, type Service, hasNewer } from "../shared/watch.ts";
+import { type Part, type Settled, type Service, hasNewer, isNewer } from "../shared/watch.ts";
 
 export interface Found {
   readonly service: Service;
@@ -24,7 +24,7 @@ export const sinceText = (part: Part, { t }: Texts, when: string) =>
 /** One line on how it is. */
 export function partState({ part }: Found, { t }: Texts): string {
   if (part.versions) {
-    const newer = part.versions.filter((v) => v.newer !== null);
+    const newer = part.versions.filter(isNewer);
     if (newer.length)
       return [
         ...new Set(
@@ -35,6 +35,11 @@ export function partState({ part }: Found, { t }: Texts): string {
       ].join(", ");
     const checked = part.versions.some((v) => v.from !== "nobody");
     const running = part.versions.length === 1 ? part.versions[0]?.running : null;
+    const skipped = part.versions.find((v) => v.skipped);
+    if (skipped)
+      return skipped.newer
+        ? t("version.skipped-named", { version: skipped.newer })
+        : t("version.skipped");
     const state = t(checked ? "version.up-to-date" : "version.not-looked");
     return running ? `${running}, ${state}` : state;
   }
@@ -113,10 +118,12 @@ export const partTitle = (found: Found, texts: Texts): string => {
   const { t } = texts;
   if (part.versions) {
     // An app and its container report the same new version: that is one, not two.
-    const count = new Set(part.versions.map((v) => v.newer).filter((v) => v !== null)).size;
+    const count = new Set(part.versions.filter(isNewer).map((v) => v.newer)).size;
     return count
       ? t("version.title-new", { count, service: service.name })
-      : t("version.title", { service: service.name });
+      : t(part.versions.some((v) => v.skipped) ? "version.title-skipped" : "version.title", {
+          service: service.name,
+        });
   }
   if (part.values)
     return t(part.light === "warn" ? "value.odd-title" : "value.title", { service: service.name });

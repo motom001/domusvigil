@@ -17,6 +17,7 @@ export const watchRules = [
   rule("PUT", `${API}/options`, "monitoring"),
   rule("*", `${API}/parts/*`, "monitoring"),
   rule("*", `${API}/values/*`, "monitoring"),
+  rule("PUT", `${API}/versions/*`, "monitoring"),
 ];
 
 const json = (body: unknown, status = 200) =>
@@ -88,6 +89,11 @@ export function watchRoutes(options: {
       if (area === "connection" && !slug) return connection(request);
       if ((area === "parts" || area === "values") && slug)
         return part(request, slug, area === "values");
+      if (area === "versions" && slug && method === "PUT") {
+        const { skip, newer } = await bodyOf(request);
+        if (typeof skip !== "boolean" || typeof newer !== "string") return wrong("version");
+        return done(await monitor.setSkipped(slug, skip ? await actor(request) : null, newer));
+      }
       if (area === "check" && method === "POST") {
         await monitor.check();
         return new Response(null, { status: 204 });

@@ -13,7 +13,15 @@ import {
   toSlug,
 } from "./home.ts";
 import { EMPTY, OWN, TIMES, type Memory, remember } from "./memory.ts";
-import { findOnline, higherTag, isFixed, lookupKey, newerThan } from "./newest.ts";
+import {
+  askedHosts,
+  findOnline,
+  higherTag,
+  isFixed,
+  lookupKey,
+  newerThan,
+  versionAmong,
+} from "./newest.ts";
 import { USUAL, choose, readChoice } from "./settings.ts";
 
 const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 12, minute)).toISOString();
@@ -463,7 +471,105 @@ describe("newer versions", () => {
       lookup: { from: "image", image: "ghcr.io/example/app", tag: "1.2.0" },
     });
     expect(await find(item)).toEqual({ version: "1.10.0" });
-    expect(asked.at(-1)).toBe("https://ghcr.io/v2/example/app/tags/list?last=1.2.0&n=1000");
+    expect(asked).toContain("https://ghcr.io/v2/example/app/tags/list?last=1.2.0&n=1000");
+  });
+
+  it("name the version among the tags of one image", () => {
+    expect(versionAmong(["latest", "2", "2.17", "2.17.1", "sha-1a2b3c4"])).toBe("2.17.1");
+    expect(versionAmong(["v1.0.3", "latest"])).toBe("v1.0.3");
+    expect(versionAmong(["latest", "2", "3-nightly"])).toBeNull();
+  });
+
+  /** A registry, Docker Hub and GitHub, answering by the end of the address. */
+  const online = (answers: Record<string, unknown>, digest = "sha256:0b") =>
+    findOnline(async (input, init) => {
+      if (init?.method === "HEAD")
+        return new Response(null, { headers: { "docker-content-digest": digest } });
+      const found = Object.entries(answers).find(([end]) => String(input).endsWith(end));
+      return found ? Response.json(found[1]) : new Response(null, { status: 404 });
+    });
+  const moving = (name: string, version: string | null) =>
+    thing(DOCKER, "app", {
+      ...image(name),
+      version,
+      lookup: { from: "image", image: name, tag: "latest" },
+    });
+  const labelled = (labels: Record<string, string>) => ({
+    "manifests/sha256:0b": {
+      manifests: [{ digest: "sha256:0c", platform: { os: "linux", architecture: "amd64" } }],
+    },
+    "manifests/sha256:0c": { config: { digest: "sha256:0d" } },
+    "blobs/sha256:0d": { config: { Labels: labels } },
+  });
+
+  it("read number and release of the new image from its labels", async () => {
+    const app = moving("lscr.io/example/app", "v1.0.2");
+    const labels = {
+      "org.opencontainers.image.version": "v1.0.4",
+      "org.opencontainers.image.source": "https://github.com/example/docker-app.git",
+    };
+    const release = { "example/docker-app/releases/tags/v1.0.4": {} };
+    const found = await online({ ...labelled(labels), ...release })(app, ["sha256:0a"]);
+    expect(newerThan(app, found)).toBe("v1.0.4");
+    expect(found.link).toBe("https://github.com/example/docker-app/releases/tag/v1.0.4");
+    // Without that release: all of them. Foreign text never becomes an address.
+    const all = await online(labelled(labels))(app, ["sha256:0a"]);
+    expect(all.link).toBe("https://github.com/example/docker-app/releases");
+    const bad = { ...labels, "org.opencontainers.image.source": "https://evil.example.org/a/b" };
+    expect((await online(labelled(bad))(app, ["sha256:0a"])).link).toBeUndefined();
+    // What Ubuntu says about itself is not the version of an app built on it.
+    const ubuntu = { ...labels, "org.opencontainers.image.ref.name": "ubuntu" };
+    expect((await online(labelled(ubuntu))(app, ["sha256:0a"])).version).toBeNull();
+  });
+
+  it("learn from Docker Hub which version runs and which is newer", async () => {
+    const app = moving("docker.io/example/app", null);
+    const hub = {
+      next: null,
+      results: [
+        { name: "latest", digest: "sha256:0b" },
+        { name: "2.17.1", digest: "sha256:0b" },
+        { name: "2.16.0", digest: "sha256:0a" },
+      ],
+    };
+    const answers = { "tags?page_size=100&page=1": hub, "example/app/releases/tags/v2.17.1": {} };
+    const found = await online(answers)(app, ["sha256:0a"]);
+    const memory = remember(EMPTY, answer([app]), at(0));
+    const looked = { [lookupKey(app.lookup!)]: { at: at(0), digests: ["sha256:0a"], found } };
+    const row = (more: Partial<Memory> = {}, seen = looked) => {
+      const state = see({ ...memory, ...more }, { looked: seen });
+      return { ...parts(state).flatMap((p) => p.versions ?? [])[0], up: state.services[0]?.newer };
+    };
+    expect(row()).toMatchObject({
+      running: "2.16.0",
+      newer: "2.17.1",
+      by: "image",
+      tag: "latest",
+      link: "https://github.com/example/app/releases/tag/v2.17.1",
+      up: true,
+    });
+    const skipped = { [keyOf(app)]: { by: "Sam", at: at(1), version: "2.17.1" } };
+    expect(row({ skipped })).toMatchObject({ skipped: { by: "Sam" }, up: false });
+    expect(remember({ ...memory, skipped }, answer([app]), at(2)).skipped).toEqual(skipped);
+  });
+
+  it("name whom they ask", () => {
+    const hosts = ["api.github.com"];
+    expect(askedHosts(moving("lscr.io/example/app", null))).toEqual(["ghcr.io", ...hosts]);
+    expect(askedHosts(moving("docker.io/example/app", null))).toContain("hub.docker.com");
+    expect(askedHosts(thing(DOCKER, "app"))).toEqual([]);
+  });
+
+  it("stay skipped until the next one, also without a number", () => {
+    const app = moving("ghcr.io/example/app", null);
+    const skip = { by: "Sam", at: at(1), version: "", digest: "sha256:0b" };
+    const memory = { ...remember(EMPTY, answer([app]), at(0)), skipped: { [keyOf(app)]: skip } };
+    const up = (digest: string) => {
+      const looked = { at: at(0), digests: ["sha256:0a"], found: { digest } };
+      return see(memory, { looked: { [lookupKey(app.lookup!)]: looked } }).services[0]?.newer;
+    };
+    expect(up("sha256:0b")).toBe(false);
+    expect(up("sha256:0c")).toBe(true);
   });
 });
 

@@ -13,7 +13,7 @@ import {
   type Selection,
   type SystemChoice,
 } from "../../shared/watch.ts";
-import { type Looked, assess, foundFor, selectionOf } from "./assess.ts";
+import { LOOKED_FORM, type Looked, assess, foundFor, selectionOf } from "./assess.ts";
 import { type Cases, NO_CASES, follow, settledOf } from "./cases.ts";
 import { HomeError, custosHome } from "./custoshome.ts";
 import { DEMO_SETTINGS, demoCases, demoHome, demoMemory, demoNewest } from "./demo.ts";
@@ -27,7 +27,7 @@ import {
   sourceKey,
 } from "./home.ts";
 import { EMPTY, type Kept, type Mark, type Memory, TIMES, inDoubt, remember } from "./memory.ts";
-import { type FindNewest, findOnline, lookupKey } from "./newest.ts";
+import { type FindNewest, findOnline, lookupKey, newerThan } from "./newest.ts";
 import { type Settings, USUAL, choose } from "./settings.ts";
 
 const MINUTE = 60_000;
@@ -144,7 +144,7 @@ export function createMonitor(options: MonitorOptions) {
       const name = lookupKey(item.lookup);
       const before = looked[name];
       if (before) next[name] = before;
-      const fresh = before && clock() - Date.parse(before.at) < LOOK_AGAIN;
+      const fresh = before?.form === LOOKED_FORM && clock() - Date.parse(before.at) < LOOK_AGAIN;
       if (!fresh || !foundFor(item, looked)) due.set(name, [...(due.get(name) ?? []), item]);
     }
     for (const [name, same] of [...due].slice(0, LOOKUPS_MAX)) {
@@ -152,16 +152,21 @@ export function createMonitor(options: MonitorOptions) {
       if (!first) continue;
       const before = looked[name];
       // A registry that did not answer is asked again after an hour, not with every check.
-      const failed = before && !before.found;
+      const failed = before?.form === LOOKED_FORM && !before.found;
       if (failed && clock() - Date.parse(before.at) < HOUR) continue;
       const digests = items.flatMap((i) =>
         i.lookup && lookupKey(i.lookup) === name && i.image?.digest ? [i.image.digest] : [],
       );
       try {
-        next[name] = { at: iso(), digests, found: await find(first) };
+        next[name] = {
+          at: iso(),
+          form: LOOKED_FORM,
+          digests,
+          found: await find(same.find((i) => i.version === null) ?? first, digests),
+        };
       } catch (error) {
         logger.info("Newer versions not looked up", { of: name, error: String(error) });
-        next[name] = { at: iso(), digests };
+        next[name] = { at: iso(), form: LOOKED_FORM, digests };
       }
     }
     await inTurn(() => store.set(where.name("looked"), next));
@@ -383,6 +388,33 @@ export function createMonitor(options: MonitorOptions) {
         ...kept,
         ...(note.trim() ? { note: note.trim().slice(0, NOTE_MAX) } : {}),
       })),
+    /**
+     * Skips just the newer version a person saw, until the one after it. Without a number it is the image
+     * that is skipped. False when there is another one by now.
+     */
+    setSkipped: (slug: string, by: string | null, newer: string) =>
+      inTurn(async () => {
+        const where = await place();
+        const [memory, settings, looked] = await Promise.all([
+          memoryOf(where),
+          settingsOf(where),
+          lookedOf(where),
+        ]);
+        const name = fromSlug(slug);
+        const kept = Object.hasOwn(memory.items, name) ? memory.items[name] : undefined;
+        if (!kept) return false;
+        const { [name]: _old, ...others } = memory.skipped ?? {};
+        let skipped: Memory["skipped"] = others;
+        if (by !== null) {
+          const found = settings.lookUp ? foundFor(kept.item, looked) : undefined;
+          const digest = kept.item.reported ? undefined : found?.digest;
+          if (newerThan(kept.item, found) !== newer || !(newer || digest)) return false;
+          const skip = { by, at: iso(), version: newer, ...(digest ? { digest } : {}) };
+          skipped = { ...others, [name]: skip };
+        }
+        await store.set(where.name("memory"), { ...memory, skipped });
+        return true;
+      }),
     /** Only what is not reported any more can be forgotten. */
     forget: (slug: string) => change(slug, (kept) => (kept.gone ? null : kept)),
 

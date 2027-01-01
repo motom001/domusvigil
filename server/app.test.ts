@@ -144,6 +144,24 @@ describe("the server", () => {
     expect((await send("/api/watch/values/nothing", "PUT", { known: true }))?.status).toBe(404);
   });
 
+  it("skips just the newer version a person saw, and shows it again", async () => {
+    await signIn();
+    await app.monitor.check();
+    const jellyfin = async () =>
+      (await json<HomeState>(call("/api/watch/state"))).services.find((s) => s.id === "jellyfin");
+    const row = (await jellyfin())?.parts
+      .flatMap((p) => p.versions ?? [])
+      .find((v) => v.newer !== null);
+    expect(row?.link).toContain("/releases/tag/");
+    const path = `/api/watch/versions/${row?.id ?? ""}`;
+    expect((await send(path, "PUT", { skip: true, newer: "1.0.0" }))?.status).toBe(404);
+    expect((await send(path, "PUT", { skip: true }))?.status).toBe(422);
+    expect((await send(path, "PUT", { skip: true, newer: row?.newer }))?.status).toBe(204);
+    expect((await jellyfin())?.newer).toBe(false);
+    expect((await send(path, "PUT", { skip: false, newer: row?.newer }))?.status).toBe(204);
+    expect((await jellyfin())?.newer).toBe(true);
+  });
+
   it("moves a fault to the settled ones when its entry is not watched any more", async () => {
     await signIn();
     await app.monitor.check();
@@ -188,7 +206,7 @@ describe("the server", () => {
     expect(await json(call("/api/workbench/frame"))).toMatchObject({ managed: [] });
     for (const path of ["connection", "systems"])
       expect((await call(`/api/watch/${path}`))?.status, path).toBe(403);
-    for (const path of ["check", "parts/x", "values/x", "options", "systems/x"])
+    for (const path of ["check", "parts/x", "values/x", "versions/x", "options", "systems/x"])
       expect(
         (await send(`/api/watch/${path}`, path === "check" ? "POST" : "PUT", {}))?.status,
       ).toBe(403);
