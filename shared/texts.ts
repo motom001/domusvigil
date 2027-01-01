@@ -232,6 +232,7 @@ const en = {
   "monitoring.values": "Values",
   "monitoring.min": "Normal from",
   "monitoring.max": "Normal up to",
+  "monitoring.is-any": "either (no message)",
   "monitoring.minutes": "Minutes between two checks",
   "monitoring.minutes-hint":
     "1 to 60. Each check writes a line into the log of CustosHome. Something new is looked at again after a minute.",
@@ -543,6 +544,7 @@ const de: Record<keyof typeof en, string> = {
   "monitoring.values": "Messwerte",
   "monitoring.min": "Normal ab",
   "monitoring.max": "Normal bis",
+  "monitoring.is-any": "egal (keine Meldung)",
   "monitoring.minutes": "Minuten zwischen zwei Prüfungen",
   "monitoring.minutes-hint":
     "1 bis 60. Jede Prüfung schreibt eine Zeile ins Protokoll von CustosHome. Fällt etwas Neues auf, wird nach einer Minute wieder nachgesehen.",

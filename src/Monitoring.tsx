@@ -263,7 +263,7 @@ const choiceOf = ({ watch, address, items, values }: System): SystemChoice => ({
     mayBeOff,
     service,
   })),
-  values: values.map(({ key, watch: on, min, max }) => ({ key, watch: on, min, max })),
+  values: values.map(({ key, watch: on, min, max, is }) => ({ key, watch: on, min, max, is })),
 });
 
 function SystemForm({
@@ -445,8 +445,33 @@ function SystemForm({
                           onChange={(watch) => setValue(row.key, { watch })}
                         />
                       </td>
-                      <td>{limit("min", row.usualMin)}</td>
-                      <td>{limit("max", row.usualMax)}</td>
+                      {typeof row.value === "boolean" || row.usualIs !== null || own.is !== null ? (
+                        <td colSpan={2}>
+                          <select
+                            aria-label={`${row.name}: ${t("value.normal")}`}
+                            value={own.is === null ? "" : String(own.is)}
+                            disabled={off || !own.watch}
+                            onChange={({ target: { value } }) =>
+                              setValue(row.key, { is: value === "" ? null : value === "true" })
+                            }
+                          >
+                            <option value="">
+                              {row.usualIs === null
+                                ? t("monitoring.is-any")
+                                : t("monitoring.usual", {
+                                    name: row.usualIs ? yesNo.on : yesNo.off,
+                                  })}
+                            </option>
+                            <option value="true">{yesNo.on}</option>
+                            <option value="false">{yesNo.off}</option>
+                          </select>
+                        </td>
+                      ) : (
+                        <>
+                          <td>{limit("min", row.usualMin)}</td>
+                          <td>{limit("max", row.usualMax)}</td>
+                        </>
+                      )}
                     </tr>
                   );
                 })}

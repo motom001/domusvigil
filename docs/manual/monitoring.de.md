@@ -22,6 +22,8 @@ DomusVigil ordnet Container von selbst zu, nach ihrem Image und ihrem Compose-Pr
 
 Hat ein System Messwerte, etwa belegten Speicher, stehen sie unter den Einträgen. **Normal ab** und **Normal bis** legen fest, wann ein Wert auffällig wird, in der Einheit neben dem Feld. Ein leeres Feld übernimmt die übliche Grenze, die grau darin steht.
 
+Bei einem Messwert, der nur ja oder nein sein kann, wählst du stattdessen, was davon normal ist. Soll etwas dauerhaft aus bleiben, wähle **Nein**. Sobald es an ist, meldet DomusVigil es.
+
 ## Direkt ins System springen
 
 Trage unter **Adresse im Browser** ein, unter welcher Adresse du das System selbst öffnest, etwa `https://homeassistant.example.org`. Danach ist der Name eines Messwerts ein Link, hier und auf seiner Seite, und an einem Eintrag steht **In … öffnen**.

@@ -80,20 +80,30 @@ function saidBy({ reported, lookup }: Item): NonNullable<VersionRow["by"]> {
   return isFixed(lookup?.tag ?? null) ? "tag" : "image";
 }
 
-/** What counts as normal: a person's own limits before those of the package. */
-function limits(sensor: Sensor, settings: Settings) {
+interface Normal {
+  readonly min?: number;
+  readonly max?: number;
+  readonly is?: number | string | boolean;
+}
+
+/** What counts as normal: what a person chose before what the package says. */
+function limits(sensor: Sensor, settings: Settings): Normal {
   const own = settings.sensors[keyOf(sensor)];
   const min = own?.min ?? sensor.normal?.min;
   const max = own?.max ?? sensor.normal?.max;
-  return { ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }) };
+  const is = own?.is ?? sensor.normal?.is;
+  return {
+    ...(min === undefined ? {} : { min }),
+    ...(max === undefined ? {} : { max }),
+    ...(is === undefined ? {} : { is }),
+  };
 }
 
-const isOutside = (sensor: Sensor, { min, max }: { min?: number; max?: number }) => {
-  const { value, normal } = sensor;
+const isOutside = ({ value }: Sensor, { min, max, is }: Normal) => {
   if (value === null) return false;
   if (typeof value === "number")
     return (min !== undefined && value < min) || (max !== undefined && value > max);
-  return normal?.is !== undefined && value !== normal.is;
+  return is !== undefined && value !== is;
 };
 
 /** So much further from its limit is still the number a person accepted. */
@@ -103,11 +113,7 @@ const SAME_NUMBER = 0.05;
  * Is this the state somebody accepted? "Not connected" is, whenever it comes back. A number is, as long as it
  * does not get clearly worse: who knows about a disk at 91 % still hears about 98 %.
  */
-function isKnown(
-  known: Mark["known"],
-  { value }: Sensor,
-  { min, max }: { min?: number; max?: number },
-): boolean {
+function isKnown(known: Mark["known"], { value }: Sensor, { min, max }: Normal): boolean {
   if (!known) return false;
   if (typeof value !== "number" || typeof known.value !== "number") return value === known.value;
   const room = Math.abs(known.value) * SAME_NUMBER;
@@ -306,7 +312,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
   function valuesOf(id: string): Part[] {
     const own = values.filter((v) => v.place.id === id);
     if (!own.length) return [];
-    const rows = own.map(({ key, sensor, min, max, odd, known, mark }): ValueRow => {
+    const rows = own.map(({ key, sensor, min, max, is, odd, known, mark }): ValueRow => {
       const quiet = mark?.quietUntil !== undefined && mark.quietUntil > now;
       const link = valueLink(sensor, settings.sources[sourceKey(sensor.source)]?.address);
       return {
@@ -316,6 +322,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         unit: sensor.unit,
         ...(min === undefined ? {} : { min }),
         ...(max === undefined ? {} : { max }),
+        ...(typeof is === "boolean" ? { is } : {}),
         odd,
         ...(link ? { link } : {}),
         ...(odd && (known || quiet) ? { accepted: true as const } : {}),
@@ -422,6 +429,8 @@ export function selectionOf(known: Pick<Known, "memory" | "settings" | "language
           max: own?.max ?? null,
           usualMin: sensor.normal?.min ?? null,
           usualMax: sensor.normal?.max ?? null,
+          is: own?.is ?? null,
+          usualIs: typeof sensor.normal?.is === "boolean" ? sensor.normal.is : null,
         },
       ],
     });

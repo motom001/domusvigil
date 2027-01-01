@@ -9,7 +9,15 @@ export interface Settings extends Options {
     Record<string, { readonly ignore?: true; readonly mayBeOff?: true; readonly service?: string }>
   >;
   readonly sensors: Readonly<
-    Record<string, { readonly ignore?: true; readonly min?: number; readonly max?: number }>
+    Record<
+      string,
+      {
+        readonly ignore?: true;
+        readonly min?: number;
+        readonly max?: number;
+        readonly is?: boolean;
+      }
+    >
   >;
 }
 
@@ -67,7 +75,10 @@ export function readChoice(input: unknown): SystemChoice | null {
     if (!isObj(x) || typeof x.key !== "string" || typeof x.watch !== "boolean") return null;
     if (!limit(x.min) || !limit(x.max)) return null;
     if (x.min !== null && x.max !== null && x.min > x.max) return null;
-    values.push({ key: x.key, watch: x.watch, min: x.min, max: x.max });
+    // A page from before the update does not send it.
+    const is = x.is ?? null;
+    if (is !== null && typeof is !== "boolean") return null;
+    values.push({ key: x.key, watch: x.watch, min: x.min, max: x.max, is });
   }
   return { watch: input.watch, address, items, values };
 }
@@ -94,14 +105,15 @@ export function choose(settings: Settings, source: string, choice: SystemChoice)
         ...(service ? { service } : {}),
       };
   }
-  for (const { key, watch, min, max } of choice.values) {
+  for (const { key, watch, min, max, is } of choice.values) {
     if (!own(key)) continue;
     delete sensors[key];
-    if (!watch || min !== null || max !== null)
+    if (!watch || min !== null || max !== null || is !== null)
       sensors[key] = {
         ...(watch ? {} : { ignore: true }),
         ...(min === null ? {} : { min }),
         ...(max === null ? {} : { max }),
+        ...(is === null ? {} : { is }),
       };
   }
   return { ...settings, sources, items, sensors };

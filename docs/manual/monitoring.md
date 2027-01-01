@@ -22,6 +22,8 @@ DomusVigil assigns containers by itself, by their image and their compose projec
 
 When a system has values, such as storage used, they stand below the entries. **Normal from** and **Normal up to** decide when a value becomes noticeable, in the unit beside the field. An empty field takes the usual limit, shown in it in grey.
 
+A value that is yes or no has one choice instead: which of the two is normal. When something is meant to stay off, choose **No**, and DomusVigil reports it as soon as it is on.
+
 ## Jump straight into the system
 
 Enter under **Address in the browser** where you open the system yourself, such as `https://homeassistant.example.org`. From then on the name of a value is a link, here and on its page, and an entry shows **Open in …**.
