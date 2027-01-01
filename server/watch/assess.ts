@@ -472,6 +472,9 @@ export function selectionOf(
   for (const sensor of memory.sensors) {
     const own = settings.sensors[keyOf(sensor)];
     const link = valueLink(sensor, settings.sources[sourceKey(sensor.source)]?.address);
+    const from = sourceKey(sensor.source);
+    const of = `${from}|${sensor.item}`;
+    const shown = `${from}|${shownAt(sensor)}`;
     add(sensor.source, {
       values: [
         {
@@ -488,6 +491,8 @@ export function selectionOf(
           is: own?.is ?? null,
           usualIs: typeof sensor.normal?.is === "boolean" ? sensor.normal.is : null,
           odd: !failure && odd.has(keyOf(sensor)),
+          at: memory.items[shown] ? shown : of,
+          of,
           ...(sensor.id.endsWith(":updates") ? { updates: true as const } : {}),
         },
       ],

@@ -25,6 +25,7 @@ import {
   partTitle,
   sinceText,
   stepsOf,
+  limitText,
   valueText,
   versionOf,
   versionText,
@@ -546,9 +547,10 @@ function Versions({
   );
 }
 
-function normalText({ min, max, is }: ValueRow, { t, language }: Texts): string {
+function normalText({ min, max, is, unit }: ValueRow, { t, language }: Texts): string {
   if (is !== undefined) return t(is ? "value.yes" : "value.no");
-  const [from, to] = [min?.toLocaleString(language) ?? "", max?.toLocaleString(language) ?? ""];
+  const words = (limit?: number) => (limit === undefined ? "" : limitText(limit, unit, language));
+  const [from, to] = [words(min), words(max)];
   if (from && to) return t("value.between", { min: from, max: to });
   return from ? t("value.from", { min: from }) : to ? t("value.to", { max: to }) : "";
 }

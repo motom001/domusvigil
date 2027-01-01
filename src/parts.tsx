@@ -110,6 +110,26 @@ export function valueText(
   return value.toLocaleString(language) + (unit ? ` ${unit}` : "");
 }
 
+/** Seconds are for machines: a limit for a duration is set and shown in hours. */
+export const HOUR = 3600;
+const inHours = (limit: number) => Number((limit / HOUR).toFixed(6));
+export const limitIn = (limit: number, unit: string | null) =>
+  unit === "s" ? inHours(limit) : limit;
+
+export const hoursText = (language: string, hours?: number) => {
+  const style = { style: "unit", unit: "hour", unitDisplay: "long" } as const;
+  const format = new Intl.NumberFormat(language, style);
+  return hours === undefined
+    ? (format.formatToParts(2).find((part) => part.type === "unit")?.value ?? "h")
+    : format.format(hours);
+};
+
+/** A limit as somebody set it, never rounded to a day as the value beside it. */
+export const limitText = (limit: number, unit: string | null, language: string): string =>
+  unit === "s"
+    ? hoursText(language, inHours(limit))
+    : limit.toLocaleString(language) + (unit ? ` ${unit}` : "");
+
 /** The name of a value, and with an address the way to what is behind it. */
 export const ValueName = ({
   name,
