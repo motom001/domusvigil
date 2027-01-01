@@ -34,4 +34,4 @@ For a tag such as `latest` it compares the image behind it; for a fixed version 
 
 The numbers come from the image itself or from the list of tags on Docker Hub, the changes from the releases on GitHub.
 
-Those it asks learn which images are asked about and see the address of your internet connection. If you do not want that, switch it off under **Workbench → Monitoring → How often and what**. These containers then say that the search is switched off.
+Those it asks learn which images are asked about and see the address of your internet connection. If you do not want that, switch it off under **Workbench → Settings → Version check**. These containers then say that the search is switched off.

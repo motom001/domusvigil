@@ -279,15 +279,16 @@ export interface LookupPlan {
   /** The time zone the time of day is meant in, "Europe/Berlin". */
   readonly zone: string;
 }
-export interface Options extends LookupPlan {
-  /** Minutes between two checks. */
-  readonly minutes: number;
+export interface LookupChoice extends LookupPlan {
   /** Look up newer versions on the internet. */
   readonly lookUp: boolean;
 }
+export interface CheckChoice {
+  /** Minutes between two checks. */
+  readonly minutes: number;
+}
 export interface Selection {
   readonly systems: readonly System[];
-  readonly options: Options;
   /** Every service there is, to move an item to. */
   readonly services: readonly { readonly id: string; readonly name: string }[];
 }
@@ -364,6 +365,7 @@ export interface LookupRun {
 }
 
 export interface Lookups {
+  readonly choice: LookupChoice;
   /** A made-up home asks nobody. */
   readonly demo: boolean;
   /** The next time by the plan; null without one. */

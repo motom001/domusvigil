@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { memoryStore } from "@basis-app/server";
-import type { LookupPlan, Options } from "../../shared/watch.ts";
+import type { LookupChoice, LookupPlan } from "../../shared/watch.ts";
 import { slotsOf } from "./lookups.ts";
 import { createMonitor } from "./monitor.ts";
-import { USUAL, readOptions } from "./settings.ts";
+import { USUAL, readChecks, readLookups } from "./settings.ts";
 
 const plan = (more: Partial<LookupPlan> = {}): LookupPlan => ({
   every: 24,
@@ -42,10 +42,12 @@ describe("the plan of the lookups", () => {
   });
 
   it("is taken only when it makes sense", () => {
-    const given = { minutes: 5, lookUp: true, ...plan() };
-    expect(readOptions(given)).toEqual(given);
+    const given = { lookUp: true, ...plan() };
+    expect(readLookups(given)).toEqual(given);
     for (const wrong of [{ at: "24:00" }, { every: 5 }, { weekday: 0 }, { zone: "Nowhere/Here" }])
-      expect(readOptions({ ...given, ...wrong })).toBeNull();
+      expect(readLookups({ ...given, ...wrong })).toBeNull();
+    expect(readChecks({ minutes: 5 })).toEqual({ minutes: 5 });
+    for (const minutes of [0, 61, 1.5, "5"]) expect(readChecks({ minutes })).toBeNull();
   });
 });
 
@@ -62,7 +64,7 @@ describe("a lookup", () => {
     image: { name: "ghcr.io/example/app", tag: "1.2.0", digest: "sha256:0a" },
     source: DOCKER,
   };
-  const start = async (options: Partial<Options> = {}) => {
+  const start = async (options: Partial<LookupChoice> = {}) => {
     let now = Date.parse("2026-01-10T12:00:00Z");
     let works = true;
     const asked: string[] = [];
@@ -82,9 +84,9 @@ describe("a lookup", () => {
           : new Response(null, { status: 404 });
       },
     });
-    const { minutes, lookUp, every, at, weekday } = USUAL;
+    const { lookUp, every, at, weekday } = USUAL;
     await monitor.setOptions({
-      ...{ minutes, lookUp, every, at, weekday, zone: "UTC" },
+      ...{ lookUp, every, at, weekday, zone: "UTC" },
       ...options,
     });
     await monitor.connect("https://home.example.org", "made-up");

@@ -47,6 +47,30 @@ export function useWatch<T>(path: string, fresh = false) {
   return { data, failed, load };
 }
 
+/** Saves a form, says so when it fails. */
+export function useSaving(path: string) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  return {
+    busy,
+    error,
+    async save(body: unknown) {
+      setBusy(true);
+      try {
+        await send("PUT", path, body);
+        setError(false);
+        changed();
+        return true;
+      } catch {
+        setError(true);
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+  };
+}
+
 /** Times as people say them: "5 minutes ago", later the date. */
 export function useTimes(language: string) {
   return useMemo(() => {

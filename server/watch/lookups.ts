@@ -1,6 +1,6 @@
 /**
  * When newer versions are looked up, who is asked, and the protocol of it: what a person sees under
- * "How often and what". The questions themselves are in `newest.ts`.
+ * "Version check". The questions themselves are in `newest.ts`.
  */
 import type { LookupLine, LookupPlan, LookupRun, LookupSource } from "../../shared/watch.ts";
 import { type Looked, foundFor } from "./assess.ts";

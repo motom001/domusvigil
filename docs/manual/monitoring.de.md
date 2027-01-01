@@ -44,11 +44,11 @@ Der Name eines Messwerts ist ein Link, hier und auf seiner Seite, und an einem E
 
 ## Wie oft DomusVigil nachsieht
 
-Unter **Wie oft und was** stellst du die Minuten zwischen zwei Prüfungen ein, von 1 bis 60. Üblich sind 5. Jede Prüfung schreibt eine Zeile ins Protokoll von CustosHome.
+Unter **Werkbank → Einstellungen → Prüfung** stellst du die Minuten zwischen zwei Prüfungen ein, von 1 bis 60. Üblich sind 5. Jede Prüfung schreibt eine Zeile ins Protokoll von CustosHome.
 
 ## Wann DomusVigil nach neueren Versionen sucht
 
-Darunter legst du fest, ob DomusVigil im Internet nach neueren Versionen sucht, und wann: alle 6 oder 12 Stunden, täglich, wöchentlich oder nur von Hand. Die Uhrzeit gilt in der Zeitzone, die darunter steht. Ein neues oder aktualisiertes Image wird mit der nächsten Prüfung nachgesehen, und eine Quelle ohne Antwort wird nach einer Stunde wieder gefragt; bei „nur von Hand“ geschieht beides nicht.
+Unter **Werkbank → Einstellungen → Versionsprüfung** legst du fest, ob DomusVigil im Internet nach neueren Versionen sucht, und wann: alle 6 oder 12 Stunden, täglich, wöchentlich oder nur von Hand. Die Uhrzeit gilt in der Zeitzone, die darunter steht. Ein neues oder aktualisiertes Image wird mit der nächsten Prüfung nachgesehen, und eine Quelle ohne Antwort wird nach einer Stunde wieder gefragt; bei „nur von Hand“ geschieht beides nicht.
 
 **Jetzt suchen** fragt alles auf einmal ab. Das Protokoll zeigt schon währenddessen, welche Adresse gefragt wird, was sie antwortet und was herauskam. Es bleibt bis zur nächsten Suche oder bis zu einem Neustart von DomusVigil stehen.
 

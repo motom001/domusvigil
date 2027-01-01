@@ -44,7 +44,7 @@ A fault counts only after three checks in a row have seen it, so that a restart 
 | the registry of an image (Docker Hub, ghcr.io …) | which version is the newest, daily unless changed           | names of the images you use |
 | `api.github.com`                                 | the newest release of a known app, daily unless changed     | names of the apps you use   |
 
-The last two know the address of your connection as well. Turn them off under **Workbench → Monitoring → How often and what**; then DomusVigil knows a newer version only where the system itself reports one.
+The last two know the address of your connection as well. Turn them off under **Workbench → Settings → Version check**; then DomusVigil knows a newer version only where the system itself reports one.
 
 ## Data folder and backup
 

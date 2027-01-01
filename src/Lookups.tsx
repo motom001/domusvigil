@@ -1,36 +1,170 @@
-/** Below "How often and what": search for newer versions now, watch it, and see who is asked. */
+/** Workbench, "Version check": choose when newer versions are looked up, search now, and see who is asked. */
 import { useState } from "react";
-import { Button, Notice, logTime, useLive } from "@basis-app/ui";
-import type { Texts } from "@basis-app/workbench";
-import type {
-  LookupLine,
-  LookupPlan,
-  LookupRun,
-  LookupSource,
-  Lookups as State,
+import { Button, Notice, SaveBar, Switch, logTime, useDraft, useLive } from "@basis-app/ui";
+import { PageHead, type Texts } from "@basis-app/workbench";
+import {
+  EVERY,
+  type LookupChoice,
+  type LookupLine,
+  type LookupRun,
+  type LookupSource,
+  type Lookups as State,
 } from "../shared/watch.ts";
-import { type Times, send, useTimes, useWatch } from "./home.ts";
+import { type Times, send, useSaving, useTimes, useWatch } from "./home.ts";
+import { barTexts, switchTexts } from "./parts.tsx";
 
 /** While a search runs, its protocol is read this often. */
 const LIVE_MS = 1000;
 
-export function Lookups({
+/** 5 January 2026 was a Monday. */
+const weekdayName = (day: number, language: string) =>
+  new Intl.DateTimeFormat(language, { weekday: "long", timeZone: "UTC" }).format(
+    Date.UTC(2026, 0, 4 + day),
+  );
+
+export function VersionCheckPage({
   texts,
-  on,
-  plan,
+  narrow,
 }: {
   readonly texts: Texts;
-  /** Switched on, as saved. */
-  readonly on: boolean;
-  readonly plan: LookupPlan;
+  readonly narrow: boolean;
+}) {
+  const { t } = texts;
+  const state = useWatch<State>("lookups", true);
+  if (!state.data)
+    return state.failed ? (
+      <Notice tone="bad">{t("status.failed")}</Notice>
+    ) : (
+      <p className="app-quiet">{t("status.loading")}</p>
+    );
+  return (
+    <>
+      <PlanForm texts={texts} narrow={narrow} saved={state.data.choice} />
+      <Search texts={texts} data={state.data} failed={state.failed} load={state.load} />
+    </>
+  );
+}
+
+function PlanForm({
+  texts,
+  narrow,
+  saved: loaded,
+}: {
+  readonly texts: Texts;
+  readonly narrow: boolean;
+  readonly saved: LookupChoice;
+}) {
+  const { t } = texts;
+  const [saved, setSaved] = useState(loaded);
+  const [form, setForm] = useState(loaded);
+  const { busy, error, save } = useSaving("lookups");
+  const draft = useDraft(saved, form, { isNew: false, reset: () => setForm(saved) });
+  /** A time of day is meant by the clock of the person who sets it. */
+  const setPlan = (plan: Partial<LookupChoice>) =>
+    setForm({ ...form, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...plan });
+  return (
+    <form
+      className="app-form"
+      onKeyDown={draft.onKeyDown}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save(form).then((ok) => ok && setSaved(form));
+      }}
+    >
+      <PageHead
+        title={t("workbench.area.version-check.name")}
+        narrow={narrow}
+        texts={texts}
+        help={false}
+      />
+      {error && <Notice tone="bad">{t("monitoring.wrong")}</Notice>}
+      <Switch
+        label={t("lookups.look-up")}
+        hint={t("lookups.look-up-hint")}
+        checked={form.lookUp}
+        onChange={(lookUp) => setForm({ ...form, lookUp })}
+        texts={switchTexts(texts)}
+      />
+      {form.lookUp && (
+        <div className="app-plan">
+          <label className="app-field">
+            <span>{t("lookups.every")}</span>
+            <select
+              value={form.every}
+              onChange={(event) => {
+                const every = EVERY.find((hours) => hours === Number(event.target.value));
+                if (every !== undefined) setPlan({ every });
+              }}
+            >
+              {EVERY.map((hours) => (
+                <option key={hours} value={hours}>
+                  {t(`lookups.every-${String(hours)}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {form.every === 168 && (
+            <label className="app-field">
+              <span>{t("lookups.weekday")}</span>
+              <select
+                value={form.weekday}
+                onChange={(event) => setPlan({ weekday: Number(event.target.value) })}
+              >
+                {[1, 2, 3, 4, 5, 6, 7].map((day) => (
+                  <option key={day} value={day}>
+                    {weekdayName(day, texts.language)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {form.every !== 0 && (
+            <label className="app-field">
+              <span>{t("lookups.at")}</span>
+              <input
+                type="time"
+                required
+                value={form.at}
+                onChange={(event) => setPlan({ at: event.target.value })}
+              />
+              <small className="app-quiet">
+                {t(form.every < 24 ? "lookups.at-hint-hours" : "lookups.at-hint", {
+                  zone: form.zone,
+                  hours: form.every,
+                })}
+              </small>
+            </label>
+          )}
+        </div>
+      )}
+      <SaveBar
+        draft={draft}
+        item={t("workbench.area.version-check.name")}
+        texts={barTexts(texts)}
+        busy={busy}
+        invalid={form.at === ""}
+      />
+    </form>
+  );
+}
+
+function Search({
+  texts,
+  data,
+  failed,
+  load,
+}: {
+  readonly texts: Texts;
+  readonly data: State;
+  readonly failed: boolean;
+  readonly load: () => Promise<void>;
 }) {
   const { t, language } = texts;
   const times = useTimes(language);
-  // The next time changes with the plan, so its text is loaded again after saving (`changed`).
-  const { data, failed, load } = useWatch<State>("lookups", true);
+  const { lookUp: on, every } = data.choice;
   const [asked, setAsked] = useState(false);
   const [error, setError] = useState(false);
-  const busy = asked || data?.busy === true;
+  const busy = asked || data.busy;
   useLive(load, { on: busy, every: LIVE_MS });
 
   async function start() {
@@ -54,16 +188,16 @@ export function Lookups({
       <p className="app-quiet">
         {!on
           ? t("lookups.off")
-          : plan.every === 0
+          : every === 0
             ? t("lookups.by-hand")
-            : data?.next && t("lookups.next", { when: times.at(data.next) })}
+            : data.next && t("lookups.next", { when: times.at(data.next) })}
       </p>
-      {data?.demo && <p className="app-quiet">{t("lookups.demo")}</p>}
-      <Button busy={busy} disabled={!on || !data?.sources.length} onClick={() => void start()}>
+      {data.demo && <p className="app-quiet">{t("lookups.demo")}</p>}
+      <Button busy={busy} disabled={!on || !data.sources.length} onClick={() => void start()}>
         {t("lookups.now")}
       </Button>
-      {data && <Protocol texts={texts} times={times} run={data.run} busy={busy} />}
-      {data && <Sources texts={texts} times={times} sources={data.sources} />}
+      <Protocol texts={texts} times={times} run={data.run} busy={busy} />
+      <Sources texts={texts} times={times} sources={data.sources} />
     </section>
   );
 }

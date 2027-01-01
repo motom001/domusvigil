@@ -1,5 +1,11 @@
 /** The parts of a service in words: their names, their state, and the next steps. */
-import { Tag } from "@basis-app/ui";
+import {
+  SAVE_BAR_TEXTS_DE,
+  SAVE_BAR_TEXTS_EN,
+  SWITCH_TEXTS_DE,
+  SWITCH_TEXTS_EN,
+  Tag,
+} from "@basis-app/ui";
 import type { Texts } from "@basis-app/workbench";
 import { areas } from "../shared/areas.ts";
 import {
@@ -13,6 +19,11 @@ import {
   plainStep,
   systemOf,
 } from "../shared/watch.ts";
+
+export const barTexts = ({ language }: Texts) =>
+  language.startsWith("de") ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN;
+export const switchTexts = ({ language }: Texts) =>
+  language.startsWith("de") ? SWITCH_TEXTS_DE : SWITCH_TEXTS_EN;
 
 export interface Found {
   readonly service: Service;
