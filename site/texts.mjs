@@ -88,7 +88,7 @@ export const texts = {
       ["Du und die anderen im Haus", "Lesen die Lage im Browser, jeder mit eigenem Konto"],
     ],
     wayNote:
-      "Alles läuft bei dir, ohne Cloud. Ins Internet geht DomusVigil nur, um einmal am Tag nach neuen Versionen zu fragen, und das lässt sich abschalten.",
+      "Alles läuft bei dir, ohne Cloud. Ins Internet geht DomusVigil nur, um nach neuen Versionen zu fragen, wann du willst, und das lässt sich abschalten.",
     startTitle: "Schau dir ein kaputtes Zuhause an, ohne deins kaputt zu machen",
     start:
       "Ein Befehl startet DomusVigil mit einem ausgedachten Zuhause. Das Passwort steht danach im Terminal, die Seite unter <code>http://localhost:3000</code>.",
@@ -210,7 +210,7 @@ export const texts = {
       ],
     ],
     wayNote:
-      "Everything runs at your place, without a cloud. DomusVigil goes to the internet only to ask for new versions once a day, and you can switch that off.",
+      "Everything runs at your place, without a cloud. DomusVigil goes to the internet only to ask for new versions, when you want, and you can switch that off.",
     startTitle: "See a broken home without breaking yours",
     start:
       "One command starts DomusVigil with a made-up home. The password then stands in the terminal, the page at <code>http://localhost:3000</code>.",

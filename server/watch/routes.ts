@@ -15,6 +15,7 @@ export const watchRules = [
   rule("POST", `${API}/check`, "monitoring", "connection"),
   rule("*", `${API}/systems*`, "monitoring"),
   rule("PUT", `${API}/options`, "monitoring"),
+  rule("*", `${API}/lookups`, "monitoring"),
   rule("*", `${API}/parts/*`, "monitoring"),
   rule("*", `${API}/values/*`, "monitoring"),
   rule("PUT", `${API}/versions/*`, "monitoring"),
@@ -97,6 +98,11 @@ export function watchRoutes(options: {
       if (area === "check" && method === "POST") {
         await monitor.check();
         return new Response(null, { status: 204 });
+      }
+      if (area === "lookups" && !slug) {
+        if (method === "POST" && !(await monitor.lookUpNow())) return wrong("lookups");
+        if (method !== "GET" && method !== "POST") return new Response(null, { status: 405 });
+        return json(await monitor.lookups());
       }
       if (area === "options" && method === "PUT") {
         const given = readOptions(await bodyOf(request));

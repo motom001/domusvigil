@@ -44,7 +44,7 @@ export function useWatch<T>(path: string, fresh = false) {
       clearInterval(timer);
     };
   }, [load, fresh]);
-  return { data, failed };
+  return { data, failed, load };
 }
 
 /** Times as people say them: "5 minutes ago", later the date. */

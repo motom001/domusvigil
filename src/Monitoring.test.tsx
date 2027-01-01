@@ -7,7 +7,7 @@ import { MonitoringPage } from "./Monitoring.tsx";
 
 const value = { watch: true, min: null, max: null, usualMin: null, usualMax: null };
 const selection: Selection = {
-  options: { minutes: 5, lookUp: true },
+  options: { minutes: 5, lookUp: true, every: 24, at: "03:00", weekday: 1, zone: "UTC" },
   services: [],
   systems: [
     {

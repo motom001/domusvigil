@@ -25,3 +25,11 @@ When a system has values, such as storage used, they stand below the entries. **
 ## How often DomusVigil looks
 
 Under **How often and what** you set the minutes between two checks, from 1 to 60. The usual is 5. Each check writes a line into the log of CustosHome.
+
+## When DomusVigil looks for newer versions
+
+Below it you choose whether DomusVigil looks for newer versions on the internet, and when: every 6 or 12 hours, daily, weekly, or only by hand. The time is meant in the time zone shown below it. An image that is new or was updated is looked up with the next check, and a source that gave no answer is asked again after an hour; neither happens with "only by hand".
+
+**Search now** asks everything at once. The protocol shows while it runs which address is asked, what it answers and what came out. It stays until the next search or a restart of DomusVigil.
+
+**Sources that are asked** shows beforehand whom the next search asks, about which image and for which entry, and what came out last time.
