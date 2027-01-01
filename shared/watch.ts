@@ -168,6 +168,20 @@ export const waits = (part: Part) =>
 export const isNewer = (row: VersionRow) => row.newer !== null && !row.skipped;
 export const hasNewer = (part: Part) => part.versions?.some(isNewer) === true;
 
+/** A way into the Workbench inside a step: `[words](monitoring)`. */
+export const STEP_LINK = /\[([^\]]+)\]\(monitoring\)/u;
+export const plainStep = (step: string) => step.replace(STEP_LINK, "$1");
+
+/**
+ * A key as one step of an address. "%2F" in an address does not survive every reverse proxy, so "~" takes
+ * the place of "%".
+ */
+export const toSlug = (key: string) =>
+  encodeURIComponent(key).replaceAll("~", "%7E").replaceAll("%", "~");
+
+/** The connection of an entry or a value, from its id: `package|connection|id`, fit for an address. */
+export const systemOf = (id: string) => id.split("~7C").slice(0, 2).join("~7C");
+
 /** The Workbench: what is watched, per connection of CustosHome. */
 export interface SystemItem {
   readonly key: string;

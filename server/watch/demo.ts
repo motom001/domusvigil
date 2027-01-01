@@ -178,8 +178,8 @@ const HELP: readonly Help[] = [
     [
       "Der Omada-Controller antwortet nicht",
       "Das WLAN läuft weiter, aber das Netzwerk lässt sich nicht verwalten und nicht prüfen.",
-      "Prüfen, ob der Controller läuft.",
-      "Den Controller neu starten.",
+      "Prüfe, ob der Controller läuft.",
+      "Starte den Controller neu.",
     ],
   ),
   help(
@@ -194,8 +194,8 @@ const HELP: readonly Help[] = [
     [
       "Container läuft nicht",
       "Der Container ist gestoppt. Exit-Code 0 heißt, er hat sich selbst beendet oder wurde gestoppt, jeder andere steht für einen Fehler.",
-      "Im Log des Containers nach dem letzten Fehler sehen.",
-      "Den Container starten.",
+      "Sieh im Log des Containers nach dem letzten Fehler.",
+      "Starte den Container.",
     ],
   ),
 ];

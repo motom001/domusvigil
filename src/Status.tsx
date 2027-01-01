@@ -13,6 +13,7 @@ import {
   type Part,
   type Settled,
   hasNewer,
+  plainStep,
   waits,
 } from "../shared/watch.ts";
 import {
@@ -520,7 +521,7 @@ function Message({
         </span>
       </span>
       {about && <span className="app-quiet">{about}</span>}
-      {step && <span>{t("todo.next", { step })}</span>}
+      {step && <span>{t("todo.next", { step: plainStep(step) })}</span>}
     </a>
   );
 }
