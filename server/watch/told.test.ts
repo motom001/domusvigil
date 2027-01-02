@@ -29,6 +29,7 @@ describe("the log", () => {
       key: randomBytes(32),
       logger: log.module("watch"),
       clock: () => now,
+      sleep: async () => {},
       fetch: async (input) => {
         const url = new URL(String(input));
         if (url.host !== "home.example.org") {

@@ -124,6 +124,10 @@ const INDEX = [
   "application/vnd.docker.distribution.manifest.v2+json",
 ].join(", ");
 const WAIT_MS = 15_000;
+/** Before the second and the third try. */
+const PAUSES_MS = [2_000, 8_000];
+/** Bad gateway, service unavailable, gateway timeout. */
+const HICCUPS: ReadonlySet<number> = new Set([502, 503, 504]);
 const PAGES_MAX = 40;
 /** So many versions between the running and the newest one are offered. */
 const HIGHER_MAX = 20;
@@ -202,9 +206,45 @@ export function firstAddress({ lookup }: Item): string {
   return `${registryHost(host)}/v2/${path.join("/")}/${rest}`;
 }
 
-export function findOnline(fetcher?: typeof fetch): FindNewest {
-  const get = fetcher ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
-  const wait = () => AbortSignal.timeout(WAIT_MS);
+const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+/**
+ * Asks again when a server only hiccups: no answer, or a gateway that reached nobody. Never after a limit,
+ * where more questions make it worse; a `Retry-After` counts as one. A host that failed every try is asked
+ * only once per question for the rest of the search, so an outage costs neither minutes nor many questions.
+ */
+function patient(get: typeof fetch, sleep: (ms: number) => Promise<void>) {
+  const down = new Set<string>();
+  return async (url: string, init: RequestInit = {}): Promise<Response> => {
+    const { host } = new URL(url);
+    const pauses = down.has(host) ? [] : PAUSES_MS;
+    for (let tried = 0; ; tried += 1) {
+      const ms = pauses[tried];
+      try {
+        // Every try has its own time limit.
+        const response = await get(url, { ...init, signal: AbortSignal.timeout(WAIT_MS) });
+        if (!HICCUPS.has(response.status) || response.headers.has("retry-after")) {
+          down.delete(host);
+          return response;
+        }
+        if (ms === undefined) {
+          down.add(host);
+          return response;
+        }
+        await response.body?.cancel();
+      } catch (error) {
+        if (ms === undefined) {
+          down.add(host);
+          throw error;
+        }
+      }
+      await sleep(ms);
+    }
+  };
+}
+
+export function findOnline(fetcher?: typeof fetch, sleep = pause): FindNewest {
+  const get = patient(fetcher ?? ((...a) => fetch(...a)), sleep);
 
   /** Asks a registry without an account; the token it hands out serves the following questions. */
   function registry(image: string) {
@@ -215,16 +255,13 @@ export function findOnline(fetcher?: typeof fetch): FindNewest {
       get(url, {
         method,
         headers: { accept: INDEX, ...(token ? { authorization: `Bearer ${token}` } : {}) },
-        signal: wait(),
       });
     return async (rest: string, method = "GET"): Promise<Response> => {
       // The registry names the next page itself, but only on its own host.
       const url = new URL(rest.startsWith("/") ? rest : `/v2/${path.join("/")}/${rest}`, base).href;
       let response = await ask(url, method);
       if (response.status === 401) {
-        const answer = await get(tokenUrl(response.headers.get("www-authenticate") ?? ""), {
-          signal: wait(),
-        });
+        const answer = await get(tokenUrl(response.headers.get("www-authenticate") ?? ""));
         const body = (await answer.json()) as { token?: string; access_token?: string };
         token = body.token ?? body.access_token ?? null;
         response = await ask(url, method);
@@ -266,9 +303,7 @@ export function findOnline(fetcher?: typeof fetch): FindNewest {
   async function nameOf(image: string, tag: string): Promise<string | null> {
     if (image.startsWith("docker.io/")) {
       const path = image.slice("docker.io/".length);
-      const response = await get(`https://hub.docker.com/v2/repositories/${path}/`, {
-        signal: wait(),
-      });
+      const response = await get(`https://hub.docker.com/v2/repositories/${path}/`);
       if (response.ok) {
         const page = (await response.json()) as {
           description?: unknown;
@@ -288,7 +323,6 @@ export function findOnline(fetcher?: typeof fetch): FindNewest {
     for (let page = 1; page <= HUB_PAGES_MAX; page += 1) {
       const response = await get(
         `https://hub.docker.com/v2/repositories/${path}/tags?page_size=100&page=${String(page)}`,
-        { signal: wait() },
       );
       if (!response.ok) break;
       const body = (await response.json()) as {
@@ -307,7 +341,6 @@ export function findOnline(fetcher?: typeof fetch): FindNewest {
     if (limited) throw new Error(LIMIT);
     const response = await get(`https://api.github.com/repos/${path}`, {
       headers: { accept: "application/vnd.github+json", "user-agent": "DomusVigil" },
-      signal: wait(),
     });
     limited =
       response.status === 429 ||

@@ -75,6 +75,7 @@ describe("a lookup", () => {
       key: randomBytes(32),
       logger: { debug() {}, info() {}, warn() {}, error() {} } as never,
       clock: () => now,
+      sleep: async () => {},
       fetch: async (input) => {
         const url = new URL(String(input));
         if (url.host === "home.example.org")
@@ -172,13 +173,64 @@ describe("a lookup", () => {
     expect(asked).toBe(1);
   });
 
+  describe("when a server hiccups", () => {
+    const tags = () => Response.json({ tags: ["1.2.0"] });
+    const status = (code: number, headers = {}) => new Response(null, { status: code, headers });
+    /** Gives one answer after the other, the last one again and again. */
+    const search = (...answers: (() => Response)[]) => {
+      const waited: number[] = [];
+      let asked = 0;
+      const find = findOnline(
+        async () => (answers[asked++] ?? answers.at(-1) ?? tags)(),
+        async (ms) => void waited.push(ms),
+      );
+      return { find: () => find(item as Item), waited, asked: () => asked };
+    };
+
+    it("asks up to three times, with a longer pause each time", async () => {
+      const lost = () => {
+        throw new TypeError("fetch failed");
+      };
+      const { find, waited, asked } = search(() => status(502), lost, tags);
+      expect(await find()).toEqual({ version: null });
+      expect(asked()).toBe(3);
+      expect(waited).toEqual([2000, 8000]);
+    });
+
+    it("gives up after the third try, and then asks that host only once until it answers", async () => {
+      const bad = () => status(503);
+      const { find, asked } = search(bad, bad, bad, bad, tags, bad, tags);
+      await expect(find()).rejects.toThrow("ghcr.io answered 503");
+      expect(asked()).toBe(3);
+      await expect(find()).rejects.toThrow("503");
+      expect(asked()).toBe(4);
+      await find();
+      await find();
+      expect(asked()).toBe(7);
+    });
+
+    it("does not ask again after a limit or a clear no", async () => {
+      for (const no of [
+        () => status(429),
+        () => status(503, { "retry-after": "60" }),
+        () => status(403),
+        () => status(404),
+      ]) {
+        const { find, asked } = search(no);
+        await expect(find()).rejects.toThrow("answered");
+        expect(asked()).toBe(1);
+      }
+    });
+  });
+
   it("says when nobody answers, and ends all the same", async () => {
     const { monitor, breakDown, finished } = await start({ every: 0 });
     breakDown();
     await monitor.lookUpNow();
     await finished();
     const { run, sources } = await monitor.lookups();
-    expect(run?.lines).toMatchObject([{ answer: "none" }, { failed: "no way out" }]);
+    const none = { answer: "none" };
+    expect(run?.lines).toMatchObject([none, none, none, { failed: "no way out" }]);
     expect(sources[0]?.result).toBe("failed");
   });
 

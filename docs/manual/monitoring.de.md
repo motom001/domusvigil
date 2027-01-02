@@ -58,4 +58,6 @@ Unter **Werkbank → Einstellungen → Versionsprüfung** legst du fest, ob Domu
 
 **Wer gefragt wird** hat eine Zeile für jede Adresse, etwa `ghcr.io`. Schon zugeklappt siehst du, wie viele Einträge dort abgefragt werden, wann zuletzt, und ob etwas neuer oder fehlgeschlagen ist. Aufgeklappt steht bei jedem Eintrag, wonach und wofür gefragt wird und was herauskam, und darunter jede Adresse, die DomusVigil dafür beim letzten Mal abgerufen hat.
 
+Antwortet ein Server nicht oder meldet er eine kurze Störung (502, 503 oder 504), versucht DomusVigil es bis zu dreimal, nach 2 und nach weiteren 8 Sekunden; das Protokoll zeigt jeden Versuch. Scheitert auch der dritte, fragt es diesen Server für den Rest der Suche nur noch einmal je Frage, bis er wieder antwortet. Ist eine Abfragegrenze erreicht, wiederholt es nichts, um sie nicht noch weiter zu belasten.
+
 GitHub beantwortet ohne Konto nur 60 Abfragen in der Stunde. Ist die Grenze erreicht, steht das am Eintrag, und DomusVigil versucht es später noch einmal. Was es vorher herausgefunden hat, bleibt so lange stehen.
