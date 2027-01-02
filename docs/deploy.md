@@ -49,7 +49,7 @@ To [remove unused images](manual/versions.md#remove-unused-images) from DomusVig
 
 ### Allow MQTT
 
-To [give faults and states to MQTT](manual/mqtt.md), CustosHome needs the package MQTT with a connection to your broker. Allow the key of DomusVigil the tool `mqtt.messages.publish` on **exactly this one connection**, and set it to **without asking**: DomusVigil sends every few minutes, and sends nothing when it would have to ask. Let the connection write only to `domusvigil/#` and `homeassistant/device/domusvigil/config`.
+To [give faults and states to MQTT](manual/mqtt.md), CustosHome needs the package MQTT with a connection to your broker. Allow the key of DomusVigil the tool `mqtt.messages.publish` on **exactly this one connection**, and set it to **without asking** in two places: in the column of the key and in the column **Role: person**, because a key may never do more than its person. DomusVigil sends every few minutes, and sends nothing when it would have to ask. Let the connection write only to `domusvigil/#` and `homeassistant/device/domusvigil/config`.
 
 ## Run it safely
 

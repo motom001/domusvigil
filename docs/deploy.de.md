@@ -49,7 +49,7 @@ Möchtest du mit DomusVigil [ungenutzte Images löschen](manual/versions.de.md#u
 
 ### MQTT erlauben
 
-Möchtest du [Störungen und Zustände an MQTT geben](manual/mqtt.de.md), braucht CustosHome das Paket MQTT mit einer Verbindung zu deinem Broker. Erlaube dem Schlüssel von DomusVigil das Werkzeug `mqtt.messages.publish` für **genau diese eine Verbindung** und stelle es auf **ohne Nachfrage**: DomusVigil sendet alle paar Minuten, und müsste es fragen, sendet es nichts. Lass die Verbindung nur auf `domusvigil/#` und `homeassistant/device/domusvigil/config` schreiben.
+Möchtest du [Störungen und Zustände an MQTT geben](manual/mqtt.de.md), braucht CustosHome das Paket MQTT mit einer Verbindung zu deinem Broker. Erlaube dem Schlüssel von DomusVigil das Werkzeug `mqtt.messages.publish` für **genau diese eine Verbindung** und stelle es an zwei Stellen auf **ohne Nachfrage**: in der Spalte des Schlüssels und in der Spalte **Rolle: Person**, denn ein Schlüssel darf nie mehr als seine Person. DomusVigil sendet alle paar Minuten, und müsste es fragen, sendet es nichts. Lass die Verbindung nur auf `domusvigil/#` und `homeassistant/device/domusvigil/config` schreiben.
 
 ## Sicher betreiben
 

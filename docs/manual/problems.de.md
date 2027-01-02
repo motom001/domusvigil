@@ -36,7 +36,7 @@ Dann ist `DOMUSVIGIL_DEMO` eingeschaltet und CustosHome noch nicht verbunden. So
 | Hinweis                                                         | Was hilft                                                                                            |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | CustosHome bietet das Werkzeug `mqtt.messages.publish` nicht an | Füge in CustosHome das Paket MQTT hinzu und erlaube dem Schlüssel das Werkzeug für dessen Verbindung |
-| CustosHome würde dich bei jeder Nachricht fragen                | Stelle das Werkzeug für den Schlüssel von DomusVigil auf „ohne Nachfrage“                            |
+| CustosHome würde dich bei jeder Nachricht fragen                | Stelle das Werkzeug für den Schlüssel von DomusVigil und für „Rolle: Person“ auf „ohne Nachfrage“    |
 | Der Schlüssel darf mehrere MQTT-Verbindungen nutzen             | Erlaube ihm genau eine                                                                               |
 | Es kommt nicht alles an                                         | Der Hinweis nennt Topic und Grund. Prüfe, wohin die Verbindung schreiben darf                        |
 
