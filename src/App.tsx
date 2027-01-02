@@ -7,27 +7,32 @@ import {
   CONNECTION_BAR_TEXTS_DE,
   CONNECTION_BAR_TEXTS_EN,
   ConnectionBar,
+  MAINTENANCE_BAR_TEXTS_DE,
+  MAINTENANCE_BAR_TEXTS_EN,
+  MaintenanceBar,
   type Reachability,
   QUESTION_TEXTS_DE,
   QUESTION_TEXTS_EN,
   Questions,
 } from "@basis-app/ui";
 import {
+  AboutDialog,
   BrandMark,
   CustomisePage,
   DesignEditor,
   DesignList,
-  ErrorDetail,
-  ErrorList,
-  ErrorsLead,
+  HealthPage,
   HiddenNote,
   LanguagesPage,
   LogDetail,
   LogList,
+  LoggingPage,
+  MaintenancePage,
   NewUser,
   Overview,
   PHONE_UP_TO,
   RegionPage,
+  ReportDialog,
   SetUpNotice,
   UserDetail,
   UserList,
@@ -37,6 +42,7 @@ import {
   brandTitle,
   createTexts,
   designsApi,
+  errorsArea,
   fetchFrame,
   languageApi,
   languagesApi,
@@ -70,6 +76,7 @@ import { APP, STORAGE_PREFIX } from "../shared/app.ts";
 import { areas, entryMovedTo } from "../shared/areas.ts";
 import { TEXTS } from "../shared/texts.ts";
 import { isWorkPage, WORK, workPlace } from "../shared/work.ts";
+import { about } from "./about.ts";
 import { AccountWindow } from "./Account.tsx";
 import { ChecksPage } from "./Checks.tsx";
 import { ConnectionPage } from "./Connection.tsx";
@@ -78,6 +85,7 @@ import { InterfacePage } from "./Interface.tsx";
 import { VersionCheckPage } from "./Lookups.tsx";
 import { MonitoringPage, SystemList } from "./Monitoring.tsx";
 import { MqttPage } from "./Mqtt.tsx";
+import { reportDetails, trail } from "./report.ts";
 import { signOut } from "./sign-out.ts";
 import { StatusPage } from "./Status.tsx";
 import { version } from "./version.ts";
@@ -144,6 +152,10 @@ export function App({
   const german = language.startsWith("de");
   const account = below.covered;
   const brand = look.look?.brand;
+  // The two windows of the menu under the person's name.
+  const [open, setOpen] = useState<"report" | "about" | null>(null);
+
+  useEffect(() => trail.visit(below.pathname), [below.pathname]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -162,6 +174,15 @@ export function App({
         reachability={reachability}
         appName={APP.name}
         texts={german ? CONNECTION_BAR_TEXTS_DE : CONNECTION_BAR_TEXTS_EN}
+      />
+      <MaintenanceBar
+        admin={manages}
+        {...(areas.mayOpen(me.adminAreas, "maintenance-mode")
+          ? { href: href("maintenance-mode") }
+          : {})}
+        onSignedOut={() => window.location.assign("/signin")}
+        reachability={reachability}
+        texts={german ? MAINTENANCE_BAR_TEXTS_DE : MAINTENANCE_BAR_TEXTS_EN}
       />
       <AppBar
         brand={<BrandMark brand={brand} name={APP.name} />}
@@ -182,6 +203,8 @@ export function App({
           id: me.account.id,
           picture: me.picture ?? null,
           accountHref: "/account",
+          report: { onSelect: () => setOpen("report") },
+          about: { onSelect: () => setOpen("about") },
           signOut: () => void signOut(),
         }}
         texts={german ? APP_BAR_TEXTS_DE : APP_BAR_TEXTS_EN}
@@ -219,6 +242,19 @@ export function App({
           language={own}
         />
       )}
+      {open === "report" && (
+        <ReportDialog texts={texts} details={reportDetails} onClose={() => setOpen(null)} />
+      )}
+      {open === "about" && (
+        <AboutDialog
+          texts={texts}
+          app={about(texts)}
+          logo={brand?.logo}
+          onClose={() => setOpen(null)}
+        />
+      )}
+      {/* `ask()` of @basis-app/ui shows its questions here. */}
+      <Questions texts={german ? QUESTION_TEXTS_DE : QUESTION_TEXTS_EN} />
     </div>
   );
 }
@@ -259,6 +295,10 @@ function WorkbenchPage({
     const title = areas.get(area) ? `workbench.area.${area}.name` : "workbench.name";
     document.title = brandTitle(look.look?.brand, APP.name, texts.t(title));
   }, [area, look.look?.brand, texts, titled]);
+
+  const mayManage = (path: string) => frame.managed === null || !!frame.managed?.includes(path);
+  // The log knows accounts by their id.
+  const nameOf = (id: string) => users.list?.find((u) => u.id === id)?.name ?? id;
 
   const content = (path: string, entry: string | undefined): AreaContent | null => {
     const props: AreaProps = { texts, entry, narrow, router, me };
@@ -336,25 +376,50 @@ function WorkbenchPage({
       case "log":
         return {
           list: (
-            <LogList log={log} texts={texts} {...current(entry)} hrefOf={(id) => href("log", id)} />
-          ),
-          page: <LogDetail log={log} texts={texts} {...idOf(entry)} narrow={narrow} audit />,
-        };
-      case "errors":
-        return {
-          list: <ErrorList texts={texts} {...current(entry)} hrefOf={(id) => href("errors", id)} />,
-          page: entry ? (
-            <ErrorDetail
+            <LogList
+              log={log}
               texts={texts}
-              id={entry}
-              narrow={narrow}
-              app={{ name: APP.name, version, repository }}
-              onRemoved={() => router.go(href("errors"))}
+              {...current(entry)}
+              hrefOf={(id) => href("log", id)}
+              nameOf={nameOf}
             />
-          ) : (
-            <ErrorsLead texts={texts} narrow={narrow} />
+          ),
+          page: (
+            <LogDetail
+              log={log}
+              texts={texts}
+              {...idOf(entry)}
+              narrow={narrow}
+              nameOf={nameOf}
+              audit
+              {...(mayManage("logging") ? { settingsHref: href("logging") } : {})}
+            />
           ),
         };
+      case "logging":
+        return {
+          page: (
+            <LoggingPage
+              texts={texts}
+              narrow={narrow}
+              {...(mayManage("log") ? { logHref: href("log") } : {})}
+            />
+          ),
+        };
+      case "health":
+        return { page: <HealthPage texts={texts} narrow={narrow} /> };
+      case "maintenance-mode":
+        return { page: <MaintenancePage texts={texts} narrow={narrow} /> };
+      case "errors":
+        return errorsArea({
+          texts,
+          entry,
+          narrow,
+          app: { name: APP.name, version, repository },
+          hrefOf: (id) => href("errors", id),
+          onRemoved: () => router.go(href("errors")),
+          nameOf,
+        });
       case "versions":
         return { page: <VersionsPage texts={texts} narrow={narrow} /> };
       default:
@@ -364,7 +429,6 @@ function WorkbenchPage({
 
   return (
     <>
-      <Questions texts={texts.language.startsWith("de") ? QUESTION_TEXTS_DE : QUESTION_TEXTS_EN} />
       <Workbench
         areas={areas}
         texts={texts}

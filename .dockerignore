@@ -4,7 +4,10 @@ dist
 .github
 .data
 .env
-docs
+docs/*
+!docs/deploy*.md
+!docs/manual
+docs/manual/images
 *.md
 **/*.test.ts
 **/*.test.tsx

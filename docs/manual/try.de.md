@@ -13,9 +13,11 @@ docker run --rm -p 3000:3000 -e DOMUSVIGIL_DEMO=1 \
   ghcr.io/motom001/domusvigil:next
 ```
 
-1. Im Terminal erscheint eine Zeile mit dem ersten Konto, `admin@example.org`, und seinem Passwort. Es wird nur dieses eine Mal gezeigt.
-2. Öffne <http://localhost:3000> und melde dich damit an.
+1. Öffne <http://localhost:3000>.
+2. Wähle die Sprache und denk dir ein Konto aus; es gibt es nur auf deinem Rechner.
 3. Beendest du den Befehl mit Strg+C, ist alles wieder weg.
+
+![Der Einrichtungsassistent fragt zuerst nach der Sprache](images/setup-de.webp)
 
 ## Ohne Docker
 
@@ -28,7 +30,7 @@ npm install
 npm run dev
 ```
 
-Auch hier stehen Adresse und Passwort im Terminal. Um neu anzufangen, lösche den Ordner `.data`.
+Die Adresse steht im Terminal, und auch hier denkst du dir zuerst ein Konto aus. Um neu anzufangen, lösche den Ordner `.data`.
 
 ## Ein kleiner Rundgang
 

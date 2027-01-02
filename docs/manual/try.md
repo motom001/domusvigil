@@ -13,9 +13,11 @@ docker run --rm -p 3000:3000 -e DOMUSVIGIL_DEMO=1 \
   ghcr.io/motom001/domusvigil:next
 ```
 
-1. The terminal shows a line with the first account, `admin@example.org`, and its password. It is shown only this once.
-2. Open <http://localhost:3000> and sign in with it.
+1. Open <http://localhost:3000>.
+2. Choose the language and make up an account; it exists only on your computer.
 3. When you stop the command with Ctrl+C, everything is gone again.
+
+![The setup assistant asks for the language first](images/setup-en.webp)
 
 ## Without Docker
 
@@ -28,7 +30,7 @@ npm install
 npm run dev
 ```
 
-Here too, the terminal shows the address and the password. To start over, delete the folder `.data`.
+The terminal shows the address, and here too you make up an account first. To start over, delete the folder `.data`.
 
 ## A short tour
 

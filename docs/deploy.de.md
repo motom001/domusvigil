@@ -8,14 +8,16 @@ DomusVigil läuft als ein Container. Es braucht keinen Docker-Socket und keinen 
 
 1. Kopiere [`docker-compose.yml`](../docker-compose.yml) auf deinen Server und trage bei `DOMUSVIGIL_PUBLIC_URL` deine eigene Adresse ein.
 2. Leite einen Hostnamen deines Reverse Proxy mit https auf `127.0.0.1:3000` dieses Servers. Läuft dein Reverse Proxy selbst in einem Container oder auf einem anderen Gerät, erreicht er diese Adresse nicht: Lege beide in ein gemeinsames Docker-Netz oder ändere die Zeile unter `ports`.
-3. Starte es und lies im Log das erste Konto und sein Passwort. Das Passwort steht dort nur dieses eine Mal:
+3. Starte es:
 
    ```sh
    docker compose up -d
-   docker compose logs domusvigil
    ```
 
-4. Melde dich an und ändere das Passwort unter **Mein Konto**; noch besser ist ein Passkey.
+4. Öffne **gleich danach** deine Adresse und richte DomusVigil ein: Sprache, dein Name, E-Mail-Adresse und ein Passwort. Wer ein frisches DomusVigil zuerst öffnet, wird sein Admin; danach ist die Einrichtung für immer zu.
+5. Richte unter **Mein Konto** einen Passkey ein.
+
+![Der Einrichtungsassistent eines frischen DomusVigil](manual/images/setup-de.webp)
 
 ## CustosHome verbinden
 
@@ -75,7 +77,7 @@ Registry und `api.github.com` kennen auch die Adresse deines Anschlusses. Abscha
 
 ## Datenordner und Sicherung
 
-Im Volume `domusvigil-data` liegen die Datenbank und `server.key`. Sichere **beide zusammen**, während der Container gestoppt ist; ohne `server.key` lässt sich der gespeicherte Schlüssel für CustosHome nicht lesen, und du trägst ihn neu ein.
+Im Volume `domusvigil-data` liegen die Datenbank, `server.key`, die gemeldeten Fehler und, wenn du es unter **Werkbank → Protokollierung** so wählst, das Protokoll. Sichere es **als Ganzes**, während der Container gestoppt ist; ohne `server.key` lässt sich der gespeicherte Schlüssel für CustosHome nicht lesen, und du trägst ihn neu ein.
 
 Statt des Volumes kannst du einen Ordner des Servers einbinden, zum Beispiel `/volume1/docker/domusvigil:/data`. Gehört er einem normalen Benutzer, läuft DomusVigil als dieser; gehört er root, gibt der Start ihn dem Benutzer `node` (1000:1000). Kann er nicht beschrieben werden, sagt die Seite von DomusVigil, was zu tun ist.
 

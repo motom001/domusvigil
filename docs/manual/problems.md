@@ -40,15 +40,9 @@ Then `DOMUSVIGIL_DEMO` is on and CustosHome is not connected yet. As soon as the
 | The key may use several MQTT connections                   | Allow it exactly one                                                              |
 | Not everything arrives                                     | The notice names the topic and the reason. Check where the connection may write   |
 
-## I missed the first password
+## Somebody else has set DomusVigil up
 
-It is in the log of the first start:
-
-```sh
-docker compose logs domusvigil
-```
-
-If the log is gone and nothing is set up yet, start over: `docker compose down -v` deletes the container **and all its data**, and the next start creates a new account.
+A fresh DomusVigil belongs to whoever opens it first. If that was not you and nothing is set up yet, start over: `docker compose down -v` deletes the container **and all its data**. Start it again and open it at once.
 
 ## No admin can sign in any more
 
@@ -69,10 +63,21 @@ If `/data` is a folder of your server, you can also make and read the file `RESC
 
 **Workbench → Log** shows what happened and who asked for it: every check by hand, every search for newer versions, every change of an entry, every step of an update and every changed setting.
 
+![The log with sign-ins, checks and searches](images/log-en.webp)
+
 - **Regular checks without news** get at most one line an hour. In debug mode each has its own.
-- **After a restart**, also after an update of DomusVigil, the page begins anew. It goes back 24 hours at most. `docker compose logs domusvigil` shows older lines as long as the container exists.
-- **Sign-ins and changes to accounts** are kept for good in the audit log, on the same page under "Who did what".
+- **Sign-ins, changes to accounts and every change somebody makes** stand there too, with the name.
+- **How long it goes back** you choose under **Workbench → Settings → Logging**. At first the log lies in memory, goes back 24 hours and begins anew after a restart or an update. Choose **On the disk** and it outlives both. A log server can get every entry as well.
+- **Sign-ins and changes to accounts** are also kept for good in the audit log, on the same page under "Who did what".
+
+**Workbench → System health** shows how busy DomusVigil is and how full its folder is.
+
+## Lock DomusVigil for a while
+
+Before you work on the server, or when you suspect that somebody uses an account who should not, switch on **maintenance mode**. Search for it in the Workbench; it is not in the navigation. Everyone except those who manage is signed out, at once or after an announcement, and other programs get no answer. Your home is watched all the same, and messages through MQTT go on.
 
 ## Report a bug
 
-**Workbench → Versions** lets you copy the details for support, **Workbench → Log** shows what happened last. Write an [issue on GitHub](https://github.com/motom001/domusvigil/issues) with them. It is public: remove addresses, names and keys first. Please report a security hole [in private](../../SECURITY.md).
+**Report an error** in the menu under your name tells whoever manages DomusVigil at your home; it arrives under **Workbench → Errors**. Nothing of it leaves your home.
+
+To tell the project, **Workbench → Versions** lets you copy the details for support, **Workbench → Log** shows what happened last. Write an [issue on GitHub](https://github.com/motom001/domusvigil/issues) with them. It is public: remove addresses, names and keys first. Please report a security hole [in private](../../SECURITY.md).

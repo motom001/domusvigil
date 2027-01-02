@@ -40,15 +40,9 @@ Dann ist `DOMUSVIGIL_DEMO` eingeschaltet und CustosHome noch nicht verbunden. So
 | Der Schlüssel darf mehrere MQTT-Verbindungen nutzen             | Erlaube ihm genau eine                                                                               |
 | Es kommt nicht alles an                                         | Der Hinweis nennt Topic und Grund. Prüfe, wohin die Verbindung schreiben darf                        |
 
-## Ich habe das erste Passwort verpasst
+## Jemand anderes hat DomusVigil eingerichtet
 
-Es steht im Log des ersten Starts:
-
-```sh
-docker compose logs domusvigil
-```
-
-Ist das Log weg und noch nichts eingerichtet, fange neu an: Mit `docker compose down -v` löschst du den Container **und alle seine Daten**, der nächste Start legt ein neues Konto an.
+Ein frisches DomusVigil gehört dem, der es zuerst öffnet. Warst das nicht du und ist noch nichts eingestellt, fange neu an: Mit `docker compose down -v` löschst du den Container **und alle seine Daten**. Starte ihn wieder und öffne ihn gleich.
 
 ## Kein Admin kann sich mehr anmelden
 
@@ -69,10 +63,21 @@ Liegt `/data` in einem Ordner deines Servers, kannst du die Datei `RESCUE` auch 
 
 Unter **Werkbank → Protokoll** steht, was geschah und wer es ausgelöst hat: jede Abfrage von Hand, jede Suche nach neuen Versionen, jede Änderung an einem Eintrag, jeder Schritt eines Updates und jede geänderte Einstellung. Die Zeilen sind englisch.
 
+![Das Protokoll mit Anmeldungen, Abfragen und Suchen](images/log-de.webp)
+
 - **Regelmäßige Abfragen ohne Neuigkeit** bekommen höchstens eine Zeile in der Stunde. Im Debug-Modus steht jede einzeln da.
-- **Nach einem Neustart**, auch nach einem Update von DomusVigil, beginnt die Seite neu. Sie reicht höchstens 24 Stunden zurück. Ältere Zeilen zeigt `docker compose logs domusvigil`, solange es den Container gibt.
-- **Anmeldungen und Änderungen an Konten** stehen dauerhaft im Prüfprotokoll, auf derselben Seite unter „Wer hat was getan“.
+- **Anmeldungen, Änderungen an Konten und alles, was jemand ändert,** stehen dort auch, mit dem Namen.
+- **Wie weit es zurückreicht,** wählst du unter **Werkbank → Einstellungen → Protokollierung**. Anfangs liegt das Protokoll im Arbeitsspeicher, reicht 24 Stunden zurück und beginnt nach einem Neustart oder Update neu. Wähle **Auf dem Datenträger**, und es überlebt beides. Auch ein Log-Server kann jeden Eintrag bekommen.
+- **Anmeldungen und Änderungen an Konten** bleiben außerdem dauerhaft im Prüfprotokoll, auf derselben Seite unter „Wer hat was getan“.
+
+**Werkbank → Systemzustand** zeigt, wie viel DomusVigil zu tun hat und wie voll sein Ordner ist.
+
+## DomusVigil eine Zeit lang sperren
+
+Bevor du am Server arbeitest oder wenn du vermutest, dass jemand ein fremdes Konto nutzt, schalte den **Wartungsmodus** ein. Such in der Werkbank danach, in der Navigation steht er nicht. Alle außer denen, die verwalten, werden abgemeldet, sofort oder nach einer Ankündigung, und andere Programme bekommen keine Antwort. Dein Zuhause wird trotzdem weiter überwacht, und Nachrichten über MQTT gehen weiter hinaus.
 
 ## Einen Fehler melden
 
-Unter **Werkbank → Versionen** kopierst du die Angaben für den Support, unter **Werkbank → Protokoll** steht, was zuletzt geschah. Schreib damit ein [Issue auf GitHub](https://github.com/motom001/domusvigil/issues). Es ist öffentlich: Entferne vorher Adressen, Namen und Schlüssel. Eine Sicherheitslücke melde bitte [vertraulich](../../SECURITY.de.md).
+Über **Fehler melden** im Menü unter deinem Namen sagst du es denen, die DomusVigil bei dir verwalten; es kommt unter **Werkbank → Fehler** an. Nichts davon verlässt dein Zuhause.
+
+Für das Projekt kopierst du unter **Werkbank → Versionen** die Angaben für den Support, unter **Werkbank → Protokoll** steht, was zuletzt geschah. Schreib damit ein [Issue auf GitHub](https://github.com/motom001/domusvigil/issues). Es ist öffentlich: Entferne vorher Adressen, Namen und Schlüssel. Eine Sicherheitslücke melde bitte [vertraulich](../../SECURITY.de.md).

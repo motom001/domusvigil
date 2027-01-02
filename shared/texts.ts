@@ -7,13 +7,16 @@ import type { Dictionary } from "@basis-app/workbench";
 const en = {
   // The name of the work area in the app bar: whatever fits the app ("Dashboard", "Rooms" …).
   "app.work": "Status",
+  "about.text":
+    "DomusVigil watches over the internet, servers and smart home at your place and tells you what you can do about every fault.",
   "workbench.area.log.name": "Log",
   "workbench.area.log.when": "read the technical log, switch on debug mode",
   "workbench.log.module.watch": "Monitoring",
-  "workbench.area.errors.name": "Errors",
-  "workbench.area.errors.when": "errors in the browser and on the server",
   "workbench.area.versions.name": "Versions",
   "workbench.area.versions.when": "the running version and the check for newer ones",
+
+  "workbench.maintenance.lead":
+    "Switch it on while you work on the server, or to lock everyone out at once. First everyone sees a notice with a countdown; then everyone who does not manage is signed out, and other programs get the answer “is being maintained” (503). Your home is watched all the same.",
 
   "workbench.group.watch": "Your home",
   "workbench.area.monitoring.name": "Monitoring",
@@ -595,7 +598,8 @@ const en = {
   "connection.notice.demo": "You see a made-up home. Connect CustosHome to watch your own.",
   "connection.notice.nowhere":
     "DomusVigil sees nothing yet. Connect CustosHome to watch your home.",
-  "connection.error.url": "Please enter an address such as https://custoshome.example.org.",
+  "connection.error.url":
+    "Please enter an address such as https://custoshome.example.org. Addresses that begin with 169.254 or fe80 do not work.",
   "connection.error.key": "Please enter the API key. It is needed again when the address changes.",
   "connection.error.other": "That did not work. Please try again.",
 
@@ -657,13 +661,16 @@ const en = {
 
 const de: Record<keyof typeof en, string> = {
   "app.work": "Lage",
+  "about.text":
+    "DomusVigil wacht über Internet, Server und Smart Home bei dir zu Hause und sagt zu jeder Störung, was du tun kannst.",
   "workbench.area.log.name": "Protokoll",
   "workbench.area.log.when": "das technische Protokoll lesen, Fehlersuche einschalten",
   "workbench.log.module.watch": "Überwachung",
-  "workbench.area.errors.name": "Fehler",
-  "workbench.area.errors.when": "Fehler im Browser und auf dem Server",
   "workbench.area.versions.name": "Versionen",
   "workbench.area.versions.when": "die laufende Version und die Suche nach neueren",
+
+  "workbench.maintenance.lead":
+    "Schalte ihn ein, während du am Server arbeitest oder um alle sofort auszusperren. Erst sehen alle einen Hinweis mit Countdown; dann werden alle abgemeldet, die nichts verwalten, und andere Programme bekommen die Antwort „wird gerade gewartet“ (503). Dein Zuhause wird trotzdem weiter überwacht.",
 
   "workbench.group.watch": "Dein Zuhause",
   "workbench.area.monitoring.name": "Überwachung",
@@ -1259,7 +1266,8 @@ const de: Record<keyof typeof en, string> = {
     "Du siehst ein ausgedachtes Zuhause. Verbinde CustosHome, um dein eigenes zu überwachen.",
   "connection.notice.nowhere":
     "DomusVigil sieht noch nichts. Verbinde CustosHome, um dein Zuhause zu überwachen.",
-  "connection.error.url": "Bitte gib eine Adresse ein, etwa https://custoshome.example.org.",
+  "connection.error.url":
+    "Bitte gib eine Adresse ein, etwa https://custoshome.example.org. Adressen, die mit 169.254 oder fe80 beginnen, gehen nicht.",
   "connection.error.key":
     "Bitte gib den API-Schlüssel ein. Er wird auch gebraucht, wenn sich die Adresse ändert.",
   "connection.error.other": "Das hat nicht geklappt. Bitte versuche es noch einmal.",

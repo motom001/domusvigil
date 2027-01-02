@@ -10,7 +10,9 @@ COPY . .
 ARG APP_VERSION=""
 RUN APP_VERSION="$APP_VERSION" npm run build && npm prune --omit=dev --no-audit --no-fund
 
-FROM node:26-alpine
+# Node.js on Alpine, upgraded and checked by basis-app for the whole family. Dependabot brings each new one:
+# https://github.com/motom001/basis-app/blob/main/docs/guides/licenses.md
+FROM ghcr.io/motom001/basis-app-node:26@sha256:9b8a04870c8fdbbd76c45570794ddfd139f1a2104a514aa77ab04663c84e5d77
 # Who this app is (docs/guides/container-labels.md of basis-app).
 LABEL de.basis-app.schema="1" \
       de.basis-app.id="domusvigil" \
@@ -20,12 +22,7 @@ LABEL de.basis-app.schema="1" \
       org.opencontainers.image.licenses="Apache-2.0"
 ENV NODE_ENV=production DOMUSVIGIL_PORT=3000 DOMUSVIGIL_DATA_DIR=/data NODE_NO_WARNINGS=1
 WORKDIR /app
-# Alpine packages fresh at every build, and no npm, Yarn or Corepack: the app runs only node, and the package
-# managers of the base image bring their own dependencies with known holes into the image.
-RUN apk upgrade --no-cache \
-  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
-     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg \
-  && mkdir -p /data && chown node:node /data
+RUN mkdir -p /data && chown node:node /data
 COPY --from=build /app/node_modules node_modules
 COPY --from=build /app/dist dist
 COPY package.json ./
@@ -33,6 +30,8 @@ COPY package.json ./
 COPY public public
 COPY shared shared
 COPY server server
+# The manual, for the search of the Workbench.
+COPY docs docs
 VOLUME /data
 EXPOSE 3000
 # The start page answers from the first second, also after a failed start; so ask whether the app itself runs.

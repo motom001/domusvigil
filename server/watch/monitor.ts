@@ -112,11 +112,18 @@ export interface MonitorOptions {
   readonly sleep?: (ms: number) => Promise<void>;
 }
 
-/** `https://home.example.org/` → without the slash; null when it is no web address. */
+/**
+ * Link-local addresses, where a cloud server hands out its own keys: CustosHome is never there. 127.0.0.1 is fine,
+ * because both may run on one machine.
+ */
+const LINK_LOCAL = /^(?:169\.254\.|\[fe[89ab][0-9a-f]:|\[::ffff:a9fe:)/u;
+
+/** `https://home.example.org/` → without the slash; null when it is no web address, or one nobody means. */
 export function readUrl(input: unknown): string | null {
   if (typeof input !== "string" || !URL.canParse(input.trim())) return null;
   const url = new URL(input.trim());
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return null;
+  if (LINK_LOCAL.test(url.hostname)) return null;
   return url.origin + url.pathname.replace(/(?:\/rest\/v1)?\/?$/u, "");
 }
 
