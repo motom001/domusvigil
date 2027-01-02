@@ -211,6 +211,10 @@ function homePage(lang) {
 <div><h2 class="ba-site-h2">${t.startTitle}</h2><p>${t.start}</p>
 <pre tabindex="0" role="region" aria-label="${t.code}"><code>docker run --rm -p 3000:3000 \\
   -e DOMUSVIGIL_DEMO=1 \\
+  --read-only --tmpfs /tmp \\
+  --security-opt no-new-privileges \\
+  --cap-drop ALL --cap-add SETUID \\
+  --cap-add SETGID --cap-add CHOWN \\
   ghcr.io/motom001/domusvigil:next</code></pre>
 <p class="begin__links"><a href="${at(1)}">${t.startLinks[0]}</a><a href="${at(2)}">${t.startLinks[1]}</a></p></div>
 <aside><h3 class="ba-site-h3">${t.stateTitle}</h3><p>${t.state}</p></aside>

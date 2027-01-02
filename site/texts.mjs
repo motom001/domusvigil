@@ -74,7 +74,7 @@ export const texts = {
       ],
     ],
     faultAlt: "Eine Störung mit ihrer Bedeutung, den Schritten und den Knöpfen zum Stummschalten",
-    wayTitle: "DomusVigil schaut nur, es fasst nichts an",
+    wayTitle: "DomusVigil schaut hin und ändert nur etwas, wenn du es startest",
     way: [
       ["Deine Systeme", "Docker, FRITZ!Box, Omada, Home Assistant, AdGuard Home und GitHub"],
       [
@@ -88,7 +88,7 @@ export const texts = {
       ["Du und die anderen im Haus", "Lesen die Lage im Browser, jeder mit eigenem Konto"],
     ],
     wayNote:
-      "Alles läuft bei dir, ohne Cloud. Ins Internet geht DomusVigil nur, um nach neuen Versionen zu fragen, wann du willst, und das lässt sich abschalten.",
+      "Auf Knopfdruck aktualisiert DomusVigil einen Container oder löscht Images, die keiner nutzt, wenn CustosHome es erlaubt. Alles läuft bei dir, ohne Cloud. Ins Internet geht DomusVigil nur, um nach neuen Versionen zu fragen, wann du willst, und das lässt sich abschalten.",
     startTitle: "Schau dir ein kaputtes Zuhause an, ohne deins kaputt zu machen",
     start:
       "Ein Befehl startet DomusVigil mit einem ausgedachten Zuhause. Das Passwort steht danach im Terminal, die Seite unter <code>http://localhost:3000</code>.",
@@ -96,7 +96,7 @@ export const texts = {
     code: "Befehl",
     stateTitle: "Noch jung",
     state:
-      "Das ist die erste Fassung. Meldungen aufs Handy und Updates auf Knopfdruck fehlen noch, und die Verbindung zu CustosHome ist bisher nur mit ausgedachten Daten erprobt.",
+      "DomusVigil gibt es seit Ende 2026, und es wächst noch. Sich selbst, CustosHome und deinen Reverse Proxy aktualisiert es nicht. Nachrichten aufs Handy kommen über MQTT und Home Assistant.",
     manual: "Handbuch",
     pages: "Seiten des Handbuchs",
     onPage: "Auf dieser Seite",
@@ -193,7 +193,7 @@ export const texts = {
       ],
     ],
     faultAlt: "A fault with its meaning, the steps and the buttons to mute it",
-    wayTitle: "DomusVigil only looks, it touches nothing",
+    wayTitle: "DomusVigil looks, and changes something only when you start it",
     way: [
       ["Your systems", "Docker, FRITZ!Box, Omada, Home Assistant, AdGuard Home and GitHub"],
       [
@@ -210,7 +210,7 @@ export const texts = {
       ],
     ],
     wayNote:
-      "Everything runs at your place, without a cloud. DomusVigil goes to the internet only to ask for new versions, when you want, and you can switch that off.",
+      "At the press of a button DomusVigil updates a container or removes images nobody uses, if CustosHome allows it. Everything runs at your place, without a cloud. DomusVigil goes to the internet only to ask for new versions, when you want, and you can switch that off.",
     startTitle: "See a broken home without breaking yours",
     start:
       "One command starts DomusVigil with a made-up home. The password then stands in the terminal, the page at <code>http://localhost:3000</code>.",
@@ -218,7 +218,7 @@ export const texts = {
     code: "Command",
     stateTitle: "Still young",
     state:
-      "This is the first version. Messages on your phone and updates at the press of a button are still missing, and the connection to CustosHome has only been tried with made-up data so far.",
+      "DomusVigil has been around since the end of 2026 and is still growing. It does not update itself, CustosHome or your reverse proxy. Messages reach your phone through MQTT and Home Assistant.",
     manual: "Manual",
     pages: "Pages of the manual",
     onPage: "On this page",

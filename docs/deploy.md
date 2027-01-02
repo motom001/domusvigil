@@ -62,13 +62,14 @@ To [give faults and states to MQTT](manual/mqtt.md), CustosHome needs the packag
 
 ### Where it connects to
 
-| To                                               | What for                                                                                      | What it tells                                   |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| your CustosHome                                  | states, versions and values, every 5 minutes unless changed                                   | the API key                                     |
-| the same CustosHome, for MQTT                    | faults, states and updates, with every change and every 5 minutes, only when you switch it on | everybody who may read at your broker sees them |
-| the registry of an image (Docker Hub, ghcr.io …) | which version is the newest, daily unless changed                                             | names of the images you use                     |
-| `api.github.com`                                 | the newest release of a known app, daily unless changed                                       | names of the apps you use                       |
-| your sign-in provider                            | only when you set one up under **Sign-in protection**                                         | who signs in and when                           |
+| To                                               | What for                                                                                                         | What it tells                                   |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| your CustosHome                                  | states, versions and values, every 5 minutes unless changed                                                      | the API key                                     |
+| the same CustosHome, for MQTT                    | faults, states and updates, with every change and every 5 minutes, only when you switch it on                    | everybody who may read at your broker sees them |
+| the registry of an image (Docker Hub, ghcr.io …) | which version is the newest, daily unless changed                                                                | names of the images you use                     |
+| `api.github.com`                                 | the newest release of a known app, daily unless changed                                                          | names of the apps you use                       |
+| GitHub, endoflife.date and npm                   | newer versions of DomusVigil and its parts, only when somebody presses the button under **Workbench → Versions** | which parts are asked about                     |
+| your sign-in provider                            | only when you set one up under **Sign-in protection**                                                            | who signs in and when                           |
 
 The registry and `api.github.com` know the address of your connection as well. Turn them off under **Workbench → Settings → Version check**; then DomusVigil knows a newer version only where the system itself reports one.
 

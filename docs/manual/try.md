@@ -7,7 +7,10 @@ DomusVigil comes with a made-up home, faults included. You can look at everythin
 ## With Docker
 
 ```sh
-docker run --rm -p 3000:3000 -e DOMUSVIGIL_DEMO=1 ghcr.io/motom001/domusvigil:next
+docker run --rm -p 3000:3000 -e DOMUSVIGIL_DEMO=1 \
+  --read-only --tmpfs /tmp --security-opt no-new-privileges \
+  --cap-drop ALL --cap-add SETUID --cap-add SETGID --cap-add CHOWN \
+  ghcr.io/motom001/domusvigil:next
 ```
 
 1. The terminal shows a line with the first account, `admin@example.org`, and its password. It is shown only this once.
