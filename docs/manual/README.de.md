@@ -16,6 +16,7 @@ DomusVigil schaut für dich nach, ob zu Hause alles läuft, und sagt es in einem
 | eine Störung loswerden                    | [Eine Störung beheben](faults.de.md)                     |
 | wissen, was veraltet ist                  | [Neue Versionen](versions.de.md)                         |
 | Fehlalarme abstellen                      | [Einstellen, was überwacht wird](monitoring.de.md)       |
+| Nachrichten aufs Handy bekommen           | [MQTT und Home Assistant](mqtt.de.md)                    |
 | anderen im Haus einen Zugang geben        | [Konten für alle im Haus](accounts.de.md)                |
 | wissen, warum etwas nicht klappt          | [Wenn DomusVigil selbst nicht mitspielt](problems.de.md) |
 
@@ -28,6 +29,6 @@ DomusVigil schaut für dich nach, ob zu Hause alles läuft, und sagt es in einem
 
 DomusVigil ist in der ersten Fassung. Noch fehlen:
 
-- **Meldungen aufs Handy.** Störungen stehen nur in der Lage, du musst also selbst nachsehen.
+- **Eigene Nachrichten.** DomusVigil schreibt selbst niemandem; mit [MQTT und Home Assistant](mqtt.de.md) kommen Nachrichten aufs Handy.
 - **Updates auf Knopfdruck.** DomusVigil zeigt neue Versionen und die Schritte, eingespielt werden sie von Hand.
 - **Die Bewährung im echten Zuhause.** Die Verbindung zu CustosHome ist gebaut, aber bisher nur mit ausgedachten Daten erprobt.

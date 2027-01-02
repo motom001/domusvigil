@@ -29,6 +29,7 @@ const MANUAL = [
   ["docs/manual/faults", "stoerungen", "faults"],
   ["docs/manual/versions", "neue-versionen", "versions"],
   ["docs/manual/monitoring", "ueberwachung", "monitoring"],
+  ["docs/manual/mqtt", "mqtt", "mqtt"],
   ["docs/manual/accounts", "konten", "accounts"],
   ["docs/manual/problems", "probleme", "problems"],
 ].map(([source, de, en]) => ({

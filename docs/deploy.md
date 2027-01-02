@@ -47,22 +47,28 @@ If a step is set to ask, DomusVigil hands in all of them as **one plan** before 
 
 To [remove unused images](manual/versions.md#remove-unused-images) from DomusVigil, allow its key `docker.images.list` and `docker.images.remove`. The second one is locked until you allow **delete** for the key, in the row of this tool. CustosHome asks you once before, unless you set it otherwise, also for more than 100 images. The plan names how many they are, their size and where they come from, and the images by their ids; you see them by name in DomusVigil before you start.
 
+### Allow MQTT
+
+To [give faults and states to MQTT](manual/mqtt.md), CustosHome needs the package MQTT with a connection to your broker. Allow the key of DomusVigil the tool `mqtt.messages.publish` on **exactly this one connection**, and set it to **without asking**: DomusVigil sends every few minutes, and sends nothing when it would have to ask. Let the connection write only to `domusvigil/#` and `homeassistant/device/domusvigil/config`.
+
 ## Run it safely
 
 - **Reading, unless you start something.** DomusVigil changes something in your home only when a person who may manage starts an update or removes unused images, and only what you allow its key in CustosHome.
-- **The key is the one thing worth stealing.** It is stored sealed with the key of the server (`server.key` in the data folder) and never shown again. Limit it in CustosHome to the group `service` and, if you want updates or to remove images, to the tools above; then it opens nothing else. If you suspect someone has it, delete it in CustosHome.
+- **The key is the one thing worth stealing.** It is stored sealed with the key of the server (`server.key` in the data folder) and never shown again. Limit it in CustosHome to the group `service` and, if you want updates, to remove images or MQTT, to the tools above; then it opens nothing else. If you suspect someone has it, delete it in CustosHome.
 - **Rights of the container.** It starts as root only to hand the data folder to its unprivileged user, then drops root for good before the app runs. That is why the compose file allows `SETUID`, `SETGID` and `CHOWN` and nothing else; the file system of the container is read-only.
 - **Reach.** The compose file opens the port only on the server itself. Do not make DomusVigil reachable from the internet without need: it shows which services run at your home, and in which versions. A VPN is the better way.
+- **The reading interface** is closed until you create its key under **Workbench → Reading interface**. The key only reads; it is stored as a hash and shown once.
 - **Accounts.** Give people who only want to look an account of their own without the Workbench. They see the page **Status** and can change nothing.
 
 ### Where it connects to
 
-| To                                               | What for                                                    | What it tells               |
-| ------------------------------------------------ | ----------------------------------------------------------- | --------------------------- |
-| your CustosHome                                  | states, versions and values, every 5 minutes unless changed | the API key                 |
-| the registry of an image (Docker Hub, ghcr.io …) | which version is the newest, daily unless changed           | names of the images you use |
-| `api.github.com`                                 | the newest release of a known app, daily unless changed     | names of the apps you use   |
-| your sign-in provider                            | only when you set one up under **Sign-in protection**       | who signs in and when       |
+| To                                               | What for                                                                                      | What it tells                                   |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| your CustosHome                                  | states, versions and values, every 5 minutes unless changed                                   | the API key                                     |
+| the same CustosHome, for MQTT                    | faults, states and updates, with every change and every 5 minutes, only when you switch it on | everybody who may read at your broker sees them |
+| the registry of an image (Docker Hub, ghcr.io …) | which version is the newest, daily unless changed                                             | names of the images you use                     |
+| `api.github.com`                                 | the newest release of a known app, daily unless changed                                       | names of the apps you use                       |
+| your sign-in provider                            | only when you set one up under **Sign-in protection**                                         | who signs in and when                           |
 
 The registry and `api.github.com` know the address of your connection as well. Turn them off under **Workbench → Settings → Version check**; then DomusVigil knows a newer version only where the system itself reports one.
 

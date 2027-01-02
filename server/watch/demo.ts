@@ -411,6 +411,8 @@ export function demoWorld(clock: () => number): { readonly home: Home; readonly 
         images = images.filter(({ id }) => !gone.has(id));
         return { is: "done", removed: ids, kept: [] };
       },
+      // A made-up home tells nobody anything.
+      publish: async () => ({ is: "missing" }),
       composeFiles: async () => ["/srv/smarthome/compose.yaml"],
       find: async function* (path) {
         const services = ITEMS.filter((i) => i.id.startsWith("docker:smarthome/")).map((i) => {
