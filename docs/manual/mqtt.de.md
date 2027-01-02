@@ -99,6 +99,8 @@ Die Kennung eines Dienstes bleibt, wenn CustosHome eine zweite Verbindung dersel
 
 **Werkbank → Lesende Schnittstelle** erstellt einen Schlüssel, mit dem ein anderes Programm jederzeit dasselbe abfragen darf. Ändern kann es nichts. Es gibt einen Schlüssel; ein neuer ersetzt ihn.
 
+Für den Assistenten in CustosHome installierst du dort das Paket **DomusVigil** und trägst die Adresse von DomusVigil, ohne `/mcp`, und diesen Schlüssel ein. Erlaube dieses Paket nicht dem Schlüssel, den DomusVigil selbst in CustosHome benutzt.
+
 | MCP-Werkzeug unter `/mcp` | Einfaches JSON          | Antwortet mit                                                             |
 | ------------------------- | ----------------------- | ------------------------------------------------------------------------- |
 | `list_open_faults`        | `GET /rest/v1/faults`   | offenen Auffälligkeiten, mit deinen Notizen; `service` wählt einen Dienst |

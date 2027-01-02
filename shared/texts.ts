@@ -620,11 +620,11 @@ const en = {
   "mqtt.how-2":
     "Let the API key of DomusVigil use the tool mqtt.messages.publish on exactly this one connection.",
   "mqtt.how-3":
-    "Set the tool to “without asking” for this key. Otherwise your phone would ask every few minutes, so DomusVigil then sends nothing.",
+    "Set the tool to “without asking” for this connection, in the column of the key and in the column “Role: person”: a key may never do more than its person. Otherwise your phone would ask every few minutes, so DomusVigil then sends nothing.",
   "mqtt.trouble.missing":
     "Nothing arrives at MQTT: CustosHome does not offer the tool mqtt.messages.publish to this key.",
   "mqtt.trouble.asks":
-    "Nothing arrives at MQTT: CustosHome would ask you about every message. Allow the tool mqtt.messages.publish without asking.",
+    "Nothing arrives at MQTT: CustosHome would ask you about every message. Allow the tool mqtt.messages.publish without asking, for the key and for its person.",
   "mqtt.trouble.several":
     "Nothing arrives at MQTT: the key may use several MQTT connections. Allow it exactly one.",
   "mqtt.trouble.unreachable":
@@ -1285,11 +1285,11 @@ const de: Record<keyof typeof en, string> = {
   "mqtt.how-2":
     "Erlaube dem API-Schlüssel von DomusVigil das Werkzeug mqtt.messages.publish für genau diese eine Verbindung.",
   "mqtt.how-3":
-    "Stelle das Werkzeug für diesen Schlüssel auf „ohne Nachfrage“. Sonst würde dein Handy alle paar Minuten fragen, deshalb sendet DomusVigil dann nichts.",
+    "Stelle das Werkzeug für diese Verbindung auf „ohne Nachfrage“, in der Spalte des Schlüssels und in der Spalte „Rolle: Person“: Ein Schlüssel darf nie mehr als seine Person. Sonst würde dein Handy alle paar Minuten fragen, deshalb sendet DomusVigil dann nichts.",
   "mqtt.trouble.missing":
     "Bei MQTT kommt nichts an: CustosHome bietet diesem Schlüssel das Werkzeug mqtt.messages.publish nicht an.",
   "mqtt.trouble.asks":
-    "Bei MQTT kommt nichts an: CustosHome würde dich bei jeder Nachricht fragen. Erlaube das Werkzeug mqtt.messages.publish ohne Nachfrage.",
+    "Bei MQTT kommt nichts an: CustosHome würde dich bei jeder Nachricht fragen. Erlaube das Werkzeug mqtt.messages.publish ohne Nachfrage, für den Schlüssel und für seine Person.",
   "mqtt.trouble.several":
     "Bei MQTT kommt nichts an: Der Schlüssel darf mehrere MQTT-Verbindungen nutzen. Erlaube ihm genau eine.",
   "mqtt.trouble.unreachable":

@@ -99,6 +99,8 @@ The id of a service stays when CustosHome gets a second connection of its kind o
 
 **Workbench → Reading interface** creates a key with which another program may ask for the same things at any time. It can change nothing. There is one key; a new one replaces it.
 
+For the assistant in CustosHome, install its package **DomusVigil** and enter the address of DomusVigil, without `/mcp`, and this key. Do not allow that package to the key DomusVigil itself uses in CustosHome.
+
 | MCP tool at `/mcp` | Plain JSON              | Answers                                                   |
 | ------------------ | ----------------------- | --------------------------------------------------------- |
 | `list_open_faults` | `GET /rest/v1/faults`   | open faults, with your notes; `service` picks one service |
