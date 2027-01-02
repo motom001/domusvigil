@@ -431,7 +431,7 @@ const en = {
   "monitoring.about.fritzbox":
     "Checks whether the FRITZ!Box answers, the internet is connected and the phone numbers are registered.",
   "monitoring.about.github":
-    "Checks every repository for what GitHub reports under “Security and quality”: Dependabot alerts, that is packages with a known vulnerability, and code scanning findings as soon as CustosHome passes them on. So you learn of security holes without opening each repository. Pull requests and issues are only counted.",
+    "Checks every repository for what GitHub reports under “Security and quality”: Dependabot alerts, that is packages with a known vulnerability, code scanning findings, secret scanning alerts and reported vulnerabilities. So you learn of security holes without opening each repository. Pull requests and issues are only counted.",
   "monitoring.about.home_assistant":
     "Checks whether Home Assistant runs, all integrations load and no serious repair is open. Entities that are not reachable are only counted.",
   "monitoring.about.omada":
@@ -1092,7 +1092,7 @@ const de: Record<keyof typeof en, string> = {
   "monitoring.about.fritzbox":
     "Prüft, ob die FRITZ!Box antwortet, das Internet verbunden ist und die Rufnummern angemeldet sind.",
   "monitoring.about.github":
-    "Prüft jedes Repository auf das, was GitHub unter „Security and quality“ meldet: Dependabot-Warnungen, also Pakete mit bekannten Schwachstellen, und Code-Scanning-Funde, sobald CustosHome sie weitergibt. So erfährst du von Sicherheitslücken, ohne jedes Repository zu öffnen. Pull Requests und Issues werden nur gezählt.",
+    "Prüft jedes Repository auf das, was GitHub unter „Security and quality“ meldet: Dependabot-Warnungen, also Pakete mit bekannten Schwachstellen, Code-Scanning-Funde, Secret-Scanning-Warnungen und gemeldete Schwachstellen. So erfährst du von Sicherheitslücken, ohne jedes Repository zu öffnen. Pull Requests und Issues werden nur gezählt.",
   "monitoring.about.home_assistant":
     "Prüft, ob Home Assistant läuft, alle Integrationen laden und keine ernste Reparatur offen ist. Nicht erreichbare Entitäten werden nur gezählt.",
   "monitoring.about.omada":

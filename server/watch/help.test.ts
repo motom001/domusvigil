@@ -40,6 +40,7 @@ describe("a repository", () => {
     values: Readonly<Record<string, number | null>>,
     more: Partial<Item> = {},
     language = "en",
+    affected?: Sensor["affected"],
   ) => {
     const item: Item = {
       id,
@@ -61,6 +62,7 @@ describe("a repository", () => {
         value,
         unit: null,
         normal: { max: 0 },
+        ...(affected ? { affected } : {}),
         source,
       };
     });
@@ -79,6 +81,15 @@ describe("a repository", () => {
     expect(see({ alerts: 0, code_scanning: 0, secret_scanning: 0 }).fine).toBe(
       "GitHub answers and reports no open Dependabot alerts, code scanning findings, or secret scanning alerts.",
     );
+  });
+
+  it("names the findings in the order of the package, the most severe first", () => {
+    const affected = [
+      { id: "2", name: "Zip", detail: "high" },
+      { id: "1", name: "Archive", detail: "medium" },
+    ];
+    const names = see({ code_scanning: 2 }, {}, "en", affected).values?.[0]?.affected;
+    expect(names?.map(({ name }) => name)).toEqual(["Zip", "Archive"]);
   });
 
   it("is not in order with open findings, by its state or by the number alone", () => {

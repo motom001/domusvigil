@@ -50,6 +50,13 @@ describe("the way into the system", () => {
     expect(valueLink(sensor(GITHUB, repository, `${repository}/code_scanning`))).toBe(
       "https://github.com/dana/garden/security/code-scanning",
     );
+    for (const [id, page] of [
+      ["old_pulls", "pulls"],
+      ["new_issues_24h", "issues"],
+    ])
+      expect(valueLink(sensor(GITHUB, repository, `${repository}/${id}`))).toContain(
+        `https://github.com/dana/garden/${page}?q=`,
+      );
     const open = (...ids: string[]) =>
       itemLink(
         item(GITHUB, repository, { status: "degraded", reasons: ids.map((id) => ({ id })) }),
