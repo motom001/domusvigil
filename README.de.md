@@ -7,13 +7,17 @@
 
 [English](README.md) · **Deutsch**
 
+[![Release](https://img.shields.io/github/v/release/motom001/domusvigil?label=Release)](https://github.com/motom001/domusvigil/releases/latest)
+[![Lizenz](https://img.shields.io/badge/Lizenz-Apache--2.0-blue)](LICENSE)
+[![Projekt unterstützen](https://img.shields.io/badge/Unterst%C3%BCtzen-GitHub_Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/motom001)
+
 DomusVigil wacht über die Technik eines Zuhauses: Läuft jeder Dienst, funktioniert er richtig, gibt es Störungen, ist er aktuell? Es ist für Menschen gedacht, die ihr Heimnetz und ihre Dienste selbst betreiben, und läuft lokal.
+
+Bilder, Handbuch und wie du es installierst: **[Webseite](https://motom001.github.io/domusvigil/)**. Diese Seite ist der technische Teil.
 
 **Stand:** erste Fassung. Die Seite **Lage** zeigt jeden Dienst des Zuhauses mit seiner Ampel, seiner Version und dem nächsten Schritt; in der Werkbank steht, was überwacht wird. DomusVigil liest alles über [CustosHome](https://github.com/motom001/custoshome) und ändert nur etwas, wenn ein Mensch das Update eines Containers startet oder ungenutzte Images löscht. Über CustosHome gibt es Störungen und Zustände auch an [MQTT](docs/manual/mqtt.de.md), wenn du das einschaltest. Bis CustosHome verbunden ist, kann es ein ausgedachtes Zuhause zeigen.
 
 ![Das Dashboard mit einem ausgedachten Zuhause](docs/screenshots/dashboard-de.png)
-
-**[Webseite](https://motom001.github.io/domusvigil/)** · **[Handbuch](https://motom001.github.io/domusvigil/handbuch/)**
 
 ## Ausprobieren
 

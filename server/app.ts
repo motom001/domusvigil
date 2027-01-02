@@ -2,6 +2,7 @@
  * The app's server, put together from the packages: accounts and sign-in pages, the Workbench, and the
  * app's own part (`watch/`). It knows no port and no folder, so tests run it as a function.
  */
+import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import {
   AdminAreas,
@@ -42,6 +43,7 @@ import {
   createReportsServer,
   createSystemHealth,
   createTexts,
+  componentsFromFile,
   createVersionsServer,
   createWorkbenchServer,
   OVERVIEW,
@@ -59,6 +61,7 @@ import { TEXTS } from "../shared/texts.ts";
 import { isWorkPage, WORK } from "../shared/work.ts";
 import { waits } from "../shared/watch.ts";
 import { manual } from "./manual.ts";
+import { MANUAL_LINKS, manualPage } from "../shared/manual.ts";
 import { createReader } from "./reader.ts";
 import { released } from "./version.ts";
 import { createMonitor } from "./watch/monitor.ts";
@@ -311,6 +314,8 @@ export function createApp({
         installedVersion(name),
       ]),
     ),
+    // Written while the image is built (Dockerfile); without it the page says so.
+    components: componentsFromFile(fileURLToPath(new URL("../components.csv", import.meta.url))),
     logger: log.module("workbench"),
   });
   // CPU, memory, network, processes and folders. Folders mounted besides come by themselves.
@@ -355,6 +360,7 @@ export function createApp({
       version: shortVersion(version),
       repository: `https://github.com/${repository}`,
       sponsorUrl: APP.sponsor,
+      manualUrl: MANUAL_LINKS,
     },
     brand: { primary: APP.colour, logo: read("../public/logo.svg") },
     counters: {
@@ -486,6 +492,8 @@ export function createApp({
   /** The page itself opens only after sign-in. */
   const start: Handler = async (request) => {
     const { pathname } = new URL(request.url);
+    const help = manualPage(pathname);
+    if (help) return new Response(null, { status: 302, headers: { Location: help } });
     const page =
       isWorkPage(pathname) || /^\/workbench(\/|$)/u.test(pathname) || isAccountPage(pathname);
     if (pathname !== "/" && !page) return null;

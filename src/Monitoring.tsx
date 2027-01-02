@@ -16,6 +16,40 @@ import { type Selection, type System, type SystemChoice, toSlug } from "../share
 import { useSaving, useWatch } from "./home.ts";
 import { HOUR, barTexts, hoursText, limitIn, switchTexts, ValueName, valueText } from "./parts.tsx";
 
+/**
+ * Which service an entry belongs to. Every entry can go to every service, so a large home would have tens of
+ * thousands of choices on one page: all of them are there once somebody goes to the field.
+ */
+function ServiceChoice(props: {
+  readonly label: string;
+  readonly value: string;
+  readonly disabled: boolean;
+  readonly first: readonly { readonly id: string; readonly name: string }[];
+  readonly services: readonly { readonly id: string; readonly name: string }[];
+  readonly onChange: (service: string) => void;
+}) {
+  const { label, value, disabled, first, services, onChange } = props;
+  const [all, setAll] = useState(false);
+  const open = () => setAll(true);
+  return (
+    <select
+      className="app-service-choice"
+      aria-label={label}
+      value={value}
+      disabled={disabled}
+      onPointerDown={open}
+      onFocus={open}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      {[...first, ...services.filter(({ id }) => all || id === value)].map(({ id, name }) => (
+        <option key={id} value={id}>
+          {name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function SystemList({
   texts: { t },
   current,
@@ -320,7 +354,6 @@ function SystemForm({
         over={t("workbench.area.monitoring.name")}
         narrow={narrow}
         texts={texts}
-        help={false}
       />
       {error && <Notice tone="bad">{t("monitoring.wrong")}</Notice>}
       <Switch
@@ -385,20 +418,17 @@ function SystemForm({
                       </td>
                     )}
                     <td>
-                      <select
-                        aria-label={`${name}: ${t("monitoring.service")}`}
+                      <ServiceChoice
+                        label={`${name}: ${t("monitoring.service")}`}
                         value={own.service}
                         disabled={off || !own.watch}
-                        onChange={(event) => setItem(key, { service: event.target.value })}
-                      >
-                        <option value="">{t("monitoring.usual", { name: usual })}</option>
-                        {alone && <option value={alone}>{t("monitoring.alone")}</option>}
-                        {services.map((service) => (
-                          <option key={service.id} value={service.id}>
-                            {service.name}
-                          </option>
-                        ))}
-                      </select>
+                        first={[
+                          { id: "", name: t("monitoring.usual", { name: usual }) },
+                          ...(alone ? [{ id: alone, name: t("monitoring.alone") }] : []),
+                        ]}
+                        services={services}
+                        onChange={(service) => setItem(key, { service })}
+                      />
                     </td>
                   </tr>
                   {rows.length > 0 && (

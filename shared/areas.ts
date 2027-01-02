@@ -3,7 +3,35 @@
  * app's own goes here too, with its texts and content;
  * what people do every day belongs into the work area (`work.ts`).
  */
-import { createAreaList, SIGN_IN_PROTECTION_AREA, standardAreas } from "@basis-app/workbench";
+import {
+  type AreaDefinition,
+  createAreaList,
+  SIGN_IN_PROTECTION_AREA,
+  standardAreas,
+} from "@basis-app/workbench";
+
+/** The page of the manual each area leads to with its "?", by its id in `manual.ts`. */
+const HELP: Readonly<Record<string, string>> = {
+  monitoring: "monitoring",
+  connection: "run",
+  mqtt: "mqtt",
+  interface: "mqtt",
+  checks: "monitoring",
+  "version-check": "monitoring",
+  users: "accounts",
+  "sign-in-protection": "accounts",
+  logging: "problems",
+  log: "problems",
+  errors: "problems",
+  "maintenance-mode": "problems",
+  health: "problems",
+  versions: "run",
+};
+
+const withHelp = (area: AreaDefinition): AreaDefinition => {
+  const help = HELP[area.path];
+  return help ? { ...area, help } : area;
+};
 
 export const areas = createAreaList({
   groups: ["watch", "accounts", "settings", "maintenance"],
@@ -31,7 +59,7 @@ export const areas = createAreaList({
       health: "shown",
       versions: "shown",
     }),
-  ],
+  ].map(withHelp),
 });
 
 /** What the navigation shows until an admin chooses otherwise; only the last level, "all", shows the hidden areas. */

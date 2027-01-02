@@ -1,100 +1,62 @@
 /**
  * Builds the website into `site/dist`: the start page in German (`/`) and English (`/en/`), and the manual from
- * `docs/manual/` and `docs/deploy.md`. Every address is relative, so it works under any path; `SITE_URL` is
- * only for what needs a full one (previews of links, the 404 page). A link that leads nowhere stops the build.
+ * `docs/manual/` and `docs/deploy.md`. Header, footer and manual are those of the family
+ * (`@basis-app/tooling/website`); only the start page and the page 404 are made here. Every address is relative, so
+ * it works under any path; `SITE_URL` is only for what needs a full one (previews of links, the 404 page). A link
+ * that leads nowhere stops the build.
  */
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join, posix } from "node:path";
+import { LANGUAGES, buildManual, escape, sizeOf, way, website } from "@basis-app/tooling/website";
 import { APP } from "../shared/app.ts";
-import { MANUAL, SITE as HERE } from "../shared/manual.ts";
+import { MANUAL, MANUAL_START, SITE as HERE } from "../shared/manual.ts";
 import { TEXTS } from "../shared/texts.ts";
 import { ROOMS, eyes, house, sky } from "./house.mjs";
-import { GITHUB, escape, render } from "./markdown.mjs";
 import { texts } from "./texts.mjs";
 
 const root = join(import.meta.dirname, "..");
 const dist = join(import.meta.dirname, "dist");
 const SITE = (process.env.SITE_URL || HERE).replace(/\/*$/u, "/");
-const LANGUAGES = ["de", "en"];
-const read = (path) => readFileSync(join(root, path), "utf8");
+const GITHUB = "https://github.com/motom001/domusvigil";
+const HOME = { de: "", en: "en/" };
 
-const HOME = { de: "index.html", en: "en/index.html" };
+const site = website({
+  app: { id: "domusvigil", name: APP.name },
+  address: SITE,
+  repository: GITHUB,
+  home: HOME,
+  manual: MANUAL_START,
+  styles: ["tokens.css", "web.css", "manual.css", "site.css"],
+  links: (lang) => [
+    { href: `${GITHUB}/blob/main/CHANGELOG.md`, text: texts[lang].links.changes },
+    { href: `${GITHUB}/issues`, text: texts[lang].links.issues },
+  ],
+});
+const head = `<meta name="theme-color" content="${APP.colour}">\n`;
 
+/** What stands at each address; a folder holds its `index.html`. */
 const written = new Map();
+const fileOf = (path) => (path === "" || path.endsWith("/") ? `${path}index.html` : path);
 function write(path, content) {
-  mkdirSync(dirname(join(dist, path)), { recursive: true });
-  writeFileSync(join(dist, path), content);
-  written.set(path, content);
+  const file = fileOf(path);
+  mkdirSync(dirname(join(dist, file)), { recursive: true });
+  writeFileSync(join(dist, file), content);
+  written.set(file, content);
 }
 function copy(from, to) {
   mkdirSync(dirname(join(dist, to)), { recursive: true });
   cpSync(join(root, from), join(dist, to));
   written.set(to, "");
 }
-const relative = (from, to) => posix.relative(posix.dirname(from), to) || posix.basename(to);
 
-/** Width and height of a lossy WebP. */
-function sizeOf(path) {
-  const data = readFileSync(join(root, path));
-  if (data.toString("latin1", 12, 16) !== "VP8 ") throw new Error(`${path} is no lossy WebP`);
-  return { width: data.readUInt16LE(26) & 0x3fff, height: data.readUInt16LE(28) & 0x3fff };
-}
 const picture = (path, name, alt, shape) => {
-  const { width, height } = sizeOf(`docs/manual/images/${name}.webp`);
-  return `<img class="shot shot--${shape}" src="${relative(path, `images/${name}.webp`)}" alt="${escape(alt)}" width="${width}" height="${height}" loading="lazy">`;
+  const file = `docs/manual/images/${name}.webp`;
+  const to = `images/${name}.webp`;
+  copy(file, to);
+  const { width, height } = sizeOf(join(root, file));
+  return `<img class="shot shot--${shape}" src="${way(path, to)}" alt="${escape(alt)}" width="${width}" height="${height}" loading="lazy">`;
 };
-
-function page({ path, lang, other, title, description, body, script = "", absolute = false }) {
-  const t = texts[lang];
-  const to = (target) => (absolute ? SITE + target : relative(path, target));
-  const link = (href, name, current) =>
-    `<a href="${href}"${current ? ' aria-current="page"' : ""}>${name}</a>`;
-  const manual = MANUAL[0][lang].out;
-  const f = t.footer;
-  const switcher = LANGUAGES.map((l) =>
-    l === lang
-      ? `<span aria-current="true">${l.toUpperCase()}</span>`
-      : `<a href="${to(other)}" lang="${l}" hreflang="${l}">${l.toUpperCase()}</a>`,
-  ).join("");
-  return `<!doctype html>
-<html lang="${lang}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(title)}</title>
-<meta name="description" content="${escape(description)}">
-<meta property="og:title" content="${escape(title)}">
-<meta property="og:description" content="${escape(description)}">
-<meta property="og:type" content="website">
-<meta property="og:url" content="${SITE}${path.replace(/index\.html$/u, "")}">
-<meta property="og:image" content="${SITE}social-preview.png">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="${APP.colour}">
-${absolute ? '<meta name="robots" content="noindex">' : `<link rel="alternate" hreflang="${lang === "de" ? "en" : "de"}" href="${SITE}${other}">`}
-<link rel="icon" href="${to("logo.svg")}" type="image/svg+xml">
-<link rel="apple-touch-icon" href="${to("apple-touch-icon.png")}">
-<link rel="stylesheet" href="${to("site.css")}">
-</head>
-<body class="ba-site">
-<a class="ba-site-skip" href="#content">${t.skip}</a>
-<header class="ba-site-header"><div class="ba-site-wrap ba-site-header__bar">
-<a class="ba-site-brand" href="${to(HOME[lang])}"><img src="${to("logo.svg")}" alt="" width="32" height="32">${APP.name}</a>
-<nav class="ba-site-nav" aria-label="${APP.name}">${link(to(HOME[lang]), t.nav.start, path === HOME[lang])}${link(to(manual), t.nav.manual, path.startsWith(posix.dirname(manual)))}${link(GITHUB, t.nav.github)}</nav>
-<div class="ba-site-header__end"><div class="ba-site-language" role="group" aria-label="${t.language}">${switcher}</div></div>
-</div></header>
-<main id="content">
-${body}
-</main>
-<footer class="ba-site-footer"><div class="ba-site-wrap">
-<div><p class="ba-site-brand"><img src="${to("logo.svg")}" alt="" width="32" height="32">${APP.name}</p><p>${f.line}</p></div>
-<div><h2>${f.project}</h2><ul><li>${link(to(manual), t.manual)}</li><li>${link(GITHUB, f.source)}</li><li>${link(`${GITHUB}/blob/main/CHANGELOG.md`, f.changes)}</li><li>${link(`${GITHUB}/issues`, f.issues)}</li></ul></div>
-<div><h2>${f.family}</h2><ul><li>${link("https://github.com/motom001/custoshome", "CustosHome")}</li><li>${link("https://github.com/motom001/basis-app", "basis-app")}</li></ul></div>
-<div><h2>${f.legal}</h2><ul><li>${link(f.notice[1], f.notice[0])}</li><li>${link(f.privacy[1], f.privacy[0])}</li><li>${link(`${GITHUB}/blob/main/LICENSE`, f.licence)}</li></ul></div>
-</div></footer>
-${script}</body>
-</html>
-`;
-}
 
 /** What each switch does to the rooms. The first fault is on when the page opens. */
 const ROOMS_OF = {
@@ -116,7 +78,8 @@ function homePage(lang) {
   const t = texts[lang];
   const path = HOME[lang];
   const app = TEXTS[lang];
-  const at = (index) => relative(path, MANUAL[index][lang].out);
+  const start = way(path, MANUAL_START[lang]);
+  const at = (id) => way(path, MANUAL.find((page) => page.id === id).path[lang]);
   const lights = {
     ...Object.fromEntries(["bad", "warn", "good", "muted"].map((l) => [l, app[`light.${l}`]])),
     new: app["part.new"],
@@ -148,7 +111,7 @@ function homePage(lang) {
   const body = `<section class="night">${sky}
 <div class="ba-site-wrap night__in">
 <div class="night__head"><h1>${t.question}</h1><p>${t.lead}</p>
-<div class="ba-site-buttons"><a class="ba-site-button ba-site-button--primary" href="${at(1)}">${t.tryButton}</a><a class="ba-site-button" href="${at(0)}">${t.manualButton}</a></div></div>
+<div class="ba-site-buttons"><a class="ba-site-button ba-site-button--primary" href="${at("try")}">${t.tryButton}</a><a class="ba-site-button" href="${start}">${t.manualButton}</a></div></div>
 <div class="night__house">${house(escape(t.house))}</div>
 <div class="night__play"><p id="play">${t.play}</p>
 <div class="switches" role="group" aria-labelledby="play">${Object.keys(ROOMS_OF)
@@ -198,101 +161,70 @@ function homePage(lang) {
   --cap-drop ALL --cap-add SETUID \\
   --cap-add SETGID --cap-add CHOWN \\
   ghcr.io/motom001/domusvigil:next</code></pre>
-<p class="begin__links"><a href="${at(1)}">${t.startLinks[0]}</a><a href="${at(2)}">${t.startLinks[1]}</a></p></div>
+<p class="begin__links"><a href="${at("try")}">${t.startLinks[0]}</a><a href="${at("run")}">${t.startLinks[1]}</a></p></div>
 <aside><h3 class="ba-site-h3">${t.stateTitle}</h3><p>${t.state}</p></aside>
 </div></section>`;
   const script = `<script type="application/json" id="house-data">${data}</script>
-<script type="module" src="${relative(path, "house.js")}"></script>
+<script type="module" src="${way(path, "house.js")}"></script>
 `;
-  const other = HOME[lang === "de" ? "en" : "de"];
   write(
     path,
-    page({
-      path,
+    site.page({
       lang,
-      other,
+      path,
+      languages: HOME,
+      current: "start",
       title: `${APP.name}: ${t.question}`,
       description: t.description,
-      body,
-      script,
+      head,
+      main: body + script,
     }),
   );
 }
 
-function manualPages(lang) {
-  const t = texts[lang];
-  const byFile = new Map(MANUAL.flatMap((p) => LANGUAGES.map((l) => [p[l].file, p[l].out])));
-  const pages = MANUAL.map((entry) => {
-    const { file, out } = entry[lang];
-    const pageAt = (target) => {
-      const found = byFile.get(target);
-      return found && relative(out, found);
-    };
-    const image = (from) => {
-      const to = `images/${posix.basename(from)}`;
-      if (!written.has(to)) throw new Error(`${file}: ${from} is missing`);
-      return { src: relative(out, to), ...sizeOf(from) };
-    };
-    return {
-      entry,
-      file,
-      out,
-      ...render(read(file), { root, file, pageAt, image, codeLabel: t.code }),
-    };
+function manual() {
+  const both = (key) => ({ de: texts.de.manual[key], en: texts.en.manual[key] });
+  const made = buildManual({
+    root,
+    repository: GITHUB,
+    start: {
+      path: MANUAL_START,
+      title: both("title"),
+      lead: both("lead"),
+      example: both("example"),
+    },
+    pages: MANUAL,
   });
-  pages.forEach(({ entry, file, out, title, html, headings }, index) => {
-    const nav = pages
-      .map(
-        (p) =>
-          `<li><a href="${relative(out, p.out)}"${p.out === out ? ' aria-current="page"' : ""}>${escape(p.title)}</a></li>`,
-      )
-      .join("");
-    const inside = headings.filter((h) => h.depth === 2);
-    const step = (p, name, side) =>
-      p
-        ? `<a class="${side}" href="${relative(out, p.out)}"><small>${name}</small>${escape(p.title)}</a>`
-        : "";
-    const body = `<div class="ba-site-wrap manual">
-<nav class="manual__pages" aria-label="${t.pages}"><details><summary>${t.manual}: ${escape(title)}</summary><ol>${nav}</ol></details><ol>${nav}</ol></nav>
-<article><h1>${escape(title)}</h1>
-${html}
-<nav class="manual__steps" aria-label="${t.manual}">${step(pages[index - 1], t.before, "before")}${step(pages[index + 1], t.after, "after")}</nav>
-<p class="manual__edit"><a href="${GITHUB}/edit/main/${file}">${t.edit}</a></p>
-</article>
-<nav class="manual__inside" aria-label="${t.onPage}">${inside.length > 1 ? `<strong>${t.onPage}</strong><ul>${inside.map((h) => `<li><a href="#${escape(h.id)}">${escape(h.text)}</a></li>`).join("")}</ul>` : ""}</nav>
-</div>`;
-    const other = entry[lang === "de" ? "en" : "de"].out;
-    const name = index ? `${title} · ${t.manual}` : t.manual;
+  for (const page of made.pages)
     write(
-      out,
-      page({
-        path: out,
-        lang,
-        other,
-        title: `${name} · ${APP.name}`,
-        description: t.description,
-        body,
+      page.path,
+      site.page({
+        ...page,
+        current: "manual",
+        title: page.file ? `${page.title} · ${APP.name}` : page.title,
+        head,
       }),
     );
-  });
+  for (const { from, to } of made.pictures) copy(from, to);
+  for (const { path, content } of made.files) write(path, content);
 }
 
 /** Pages answers every unknown address with it, whatever the path, so its links are full ones. */
 function lostPage() {
   const [title, text, back] = texts.de.lost;
   const en = texts.en.lost;
-  const body = `<div class="ba-site-wrap lost">${eyes("muted")}<h1>${title}</h1><p>${text}</p><p lang="en">${en[1]}</p>
-<p class="ba-site-buttons"><a class="ba-site-button ba-site-button--primary" href="${SITE}">${back}</a><a class="ba-site-button" href="${SITE}en/" lang="en">${en[2]}</a></p></div>`;
   write(
     "404.html",
-    page({
-      path: "404.html",
+    site.page({
       lang: "de",
-      other: HOME.en,
+      path: "404.html",
+      base: SITE,
+      languages: HOME,
       title: `${title} · ${APP.name}`,
       description: text,
-      body,
-      absolute: true,
+      head,
+      main: `<div class="ba-site-wrap lost">${eyes("muted")}<h1>${title}</h1><p>${text}</p><p lang="en">${en[1]}</p>
+<p class="ba-site-buttons"><a class="ba-site-button ba-site-button--primary" href="${SITE}">${back}</a><a class="ba-site-button" href="${SITE}en/" lang="en">${en[2]}</a></p></div>`,
     }),
   );
 }
@@ -308,7 +240,7 @@ function checkLinks() {
       const [target, hash] = own.split("#");
       const base = own === address ? posix.dirname(path) : ".";
       let to = target ? posix.join(base, target) : own === address ? path : "index.html";
-      if (to.endsWith("/")) to += "index.html";
+      if (to.endsWith("/")) to = posix.join(to, "index.html");
       const there = written.get(to);
       if (there === undefined || (hash && !there.includes(`id="${decodeURIComponent(hash)}"`)))
         wrong.push(`${path}: ${address}`);
@@ -318,20 +250,18 @@ function checkLinks() {
 }
 
 rmSync(dist, { recursive: true, force: true });
-for (const name of readdirSync(join(root, "docs/manual/images")))
-  copy(`docs/manual/images/${name}`, `images/${name}`);
 copy("public/logo.svg", "logo.svg");
-copy("public/social-preview.png", "social-preview.png");
-copy("public/icons/apple-touch-icon.png", "apple-touch-icon.png");
 copy("site/browser/house.js", "house.js");
-const styles = ["tokens", "web"].map((name) =>
-  read(`node_modules/@basis-app/ui/src/${name === "web" ? "web/web" : name}.css`),
-);
-write("site.css", [...styles, read("site/site.css")].join("\n"));
-for (const lang of LANGUAGES) {
-  homePage(lang);
-  manualPages(lang);
-}
+const require = createRequire(import.meta.url);
+for (const [name, from] of [
+  ["tokens.css", "@basis-app/ui/tokens.css"],
+  ["web.css", "@basis-app/ui/web.css"],
+  ["manual.css", "@basis-app/tooling/website/manual.css"],
+])
+  write(name, readFileSync(require.resolve(from), "utf8"));
+write("site.css", readFileSync(join(import.meta.dirname, "site.css"), "utf8"));
+for (const lang of LANGUAGES) homePage(lang);
+manual();
 lostPage();
 checkLinks();
 console.log(

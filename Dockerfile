@@ -32,6 +32,10 @@ COPY shared shared
 COPY server server
 # The manual, for the search of the Workbench.
 COPY docs docs
+# What this image holds, with its licences: the list under Workbench, Versions.
+ARG APP_VERSION=""
+RUN node node_modules/@basis-app/workbench/dist/versions/components-cli.js --app /app --apk \
+      --name DomusVigil --version "$APP_VERSION" --out components.csv
 VOLUME /data
 EXPOSE 3000
 # The start page answers from the first second, also after a failed start; so ask whether the app itself runs.

@@ -7,13 +7,17 @@
 
 **English** · [Deutsch](README.de.md)
 
+[![Release](https://img.shields.io/github/v/release/motom001/domusvigil?label=Release)](https://github.com/motom001/domusvigil/releases/latest)
+[![Licence](https://img.shields.io/badge/Licence-Apache--2.0-blue)](LICENSE)
+[![Support the project](https://img.shields.io/badge/Support-GitHub_Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/motom001)
+
 DomusVigil watches over the technology of a home: is every service running, does it work properly, are there faults, is it up to date? It is meant for people who run their home network and services themselves, and it runs locally.
+
+Pictures, manual and how to install it: **[website](https://motom001.github.io/domusvigil/en/)**. This page is the technical part.
 
 **Status:** first version. The page **Status** shows every service of the home with its light, its version and what to do next; the Workbench chooses what is watched. DomusVigil reads everything through [CustosHome](https://github.com/motom001/custoshome) and changes something only when a person starts an update of a container or removes unused images. Through CustosHome it also gives faults and states to [MQTT](docs/manual/mqtt.md), if you switch that on. Until CustosHome is connected, it can show a made-up home.
 
 ![The dashboard with a made-up home](docs/screenshots/dashboard.png)
-
-**[Website](https://motom001.github.io/domusvigil/en/)** · **[Manual](https://motom001.github.io/domusvigil/en/manual/)**
 
 ## Try it
 

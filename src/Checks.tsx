@@ -50,7 +50,7 @@ function ChecksForm({ saved: loaded, texts, narrow }: Props & { readonly saved: 
         void save(form).then((ok) => ok && setSaved(form));
       }}
     >
-      <PageHead title={t("workbench.area.checks.name")} narrow={narrow} texts={texts} help={false}>
+      <PageHead title={t("workbench.area.checks.name")} narrow={narrow} texts={texts}>
         {t("checks.lead")}
       </PageHead>
       {error && <Notice tone="bad">{t("monitoring.wrong")}</Notice>}

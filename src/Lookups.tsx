@@ -50,12 +50,7 @@ export function VersionCheckPage({
     );
   return (
     <>
-      <PageHead
-        title={t("workbench.area.version-check.name")}
-        narrow={narrow}
-        texts={texts}
-        help={false}
-      >
+      <PageHead title={t("workbench.area.version-check.name")} narrow={narrow} texts={texts}>
         {t("lookups.lead")}
       </PageHead>
       <PlanForm texts={texts} saved={state.data.choice} />

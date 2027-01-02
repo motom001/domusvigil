@@ -22,7 +22,7 @@ export function MqttPage({ texts, narrow }: Props) {
     );
   return (
     <div className="app-form">
-      <PageHead title={t("workbench.area.mqtt.name")} narrow={narrow} texts={texts} help={false}>
+      <PageHead title={t("workbench.area.mqtt.name")} narrow={narrow} texts={texts}>
         {t("mqtt.lead")}
       </PageHead>
       <Now texts={texts} state={data} />

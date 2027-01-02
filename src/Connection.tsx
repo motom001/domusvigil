@@ -109,12 +109,7 @@ function ConnectionForm({
         void run("save", () => send("PUT", "connection", form));
       }}
     >
-      <PageHead
-        title={t("workbench.area.connection.name")}
-        narrow={narrow}
-        texts={texts}
-        help={false}
-      >
+      <PageHead title={t("workbench.area.connection.name")} narrow={narrow} texts={texts}>
         {t("connection.lead")}
       </PageHead>
       {error && <Notice tone="bad">{error}</Notice>}

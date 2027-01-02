@@ -3,6 +3,13 @@
 ## [0.3.0](https://github.com/motom001/domusvigil/compare/v0.2.0...v0.3.0) (2027-01-02)
 
 
+### Security
+
+**Update to 0.3.0 if you run an earlier version.** Before it, DomusVigil did not check which page a change came from. Another page on the same host (on another port) or on a sister address of the same domain could make changes with the sign-in of an admin who had it open in the same browser: for example replace the key of the reading interface, or start an update that CustosHome allows. It could not read the answers. 0.2.0 and every image `next` built before 0.3.0 are affected.
+
+With Docker Compose: `docker compose pull && docker compose up -d`.
+
+
 ### Features
 
 * accept, mute and note single values ([#8](https://github.com/motom001/domusvigil/issues/8)) ([a4b228e](https://github.com/motom001/domusvigil/commit/a4b228ec592a2c8380431b6a8df4d56cb207715d))

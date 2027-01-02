@@ -6,13 +6,15 @@ Die Webseite von DomusVigil mit ihrem Handbuch: Deutsch unter `/`, Englisch unte
 
 ![Die Webseite von DomusVigil](../docs/screenshots/website-de.png)
 
-| Was                               | Wo                                                                                                         |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Seiten des Handbuchs              | [`docs/manual/`](../docs/manual) und [`docs/deploy.de.md`](../docs/deploy.de.md), immer in beiden Sprachen |
-| Ihre Reihenfolge und Adressen     | `MANUAL` in [`build.mjs`](build.mjs)                                                                       |
-| Worte der Startseite              | [`texts.mjs`](texts.mjs); was die Eule sagt, kommt aus `shared/texts.ts`                                   |
-| Das Eulenhaus und seine Störungen | [`house.mjs`](house.mjs), [`browser/house.js`](browser/house.js)                                           |
-| Aussehen                          | [`site.css`](site.css), aufbauend auf `web.css` aus `@basis-app/ui`                                        |
+![Die Startseite des Handbuchs](../docs/screenshots/manual-de.png)
+
+| Was                                     | Wo                                                                                                         |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Seiten des Handbuchs                    | [`docs/manual/`](../docs/manual) und [`docs/deploy.de.md`](../docs/deploy.de.md), immer in beiden Sprachen |
+| Ihre Reihenfolge, Bereiche und Adressen | `MANUAL` in [`shared/manual.ts`](../shared/manual.ts)                                                      |
+| Worte der Startseite                    | [`texts.mjs`](texts.mjs); was die Eule sagt, kommt aus `shared/texts.ts`                                   |
+| Das Eulenhaus und seine Störungen       | [`house.mjs`](house.mjs), [`browser/house.js`](browser/house.js)                                           |
+| Aussehen                                | [`site.css`](site.css), Kopf, Fuß und Handbuch kommen aus `@basis-app/tooling/website`                     |
 
 ```sh
 npm run site    # nach site/dist, dann index.html öffnen
