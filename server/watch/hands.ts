@@ -6,6 +6,7 @@
  */
 import type { Source } from "./home.ts";
 import { HomeError } from "./custoshome.ts";
+import type { Message } from "./report.ts";
 
 export type Step = "pull" | "replace" | "restore" | "forget";
 const TOOLS: Readonly<Record<Step, string>> = {
@@ -18,6 +19,10 @@ const STATE = "docker.updates.list";
 const PROJECTS = "docker.projects.list";
 const IMAGES = "docker.images.list";
 const REMOVE = "docker.images.remove";
+/** Of the MQTT package: several messages in one call, with an answer for each. */
+const PUBLISH = "mqtt.messages.publish";
+/** So many messages CustosHome takes in one call. */
+const PUBLISH_MAX = 100;
 const PROPOSE = "custoshome.plan.propose";
 const PLAN_STATE = "custoshome.plan.status";
 const PLAN_DONE = "custoshome.plan.done";
@@ -105,6 +110,17 @@ export type Removal =
       readonly kept: readonly { readonly id: string; readonly reason: string }[];
     };
 
+/** What became of messages for MQTT. */
+export type Published =
+  /** Handed to the broker, but for those named. */
+  | {
+      readonly is: "sent";
+      readonly refused: readonly { readonly topic: string; readonly says: string }[];
+    }
+  /** The key may not use it or it is not there; a person would be asked; there is more than one connection. */
+  | { readonly is: "missing" | "asks" | "several" | "unusable" }
+  | { readonly is: "refused"; readonly says: string };
+
 export interface TextFile {
   /** Where the tools of this storage are. */
   readonly storage: string;
@@ -138,6 +154,8 @@ export interface Hands {
   images(docker: Source): Promise<readonly Image[]>;
   /** At most 100 in one call. Asked again with the same ids, CustosHome goes on with the same question. */
   removeImages(docker: Source, ids: readonly string[], plan?: string): Promise<Removal>;
+  /** Sends to MQTT; nothing that would ask a person, for this happens every few minutes. */
+  publish(messages: readonly Message[]): Promise<Published>;
   /** The compose files a container was made from, as the host of Docker names them. */
   composeFiles(docker: Source, container: string): Promise<readonly string[]>;
   /** The file in every storage the key may change, by every end of its path: the start folder is unknown. */
@@ -376,6 +394,36 @@ export function custosHands(options: {
         };
       const said = saidOf(REMOVE, status, body);
       return said.is === "done" ? { is: "refused", says: "" } : said;
+    },
+    async publish(messages) {
+      const all = (await operations()).filter(({ tool }) => tool === PUBLISH);
+      if (!all.length) return { is: "missing" };
+      const [only, second] = all.filter(({ asks }) => !asks);
+      if (!only) return { is: "asks" };
+      if (second) return { is: "several" };
+      const refused: { topic: string; says: string }[] = [];
+      for (let from = 0; from < messages.length; from += PUBLISH_MAX) {
+        const some = messages.slice(from, from + PUBLISH_MAX);
+        const { status, body } = await call(only.path, { messages: some });
+        if (status === 202) return { is: "asks" };
+        const results = isObj(body.data) ? body.data.results : undefined;
+        if (status !== 200 || !Array.isArray(results)) {
+          const said = saidOf(PUBLISH, status, body);
+          if (said.is === "forbidden") return { is: "missing" };
+          return said.is === "refused" ? said : { is: "unusable" };
+        }
+        // One after the other as they were sent: a long topic is not named in the answer.
+        const answers = list(results);
+        some.forEach(({ topic }, i) => {
+          const one = answers[i];
+          if (one?.ok === true) return;
+          const entry = { topic, says: text(one?.error) };
+          // One that may not be sent holds up the others with it, and tells why.
+          if (one?.status === "not_sent") refused.push(entry);
+          else refused.unshift(entry);
+        });
+      }
+      return { is: "sent", refused };
     },
     async composeFiles(docker, container) {
       const said = await read(await pathOf(PROJECTS, docker));

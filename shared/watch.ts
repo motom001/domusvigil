@@ -119,6 +119,8 @@ export interface Part {
   /** Somebody accepted the fault it has now: it stays in sight, but counts nowhere until its state changes. */
   readonly known?: { readonly by: string; readonly at: string };
   readonly quietUntil?: string;
+  /** Muted: the light it would have otherwise. */
+  readonly behind?: Light;
   /** Not reported any more: it can be forgotten. */
   readonly gone?: true;
   /** The connection in CustosHome that says so. */

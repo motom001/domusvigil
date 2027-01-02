@@ -42,6 +42,8 @@ export interface Kept {
   readonly status: Status;
   readonly reasons: readonly Reason[];
   readonly since: string;
+  /** The last time its system gave an answer about it; missing in what an older version kept. */
+  readonly seen?: string;
   /** It was so when first looked at, so it may have begun long before `since`. */
   readonly atFirst?: true;
   /** Another state, not seen often enough yet. */
@@ -185,7 +187,8 @@ export function remember(given: Memory, answer: Answer, now: string): Memory {
       const item = standIn(source, reason);
       items[keyOf(item)] = follow(undefined, item, now);
     }
-  for (const [key, kept] of Object.entries(items)) items[key] = stillKnown(kept);
+  for (const [key, kept] of Object.entries(items))
+    items[key] = stillKnown(kept.item.status === "unknown" ? kept : { ...kept, seen: now });
   const { marks, skipped, names } = memory;
   return {
     at: now,

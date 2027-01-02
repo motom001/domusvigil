@@ -5,6 +5,7 @@
 import { pageRule, rule } from "@basis-app/workbench/server";
 import { areas } from "../../shared/areas.ts";
 import { type ChosenImage, NOTE_MAX, QUIET_HOURS } from "../../shared/watch.ts";
+import type { Reader } from "../reader.ts";
 import { type Monitor, readUrl } from "./monitor.ts";
 import { readChecks, readChoice, readLookups } from "./settings.ts";
 
@@ -14,6 +15,8 @@ const IMAGES_MAX = 2000;
 
 export const watchRules = [
   rule("*", `${API}/connection`, "connection"),
+  rule("*", `${API}/mqtt*`, "mqtt"),
+  rule("*", `${API}/interface`, "interface"),
   rule("*", `${API}/check`, "monitoring", "connection"),
   rule("*", `${API}/systems*`, "monitoring"),
   pageRule(areas, "*", `${API}/checks`, "checks"),
@@ -53,11 +56,12 @@ function readChosen(input: unknown): readonly ChosenImage[] | null {
 
 export function watchRoutes(options: {
   readonly monitor: Monitor;
+  readonly reader: Reader;
   readonly language: (request: Request) => Promise<string>;
   /** The name of the signed-in person. */
   readonly actor: (request: Request) => Promise<string>;
 }) {
-  const { monitor, language, actor } = options;
+  const { monitor, reader, language, actor } = options;
   const bodyOf = async (request: Request) =>
     ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
@@ -129,6 +133,25 @@ export function watchRoutes(options: {
     return next === "seen" ? done(await monitor.cleanupSeen(slug)) : wrong("next");
   }
 
+  /** PUT sets the switches, POST sends now. */
+  async function mqtt(request: Request): Promise<Response> {
+    if (request.method === "PUT") {
+      const { on, homeAssistant } = await bodyOf(request);
+      if (typeof on !== "boolean" || typeof homeAssistant !== "boolean") return wrong("mqtt");
+      await monitor.setMqtt({ on, homeAssistant }, await language(request));
+    } else if (request.method === "POST") await monitor.sendMqtt();
+    else if (request.method !== "GET") return new Response(null, { status: 405 });
+    return json(await monitor.mqtt());
+  }
+
+  /** POST makes a new key and shows it this once. */
+  async function access(request: Request): Promise<Response> {
+    if (request.method === "POST") return json(await reader.create(await language(request)));
+    if (request.method === "DELETE") return json(await reader.remove());
+    if (request.method !== "GET") return new Response(null, { status: 405 });
+    return json(await reader.state());
+  }
+
   return {
     /** Before the guard of the Workbench: for everyone who is signed in. */
     async open(request: Request): Promise<Response | null> {
@@ -145,6 +168,8 @@ export function watchRoutes(options: {
         : [];
       const { method } = request;
       if (area === "connection" && !slug) return connection(request);
+      if (area === "mqtt" && !slug) return mqtt(request);
+      if (area === "interface" && !slug) return access(request);
       if ((area === "parts" || area === "values") && slug)
         return part(request, slug, area === "values");
       if (area === "versions" && slug && method === "PUT") {

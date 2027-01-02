@@ -29,6 +29,17 @@ Then `DOMUSVIGIL_DEMO` is on and CustosHome is not connected yet. As soon as the
 - **Is it watched?** Look under **Workbench → Monitoring** whether it is switched off there or "May be off" is set.
 - **Does CustosHome know it?** DomusVigil sees only what CustosHome shows it.
 
+## Nothing arrives at MQTT
+
+**Workbench → MQTT** names the reason, and **Send now** tries again at once. DomusVigil also keeps trying by itself and then sends how things are at that moment.
+
+| Notice                                                     | What helps                                                                      |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| CustosHome does not offer the tool `mqtt.messages.publish` | Add the package MQTT in CustosHome and allow the key the tool on its connection |
+| CustosHome would ask you about every message               | Set the tool to "without asking" for the key of DomusVigil                      |
+| The key may use several MQTT connections                   | Allow it exactly one                                                            |
+| Not everything arrives                                     | The notice names the topic and the reason. Check where the connection may write |
+
 ## I missed the first password
 
 It is in the log of the first start:

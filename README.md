@@ -9,7 +9,7 @@
 
 DomusVigil watches over the technology of a home: is every service running, does it work properly, are there faults, is it up to date? It is meant for people who run their home network and services themselves, and it runs locally.
 
-**Status:** first version. The page **Status** shows every service of the home with its light, its version and what to do next; the Workbench chooses what is watched. DomusVigil reads everything through [CustosHome](https://github.com/motom001/custoshome) and changes something only when a person starts an update of a container or removes unused images. Until CustosHome is connected, it can show a made-up home.
+**Status:** first version. The page **Status** shows every service of the home with its light, its version and what to do next; the Workbench chooses what is watched. DomusVigil reads everything through [CustosHome](https://github.com/motom001/custoshome) and changes something only when a person starts an update of a container or removes unused images. Through CustosHome it also gives faults and states to [MQTT](docs/manual/mqtt.md), if you switch that on. Until CustosHome is connected, it can show a made-up home.
 
 ![The dashboard with a made-up home](docs/screenshots/dashboard.png)
 
@@ -48,6 +48,85 @@ Every setting is optional and comes from the environment, with `DOMUSVIGIL_` in 
 | `ADMIN_EMAIL` | `admin@example.org`     | The first account, made on the first start             |
 | `TRUST_PROXY` | `auto`                  | Whose `X-Forwarded-For` counts                         |
 | `DEMO`        | off                     | `1` shows a made-up home until CustosHome is connected |
+
+## Messages on your phone with Home Assistant
+
+DomusVigil sends no messages itself. It gives faults, states and updates to MQTT, and [announces them in Home Assistant](docs/manual/mqtt.md); automations there write to your phone. These three are ready to use: replace `notify.mobile_app_phone` with your own phone and put them into `automations.yaml`. Each new and each fixed fault brings one message, also when it happened while Home Assistant was restarting.
+
+```yaml
+- alias: "DomusVigil: new fault"
+  mode: queued
+  triggers:
+    - trigger: state
+      entity_id: sensor.domusvigil_auffaelligkeiten
+  variables:
+    new: >
+      {% set old = (trigger.from_state.attributes if trigger.from_state else {}).get('liste') %}
+      {% set last = this.attributes.last_triggered or now() - timedelta(hours=1) %}
+      {% set from = (['1970-01-01T00:00:00Z'] + old | map(attribute='gemeldet') | list) | max | as_datetime
+          if old is not none else last %}
+      {% set found = namespace(list=[]) %}
+      {% for one in (trigger.to_state.attributes if trigger.to_state else {}).get('liste', []) %}
+        {% if one.art == 'stoerung' and as_datetime(one.gemeldet) > from %}
+          {% set found.list = found.list + [one] %}
+        {% endif %}
+      {% endfor %}
+      {{ found.list }}
+  conditions: "{{ new | count > 0 }}"
+  actions:
+    - repeat:
+        for_each: "{{ new }}"
+        sequence:
+          - action: notify.mobile_app_phone
+            data:
+              title: "New fault: {{ repeat.item.dienst_name }}"
+              message: "{{ repeat.item.eintrag }}: {{ repeat.item.grund }}"
+              data:
+                url: "{{ repeat.item.link | default('') }}"
+                clickAction: "{{ repeat.item.link | default('') }}"
+
+- alias: "DomusVigil: fault fixed"
+  mode: queued
+  triggers:
+    - trigger: state
+      entity_id: sensor.domusvigil_verlauf
+  variables:
+    new: >
+      {% set old = (trigger.from_state.attributes if trigger.from_state else {}).get('liste') %}
+      {% set last = this.attributes.last_triggered or now() - timedelta(hours=1) %}
+      {% set from = (['1970-01-01T00:00:00Z'] + old | map(attribute='gemeldet') | list) | max | as_datetime
+          if old is not none else last %}
+      {% set found = namespace(list=[]) %}
+      {% for one in (trigger.to_state.attributes if trigger.to_state else {}).get('liste', []) %}
+        {% if one.art == 'stoerung' and one.ausgang in ['behoben', 'gebessert'] and as_datetime(one.gemeldet) > from %}
+          {% set found.list = found.list + [one] %}
+        {% endif %}
+      {% endfor %}
+      {{ found.list }}
+  conditions: "{{ new | count > 0 }}"
+  actions:
+    - repeat:
+        for_each: "{{ new }}"
+        sequence:
+          - action: notify.mobile_app_phone
+            data:
+              title: "Fixed: {{ repeat.item.dienst_name }}"
+              message: "{{ repeat.item.eintrag }}: {{ repeat.item.grund }}"
+
+- alias: "DomusVigil: silent"
+  triggers:
+    - trigger: state
+      entity_id: sensor.domusvigil_auffaelligkeiten
+      to: unavailable
+  conditions: "{{ trigger.from_state is not none and trigger.from_state.state | is_number }}"
+  actions:
+    - action: notify.mobile_app_phone
+      data:
+        title: "DomusVigil is silent"
+        message: "Nothing has come from DomusVigil for 15 minutes. Check DomusVigil, CustosHome and the MQTT broker."
+```
+
+The last one also comes when Home Assistant loses the broker. Only broken things bring a message; to hear about noticeable ones too, put `true` in place of `one.art == 'stoerung'`.
 
 ## Where is what
 

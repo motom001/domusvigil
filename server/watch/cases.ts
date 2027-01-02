@@ -21,6 +21,8 @@ import type { Settings } from "./settings.ts";
 interface Case {
   readonly light: Extract<Light, "bad" | "warn">;
   readonly since: string;
+  /** When it began to count with this light; missing in what an older version kept. */
+  readonly noticed?: string;
   readonly atFirst?: true;
   readonly oneOfSeveral?: true;
   readonly place: Place;
@@ -38,6 +40,8 @@ interface Case {
 interface Closed extends Case {
   readonly key: string;
   readonly to: string;
+  /** When the end was noticed; `to` may lie before it. */
+  readonly ended?: string;
   readonly end: Ending;
 }
 export interface Cases {
@@ -165,7 +169,15 @@ export function follow(before: Cases, memory: Memory, settings: Settings, now: s
     const note = kept?.note ?? one.note;
     closed.push({ ...one, key, to, end, ...(note ? { note } : {}) });
   }
-  return { open, settled: [...closed, ...settled].slice(0, SETTLED_MAX) };
+  const noticed = Object.entries(open).map(([key, one]): [string, Case] => {
+    const was = before.open[key];
+    const same = was?.light === one.light ? (was.noticed ?? was.since) : now;
+    return [key, { ...one, noticed: same }];
+  });
+  return {
+    open: Object.fromEntries(noticed),
+    settled: [...closed.map((one) => ({ ...one, ended: now })), ...settled].slice(0, SETTLED_MAX),
+  };
 }
 
 /** For the page. */

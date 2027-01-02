@@ -322,7 +322,7 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
         ? { known: { by: kept.known.by, at: kept.known.at } }
         : {}),
       ...(isQuiet(entry) && kept.quietUntil && !known && !byValue
-        ? { quietUntil: kept.quietUntil }
+        ? { quietUntil: kept.quietUntil, behind: LIGHT[kept.status] }
         : {}),
       ...(kept.gone ? { gone: true } : {}),
       source: item.source.name,

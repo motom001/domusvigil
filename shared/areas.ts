@@ -18,6 +18,8 @@ export const areas = createAreaList({
   areas: [
     { path: "monitoring", group: "watch", icon: "eye", middle: true },
     { path: "connection", group: "watch", icon: "plug" },
+    { path: "mqtt", group: "watch", icon: "lightbulb" },
+    { path: "interface", group: "watch", icon: "book-open" },
     USERS_AREA,
     // Who may choose what is watched may also say how often.
     { path: "checks", group: "settings", icon: "activity", alsoWith: ["monitoring"] },

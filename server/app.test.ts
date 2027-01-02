@@ -253,6 +253,67 @@ describe("the server", () => {
     expect((await connect({ url: "https://home.example.org/base", key: "" }))?.status).toBe(200);
   });
 
+  it("lets another program read with its key, and nothing else", async () => {
+    await signIn();
+    const mine = cookie;
+    await send("/api/watch/check", "POST", {});
+    const { key, made } = await json<{ key: string; made: string }>(
+      send("/api/watch/interface", "POST", {}),
+    );
+    expect(made).toBeTruthy();
+    expect(await json(call("/api/watch/interface"))).toEqual({ made });
+    expect(JSON.stringify(await store.settings.get("watch.interface-key"))).not.toContain(key);
+    cookie = "";
+    const read = (path: string, with_ = key, init: RequestInit = {}) =>
+      call(path, {
+        ...init,
+        headers: {
+          authorization: `Bearer ${with_}`,
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json",
+        },
+      });
+    for (const path of ["faults", "services", "updates", "history?days=3650"]) {
+      const said = await json<{ pruefung: object; liste: object[]; weitere: number }>(
+        read(`/rest/v1/${path}`),
+      );
+      expect(said.pruefung, path).toMatchObject({ veraltet: false });
+      expect(said.liste.length, path).toBeGreaterThan(0);
+      expect(JSON.stringify(said).length, path).toBeLessThan(20_000);
+    }
+    expect((await read("/rest/v1/faults?service=nobody"))?.status).toBe(404);
+    expect((await read("/rest/v1/history?days=x"))?.status).toBe(422);
+    expect((await read("/rest/v1/faults", key, { method: "POST", body: "{}" }))?.status).toBe(405);
+    expect((await read("/rest/v1/faults", "dvk_wrong"))?.status).toBe(401);
+    expect((await call("/mcp"))?.status).toBe(401);
+    // The key opens nothing of the page.
+    expect((await read("/api/watch/state"))?.status).toBe(401);
+
+    const mcp = (method: string, params: object) =>
+      json<{ result: { tools: object[]; content: { text: string }[]; isError?: boolean } }>(
+        read("/mcp", key, {
+          method: "POST",
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+        }),
+      );
+    const { result } = await mcp("tools/list", {});
+    expect(result.tools).toHaveLength(4);
+    expect(result.tools).toContainEqual(
+      expect.objectContaining({
+        name: "list_open_faults",
+        annotations: expect.objectContaining({ readOnlyHint: true }),
+      }),
+    );
+    const faults = (await mcp("tools/call", { name: "list_open_faults", arguments: {} })).result;
+    expect(JSON.parse(faults.content[0]?.text ?? "")).toEqual(await json(read("/rest/v1/faults")));
+    const none = { name: "list_updates", arguments: { service: "nobody" } };
+    expect((await mcp("tools/call", none)).result.isError).toBe(true);
+
+    cookie = mine;
+    await call("/api/watch/interface", { method: "DELETE" });
+    expect((await read("/rest/v1/faults"))?.status).toBe(401);
+  });
+
   it("keeps how often to check and when to look up versions apart", async () => {
     await signIn();
     const { choice } = await json<{ choice: object }>(call("/api/watch/lookups"));

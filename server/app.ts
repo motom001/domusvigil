@@ -46,6 +46,7 @@ import { areas } from "../shared/areas.ts";
 import { TEXTS } from "../shared/texts.ts";
 import { isWorkPage, WORK } from "../shared/work.ts";
 import { waits } from "../shared/watch.ts";
+import { createReader } from "./reader.ts";
 import { released } from "./version.ts";
 import { createMonitor } from "./watch/monitor.ts";
 import { watchRoutes, watchRules } from "./watch/routes.ts";
@@ -202,9 +203,24 @@ export function createApp({
     logger: log.module("watch"),
     demo,
     clock,
+    version: shortVersion(version),
+    // A link to the server itself leads nowhere on a phone.
+    ...(/^https?:\/\/(?:localhost|127\.)/u.test(publicUrl) ? {} : { address: publicUrl }),
     ...(fetcher ? { fetch: fetcher } : {}),
   });
-  const watch = watchRoutes({ monitor, actor, language: (request) => workbench.language(request) });
+  const reader = createReader({
+    store: settings,
+    logger: log.module("watch"),
+    clock,
+    version: shortVersion(version),
+    report: monitor.report,
+  });
+  const watch = watchRoutes({
+    monitor,
+    reader,
+    actor,
+    language: (request) => workbench.language(request),
+  });
   const errors = createErrorsServer({ version, actor, logger: log.module("workbench") });
   const versions = createVersionsServer({
     build: {
@@ -288,7 +304,19 @@ export function createApp({
         },
         notices: async () => {
           const { from } = await monitor.state("en");
-          if (from === "custoshome") return [];
+          if (from === "custoshome") {
+            const { trouble } = await monitor.mqtt();
+            if (!trouble) return [];
+            return [
+              {
+                key: "mqtt",
+                level: "warn",
+                area: "mqtt",
+                text: { key: `mqtt.trouble.${trouble.why}` },
+                action: { label: { key: "mqtt.open" }, href: areas.href("mqtt") },
+              },
+            ];
+          }
           return [
             {
               key: "connection",
@@ -357,6 +385,9 @@ export function createApp({
   const handler: Handler = async (request, info: RequestInfo) => {
     people.set(request, sessionOf(sessions, request, info));
     const { pathname } = new URL(request.url);
+    // Other programs come with a key instead of a session.
+    const read = await reader.handle(request);
+    if (read) return read;
     // "My account" is a page in the browser; `pages` would answer with its plain one.
     if (request.method === "GET" && isAccountPage(pathname)) return start(request, info);
     // Every line that a request leaves in the log names the person, and the request it belongs to.

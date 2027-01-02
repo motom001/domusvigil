@@ -29,6 +29,17 @@ Dann ist `DOMUSVIGIL_DEMO` eingeschaltet und CustosHome noch nicht verbunden. So
 - **Wird es überwacht?** Sieh unter **Werkbank → Überwachung** nach, ob es dort ausgeschaltet oder „Darf aus sein“ gesetzt ist.
 - **Kennt CustosHome es?** DomusVigil sieht nur, was CustosHome ihm zeigt.
 
+## Bei MQTT kommt nichts an
+
+**Werkbank → MQTT** nennt den Grund, und **Jetzt senden** versucht es sofort noch einmal. DomusVigil versucht es auch von selbst weiter und sendet dann, wie es in dem Moment steht.
+
+| Hinweis                                                         | Was hilft                                                                                            |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| CustosHome bietet das Werkzeug `mqtt.messages.publish` nicht an | Füge in CustosHome das Paket MQTT hinzu und erlaube dem Schlüssel das Werkzeug für dessen Verbindung |
+| CustosHome würde dich bei jeder Nachricht fragen                | Stelle das Werkzeug für den Schlüssel von DomusVigil auf „ohne Nachfrage“                            |
+| Der Schlüssel darf mehrere MQTT-Verbindungen nutzen             | Erlaube ihm genau eine                                                                               |
+| Es kommt nicht alles an                                         | Der Hinweis nennt Topic und Grund. Prüfe, wohin die Verbindung schreiben darf                        |
+
 ## Ich habe das erste Passwort verpasst
 
 Es steht im Log des ersten Starts:

@@ -16,6 +16,7 @@ DomusVigil checks for you whether everything at home is running, and says so in 
 | get rid of a fault                   | [Fix a fault](faults.md)                          |
 | know what is out of date             | [New versions](versions.md)                       |
 | stop false alarms                    | [Choose what is watched](monitoring.md)           |
+| get messages on your phone           | [MQTT and Home Assistant](mqtt.md)                |
 | give others at home access           | [Accounts for everyone at home](accounts.md)      |
 | find out why something does not work | [When DomusVigil itself has trouble](problems.md) |
 
@@ -28,6 +29,6 @@ DomusVigil checks for you whether everything at home is running, and says so in 
 
 DomusVigil is in its first version. Still missing:
 
-- **Messages on your phone.** Faults only show on the Status page, so you have to look yourself.
+- **Messages of its own.** DomusVigil writes to nobody itself; with [MQTT and Home Assistant](mqtt.md) messages reach your phone.
 - **Updates at the press of a button.** DomusVigil shows new versions and the steps; you install them by hand.
 - **Proof in a real home.** The connection to CustosHome is built, but has only been tried with made-up data so far.

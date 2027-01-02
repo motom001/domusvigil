@@ -21,6 +21,7 @@ import {
   type SystemChoice,
   type UpdatePlan,
 } from "../../shared/watch.ts";
+import type { MqttChoice } from "../../shared/mqtt.ts";
 import { acceptance } from "./accepted.ts";
 import {
   LOOKED_FORM,
@@ -31,6 +32,7 @@ import {
   servicesOf,
   survey,
 } from "./assess.ts";
+import { createBridge } from "./bridge.ts";
 import { type Cases, NO_CASES, follow, settledOf } from "./cases.ts";
 import { HomeError, custosHome } from "./custoshome.ts";
 import { DEMO_SETTINGS, demoCases, demoFind, demoMemory, demoWorld } from "./demo.ts";
@@ -47,6 +49,7 @@ import {
 } from "./home.ts";
 import { EMPTY, type Kept, type Mark, type Memory, TIMES, inDoubt, remember } from "./memory.ts";
 import { appIdOf, unnamedImage } from "./catalogue.ts";
+import type { Idents } from "./idents.ts";
 import {
   type Protocol,
   freshnessOf,
@@ -56,6 +59,7 @@ import {
   sourcesOf,
 } from "./lookups.ts";
 import { findOnline, newerThan } from "./newest.ts";
+import { type Report, reportOf } from "./report.ts";
 import { type Settings, USUAL, choose } from "./settings.ts";
 import { type Steps, stepsOf } from "./steps.ts";
 import { changedKeys, changedOptions, changesOf, count, nameOf } from "./told.ts";
@@ -68,6 +72,16 @@ const HOUR = 60 * MINUTE;
 const LOOKUPS_MAX = 60;
 /** So that a person can follow the lookup of the made-up home. */
 const DEMO_PAUSE = 150;
+/** What is remembered about one home, and means nothing in another one. */
+const OF_ONE_HOME = [
+  "memory",
+  "cases",
+  "looked",
+  "updates",
+  "cleanups",
+  "idents",
+  "mqtt-announced",
+] as const;
 const PURPOSE = "domusvigil:custoshome-key";
 
 /** Why a check runs; what a person asks for always leaves a line in the log. */
@@ -88,6 +102,9 @@ export interface MonitorOptions {
   readonly key: ServerKey;
   readonly logger: Logger;
   readonly demo?: boolean;
+  /** Of this build, and where people open the page: both go out with what is sent to MQTT. */
+  readonly version?: string;
+  readonly address?: string;
   readonly clock?: () => number;
   /** For CustosHome and the registries; tests pass their own. */
   readonly fetch?: typeof fetch;
@@ -149,6 +166,21 @@ export function createMonitor(options: MonitorOptions) {
     return next;
   }
 
+  const bridge = createBridge({
+    store,
+    logger,
+    clock,
+    version: options.version ?? "",
+    ...(options.address ? { address: options.address } : {}),
+    read: (language) => report(language),
+    async through() {
+      const where = await place();
+      const hands = where.real && handsOf(where)?.hands;
+      return where.real && hands ? { hands, id: `${where.real.url} ${where.real.key}` } : null;
+    },
+    inTurn,
+  });
+
   const connection = () => store.get<KeptConnection>("watch.connection");
   /** The made-up home keeps its own things, so none of them ends up beside the real ones. */
   async function place() {
@@ -169,11 +201,13 @@ export function createMonitor(options: MonitorOptions) {
   const casesOf = async ({ from, name }: Place) =>
     (await store.get<Cases>(name("cases"))) ?? (from === "demo" ? demoCases(clock()) : NO_CASES);
   /** Keeps the list of faults in step, after every change of the memory or the settings; only in turn. */
-  const followUp = async (where: Place) =>
-    store.set(
+  const followUp = async (where: Place) => {
+    await store.set(
       where.name("cases"),
       follow(await casesOf(where), await memoryOf(where), await settingsOf(where), iso()),
     );
+    bridge.nudge();
+  };
   const troubleOf = ({ name }: Place) => store.get<Trouble>(name("trouble"));
 
   function homeOf({ real, from }: Place): Home | null {
@@ -451,6 +485,7 @@ export function createMonitor(options: MonitorOptions) {
           times: (before?.times ?? 0) + 1,
         } satisfies Trouble);
       });
+      bridge.nudge();
       return;
     }
     for (const { name } of answer.failed) steps.tell("silent", { state: "none", name });
@@ -585,6 +620,18 @@ export function createMonitor(options: MonitorOptions) {
     };
   }
 
+  /** What other systems get to know. */
+  async function report(language: string): Promise<Report> {
+    const where = await place();
+    const { address } = options;
+    const idents = (await store.get<Idents>(where.name("idents"))) ?? {};
+    const { cases, ...all } = await known(language);
+    const made = reportOf({ known: all, cases, idents, ...(address ? { address } : {}) });
+    if (JSON.stringify(made.idents) !== JSON.stringify(idents))
+      await inTurn(() => store.set(where.name("idents"), made.idents));
+    return made.report;
+  }
+
   /** Changes one entry of the memory; false when there is none. */
   const change = (slug: string, said: string, edit: (kept: Kept, memory: Memory) => Kept | null) =>
     inTurn(async () => {
@@ -649,6 +696,7 @@ export function createMonitor(options: MonitorOptions) {
     check,
     start() {
       started = true;
+      bridge.start();
       void round();
       void (async () => {
         const where = await place();
@@ -673,6 +721,7 @@ export function createMonitor(options: MonitorOptions) {
     stop(): Promise<void> {
       started = false;
       clearTimeout(timer);
+      bridge.stop();
       return new Promise((written) => {
         // This turn never ends, so a check that still runs cannot begin another change.
         void inTurn(() => {
@@ -681,6 +730,11 @@ export function createMonitor(options: MonitorOptions) {
         });
       });
     },
+
+    report,
+    mqtt: bridge.state,
+    setMqtt: (choice: MqttChoice, language: string) => bridge.choose(choice, language),
+    sendMqtt: bridge.send,
 
     lastCheck: (): CheckRun | null => lastCheck?.read() ?? null,
 
@@ -844,6 +898,7 @@ export function createMonitor(options: MonitorOptions) {
           skipped = { ...others, [name]: skip };
         }
         await store.set(where.name("memory"), { ...memory, skipped });
+        bridge.nudge();
         const version = newer ? `version ${newer}` : "the newer version";
         logger.info(`${nameOf(kept.item)}: ${version} ${by === null ? "no longer " : ""}skipped`, {
           entry: name,
@@ -864,7 +919,9 @@ export function createMonitor(options: MonitorOptions) {
       const where = await place();
       const [candidate, through] = [await candidateOf(where, slug), handsOf(where)];
       if (!candidate || !through) return false;
-      return updates.start(where.name("updates"), through, candidate, wish);
+      const begun = await updates.start(where.name("updates"), through, candidate, wish);
+      bridge.nudge();
+      return begun;
     },
     async decideUpdate(slug: string, what: "check" | "forget" | "restore" | "seen") {
       const where = await place();
@@ -912,8 +969,7 @@ export function createMonitor(options: MonitorOptions) {
         await store.set("watch.trouble", null);
         // Another CustosHome is another home; without this everything of the old one would be missing.
         if (before?.url !== url)
-          for (const what of ["memory", "cases", "looked", "updates", "cleanups"])
-            await store.set(`watch.${what}`, null);
+          for (const what of OF_ONE_HOME) await store.set(`watch.${what}`, null);
         logger.info("Connection to CustosHome saved", {
           url,
           newAccess: apiKey !== "",
@@ -935,15 +991,7 @@ export function createMonitor(options: MonitorOptions) {
     },
     async disconnect() {
       await inTurn(async () => {
-        for (const what of [
-          "connection",
-          "memory",
-          "cases",
-          "looked",
-          "trouble",
-          "updates",
-          "cleanups",
-        ])
+        for (const what of ["connection", "trouble", ...OF_ONE_HOME])
           await store.set(`watch.${what}`, null);
         logger.info("Connection to CustosHome removed, with everything remembered about it");
       });

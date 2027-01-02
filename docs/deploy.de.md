@@ -47,22 +47,28 @@ Steht ein Schritt auf Rückfrage, reicht DomusVigil alle zusammen als **einen Pl
 
 Möchtest du mit DomusVigil [ungenutzte Images löschen](manual/versions.de.md#ungenutzte-images-löschen), erlaube seinem Schlüssel `docker.images.list` und `docker.images.remove`. Das zweite ist gesperrt, bis du dem Schlüssel in der Zeile dieses Werkzeugs **Löschen** erlaubst. CustosHome fragt dich vorher einmal, wenn du es nicht anders einstellst, auch bei mehr als 100 Images. Der Plan nennt Anzahl, Größe und Herkunft und die Images mit ihren Kennungen; ihre Namen siehst du in DomusVigil, bevor du startest.
 
+### MQTT erlauben
+
+Möchtest du [Störungen und Zustände an MQTT geben](manual/mqtt.de.md), braucht CustosHome das Paket MQTT mit einer Verbindung zu deinem Broker. Erlaube dem Schlüssel von DomusVigil das Werkzeug `mqtt.messages.publish` für **genau diese eine Verbindung** und stelle es auf **ohne Nachfrage**: DomusVigil sendet alle paar Minuten, und müsste es fragen, sendet es nichts. Lass die Verbindung nur auf `domusvigil/#` und `homeassistant/device/domusvigil/config` schreiben.
+
 ## Sicher betreiben
 
 - **Nur lesen, solange du nichts startest.** DomusVigil ändert in deinem Zuhause nur etwas, wenn jemand, der verwalten darf, ein Update startet oder ungenutzte Images löscht, und nur das, was du seinem Schlüssel in CustosHome erlaubst.
-- **Der Schlüssel ist das Einzige, was zu stehlen lohnt.** Er liegt versiegelt mit dem Schlüssel des Servers (`server.key` im Datenordner) und wird nie wieder angezeigt. Beschränke ihn in CustosHome auf die Gruppe `service` und, wenn du Updates möchtest oder Images löschen willst, auf die Werkzeuge oben, dann öffnet er sonst nichts. Vermutest du, dass ihn jemand hat, lösche ihn in CustosHome.
+- **Der Schlüssel ist das Einzige, was zu stehlen lohnt.** Er liegt versiegelt mit dem Schlüssel des Servers (`server.key` im Datenordner) und wird nie wieder angezeigt. Beschränke ihn in CustosHome auf die Gruppe `service` und, wenn du Updates, das Löschen von Images oder MQTT möchtest, auf die Werkzeuge oben, dann öffnet er sonst nichts. Vermutest du, dass ihn jemand hat, lösche ihn in CustosHome.
 - **Rechte des Containers.** Er startet nur als root, um den Datenordner seinem unprivilegierten Benutzer zu geben, und legt root endgültig ab, bevor die App läuft. Deshalb erlaubt die Compose-Datei `SETUID`, `SETGID` und `CHOWN` und sonst nichts; das Dateisystem des Containers ist schreibgeschützt.
 - **Erreichbarkeit.** Die Compose-Datei öffnet den Port nur auf dem Server selbst. Mach DomusVigil nicht ohne Not aus dem Internet erreichbar: Es zeigt, welche Dienste bei dir laufen und in welchen Versionen. Ein VPN ist der bessere Weg.
+- **Die lesende Schnittstelle** ist zu, bis du unter **Werkbank → Lesende Schnittstelle** ihren Schlüssel erstellst. Der Schlüssel liest nur; gespeichert ist er als Hash, gezeigt wird er einmal.
 - **Konten.** Gib Menschen, die nur nachsehen wollen, ein eigenes Konto ohne Werkbank. Sie sehen die Seite **Lage** und können nichts ändern.
 
 ### Wohin es sich verbindet
 
-| Wohin                                             | Wofür                                                                 | Was es verrät                  |
-| ------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------ |
-| dein CustosHome                                   | Zustände, Versionen und Werte, ohne Änderung alle 5 Minuten           | den API-Schlüssel              |
-| die Registry eines Images (Docker Hub, ghcr.io …) | welche Version die neueste ist, täglich, wenn nicht geändert          | Namen der Images, die du nutzt |
-| `api.github.com`                                  | das neueste Release einer bekannten App, täglich, wenn nicht geändert | Namen der Apps, die du nutzt   |
-| dein Anbieter für die Anmeldung                   | nur wenn du ihn unter **Anmeldeschutz** einrichtest                   | wer sich wann anmeldet         |
+| Wohin                                             | Wofür                                                                                               | Was es verrät                               |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| dein CustosHome                                   | Zustände, Versionen und Werte, ohne Änderung alle 5 Minuten                                         | den API-Schlüssel                           |
+| dasselbe CustosHome, für MQTT                     | Störungen, Zustände und Updates, bei jeder Änderung und alle 5 Minuten, nur wenn du es einschaltest | wer bei deinem Broker lesen darf, sieht sie |
+| die Registry eines Images (Docker Hub, ghcr.io …) | welche Version die neueste ist, täglich, wenn nicht geändert                                        | Namen der Images, die du nutzt              |
+| `api.github.com`                                  | das neueste Release einer bekannten App, täglich, wenn nicht geändert                               | Namen der Apps, die du nutzt                |
+| dein Anbieter für die Anmeldung                   | nur wenn du ihn unter **Anmeldeschutz** einrichtest                                                 | wer sich wann anmeldet                      |
 
 Registry und `api.github.com` kennen auch die Adresse deines Anschlusses. Abschalten kannst du sie unter **Werkbank → Einstellungen → Versionsprüfung**; dann kennt DomusVigil eine neuere Version nur, wo das System selbst sie meldet.
 

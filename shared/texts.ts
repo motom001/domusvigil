@@ -25,6 +25,11 @@ const en = {
   "workbench.area.version-check.name": "Version check",
   "workbench.area.version-check.when":
     "choose when newer versions are looked up on the internet, search now, see who is asked",
+  "workbench.area.mqtt.name": "MQTT",
+  "workbench.area.mqtt.when":
+    "give faults and states to MQTT and Home Assistant, for messages on your phone",
+  "workbench.area.interface.name": "Reading interface",
+  "workbench.area.interface.when": "create the key with which another program may read",
 
   "light.bad": "broken",
   "light.warn": "noticeable",
@@ -593,6 +598,61 @@ const en = {
   "connection.error.url": "Please enter an address such as https://custoshome.example.org.",
   "connection.error.key": "Please enter the API key. It is needed again when the address changes.",
   "connection.error.other": "That did not work. Please try again.",
+
+  "mqtt.lead":
+    "DomusVigil gives what it knows to MQTT, so that Home Assistant or another system can tell you about it. It goes through CustosHome; DomusVigil has no connection of its own to the broker.",
+  "mqtt.open": "Open MQTT",
+  "mqtt.no-home": "Nothing is sent yet: first connect CustosHome.",
+  "mqtt.starting": "The first values are on their way.",
+  "mqtt.works": "All {count} values arrived {when}.",
+  "mqtt.since": "Since {when}.",
+  "mqtt.says": "CustosHome says: {text}",
+  "mqtt.now": "Send now",
+  "mqtt.on": "Send to MQTT",
+  "mqtt.on-hint":
+    "Every change at once and everything every {minutes} minutes, under domusvigil/. Any system that reads MQTT can use it.",
+  "mqtt.home-assistant": "Announce in Home Assistant",
+  "mqtt.home-assistant-hint":
+    "Home Assistant shows a device DomusVigil by itself, with every service. If DomusVigil stays silent for {minutes} minutes, all of it becomes unavailable there. Switched off, the device disappears.",
+  "mqtt.how": "What CustosHome needs",
+  "mqtt.how-1":
+    "In CustosHome, add the package MQTT and a connection to your broker that may write to domusvigil/# and homeassistant/device/domusvigil/config.",
+  "mqtt.how-2":
+    "Let the API key of DomusVigil use the tool mqtt.messages.publish on exactly this one connection.",
+  "mqtt.how-3":
+    "Set the tool to “without asking” for this key. Otherwise your phone would ask every few minutes, so DomusVigil then sends nothing.",
+  "mqtt.trouble.missing":
+    "Nothing arrives at MQTT: CustosHome does not offer the tool mqtt.messages.publish to this key.",
+  "mqtt.trouble.asks":
+    "Nothing arrives at MQTT: CustosHome would ask you about every message. Allow the tool mqtt.messages.publish without asking.",
+  "mqtt.trouble.several":
+    "Nothing arrives at MQTT: the key may use several MQTT connections. Allow it exactly one.",
+  "mqtt.trouble.unreachable":
+    "Nothing arrives at MQTT: CustosHome does not answer. DomusVigil keeps trying.",
+  "mqtt.trouble.denied": "Nothing arrives at MQTT: CustosHome turns the API key down.",
+  "mqtt.trouble.unusable":
+    "Nothing arrives at MQTT: CustosHome gives an answer DomusVigil does not understand.",
+  "mqtt.trouble.refused": "Not everything arrives at MQTT. DomusVigil keeps trying.",
+
+  "interface.lead":
+    "Another program, such as CustosHome, can read here what DomusVigil knows: open faults, services, updates and the history. It can change nothing.",
+  "interface.none": "There is no key. Nobody can read from outside.",
+  "interface.made": "There is a key since {when}.",
+  "interface.key": "API key",
+  "interface.once": "Copy the key now. It is not shown again.",
+  "interface.create": "Create a key",
+  "interface.renew": "Create a new key",
+  "interface.renew-ask": "Create a new key?",
+  "interface.remove": "Remove the key",
+  "interface.remove-ask": "Remove the key?",
+  "interface.stops": "The key of now stops working at once.",
+  "interface.where": "Addresses",
+  "interface.mcp": "For AI assistants and CustosHome (MCP)",
+  "interface.rest": "As plain JSON",
+  "interface.rest-hint":
+    "Also /services, /updates and /history. The key goes along as “Authorization: Bearer …”.",
+  "interface.copy": "Copy",
+  "interface.copied": "Copied",
 } satisfies Dictionary;
 
 const de: Record<keyof typeof en, string> = {
@@ -616,6 +676,12 @@ const de: Record<keyof typeof en, string> = {
   "workbench.area.version-check.name": "Versionsprüfung",
   "workbench.area.version-check.when":
     "einstellen, wann im Internet nach neueren Versionen gesucht wird, jetzt suchen, sehen, wer gefragt wird",
+  "workbench.area.mqtt.name": "MQTT",
+  "workbench.area.mqtt.when":
+    "Störungen und Zustände an MQTT und Home Assistant geben, für Nachrichten aufs Handy",
+  "workbench.area.interface.name": "Lesende Schnittstelle",
+  "workbench.area.interface.when":
+    "den Schlüssel erstellen, mit dem ein anderes Programm lesen darf",
 
   "light.bad": "gestört",
   "light.warn": "auffällig",
@@ -1197,6 +1263,61 @@ const de: Record<keyof typeof en, string> = {
   "connection.error.key":
     "Bitte gib den API-Schlüssel ein. Er wird auch gebraucht, wenn sich die Adresse ändert.",
   "connection.error.other": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+
+  "mqtt.lead":
+    "DomusVigil gibt weiter, was es weiß, damit Home Assistant oder ein anderes System dir Bescheid geben kann. Das läuft über CustosHome; eine eigene Verbindung zum Broker hat DomusVigil nicht.",
+  "mqtt.open": "MQTT öffnen",
+  "mqtt.no-home": "Noch wird nichts gesendet: Verbinde zuerst CustosHome.",
+  "mqtt.starting": "Die ersten Werte sind unterwegs.",
+  "mqtt.works": "Alle {count} Werte sind angekommen: {when}.",
+  "mqtt.since": "Seit {when}.",
+  "mqtt.says": "CustosHome sagt: {text}",
+  "mqtt.now": "Jetzt senden",
+  "mqtt.on": "An MQTT senden",
+  "mqtt.on-hint":
+    "Jede Änderung sofort und alles zusammen alle {minutes} Minuten, unter domusvigil/. Jedes System, das MQTT liest, kann das nutzen.",
+  "mqtt.home-assistant": "In Home Assistant anmelden",
+  "mqtt.home-assistant-hint":
+    "Home Assistant zeigt von selbst ein Gerät DomusVigil mit allen Diensten. Meldet sich DomusVigil {minutes} Minuten lang nicht, steht dort alles auf „nicht verfügbar“. Schaltest du das aus, verschwindet das Gerät.",
+  "mqtt.how": "Was CustosHome dafür braucht",
+  "mqtt.how-1":
+    "Füge in CustosHome das Paket MQTT hinzu und eine Verbindung zu deinem Broker, die auf domusvigil/# und homeassistant/device/domusvigil/config schreiben darf.",
+  "mqtt.how-2":
+    "Erlaube dem API-Schlüssel von DomusVigil das Werkzeug mqtt.messages.publish für genau diese eine Verbindung.",
+  "mqtt.how-3":
+    "Stelle das Werkzeug für diesen Schlüssel auf „ohne Nachfrage“. Sonst würde dein Handy alle paar Minuten fragen, deshalb sendet DomusVigil dann nichts.",
+  "mqtt.trouble.missing":
+    "Bei MQTT kommt nichts an: CustosHome bietet diesem Schlüssel das Werkzeug mqtt.messages.publish nicht an.",
+  "mqtt.trouble.asks":
+    "Bei MQTT kommt nichts an: CustosHome würde dich bei jeder Nachricht fragen. Erlaube das Werkzeug mqtt.messages.publish ohne Nachfrage.",
+  "mqtt.trouble.several":
+    "Bei MQTT kommt nichts an: Der Schlüssel darf mehrere MQTT-Verbindungen nutzen. Erlaube ihm genau eine.",
+  "mqtt.trouble.unreachable":
+    "Bei MQTT kommt nichts an: CustosHome antwortet nicht. DomusVigil versucht es weiter.",
+  "mqtt.trouble.denied": "Bei MQTT kommt nichts an: CustosHome lehnt den API-Schlüssel ab.",
+  "mqtt.trouble.unusable":
+    "Bei MQTT kommt nichts an: CustosHome antwortet so, dass DomusVigil es nicht versteht.",
+  "mqtt.trouble.refused": "Bei MQTT kommt nicht alles an. DomusVigil versucht es weiter.",
+
+  "interface.lead":
+    "Ein anderes Programm, etwa CustosHome, kann hier lesen, was DomusVigil weiß: offene Auffälligkeiten, Dienste, Updates und den Verlauf. Ändern kann es nichts.",
+  "interface.none": "Es gibt keinen Schlüssel. Von außen kann niemand lesen.",
+  "interface.made": "Es gibt einen Schlüssel seit {when}.",
+  "interface.key": "API-Schlüssel",
+  "interface.once": "Kopiere den Schlüssel jetzt. Er wird nicht noch einmal angezeigt.",
+  "interface.create": "Schlüssel erstellen",
+  "interface.renew": "Neuen Schlüssel erstellen",
+  "interface.renew-ask": "Neuen Schlüssel erstellen?",
+  "interface.remove": "Schlüssel entfernen",
+  "interface.remove-ask": "Schlüssel entfernen?",
+  "interface.stops": "Der bisherige Schlüssel gilt dann sofort nicht mehr.",
+  "interface.where": "Adressen",
+  "interface.mcp": "Für KI-Assistenten und CustosHome (MCP)",
+  "interface.rest": "Als einfaches JSON",
+  "interface.rest-hint":
+    "Außerdem /services, /updates und /history. Der Schlüssel geht als „Authorization: Bearer …“ mit.",
+  "interface.copy": "Kopieren",
+  "interface.copied": "Kopiert",
 };
 
 export const TEXTS = { en, de };

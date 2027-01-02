@@ -74,8 +74,10 @@ import { AccountWindow } from "./Account.tsx";
 import { ChecksPage } from "./Checks.tsx";
 import { ConnectionPage } from "./Connection.tsx";
 import { FreshnessOverview } from "./Freshness.tsx";
+import { InterfacePage } from "./Interface.tsx";
 import { VersionCheckPage } from "./Lookups.tsx";
 import { MonitoringPage, SystemList } from "./Monitoring.tsx";
+import { MqttPage } from "./Mqtt.tsx";
 import { signOut } from "./sign-out.ts";
 import { StatusPage } from "./Status.tsx";
 import { version } from "./version.ts";
@@ -285,6 +287,10 @@ function WorkbenchPage({
         };
       case "connection":
         return { page: <ConnectionPage texts={texts} narrow={narrow} /> };
+      case "mqtt":
+        return { page: <MqttPage texts={texts} narrow={narrow} /> };
+      case "interface":
+        return { page: <InterfacePage texts={texts} narrow={narrow} /> };
       case "checks":
         return { page: <ChecksPage texts={texts} narrow={narrow} /> };
       case "version-check":
