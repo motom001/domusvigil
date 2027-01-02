@@ -58,4 +58,6 @@ Under **Workbench → Settings → Version check** you choose whether DomusVigil
 
 **Who is asked** has one line for each address, such as `ghcr.io`. Without opening it you see how many entries are asked about there, when last, and whether something is newer or failed. Open it, and each entry says what is asked, what for and what came out, and below that every address DomusVigil called for it last time.
 
+When a server does not answer or reports a brief fault (502, 503 or 504), DomusVigil tries up to three times, after 2 and after another 8 seconds; the protocol shows every try. If the third one fails too, it asks that server only once per question for the rest of the search, until it answers again. It does not repeat a question when a limit is reached, so as not to use up even more of it.
+
 GitHub answers only 60 questions an hour without an account. When that limit is reached, the entry says so, and DomusVigil tries again later. What it found out before stays until then.

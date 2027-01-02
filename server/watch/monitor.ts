@@ -108,7 +108,7 @@ export interface MonitorOptions {
   readonly clock?: () => number;
   /** For CustosHome and the registries; tests pass their own. */
   readonly fetch?: typeof fetch;
-  /** Waiting between two looks at an update; tests do not wait. */
+  /** Waiting between two looks at an update or two tries of a search; tests do not wait. */
   readonly sleep?: (ms: number) => Promise<void>;
 }
 
@@ -345,7 +345,7 @@ export function createMonitor(options: MonitorOptions) {
     const find =
       where.from === "demo"
         ? demoFind(protocol.watching, by === "person" ? DEMO_PAUSE : 0)
-        : findOnline(protocol.watching(options.fetch ?? ((...a) => fetch(...a))));
+        : findOnline(protocol.watching(options.fetch ?? ((...a) => fetch(...a))), options.sleep);
     const next = Object.fromEntries(Object.entries(looked).filter(([name]) => questions.has(name)));
     try {
       for (const [name, same] of due) {
