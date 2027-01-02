@@ -7,7 +7,10 @@ DomusVigil bringt ein ausgedachtes Zuhause mit, Störungen inklusive. So kannst 
 ## Mit Docker
 
 ```sh
-docker run --rm -p 3000:3000 -e DOMUSVIGIL_DEMO=1 ghcr.io/motom001/domusvigil:next
+docker run --rm -p 3000:3000 -e DOMUSVIGIL_DEMO=1 \
+  --read-only --tmpfs /tmp --security-opt no-new-privileges \
+  --cap-drop ALL --cap-add SETUID --cap-add SETGID --cap-add CHOWN \
+  ghcr.io/motom001/domusvigil:next
 ```
 
 1. Im Terminal erscheint eine Zeile mit dem ersten Konto, `admin@example.org`, und seinem Passwort. Es wird nur dieses eine Mal gezeigt.

@@ -62,13 +62,14 @@ Möchtest du [Störungen und Zustände an MQTT geben](manual/mqtt.de.md), brauch
 
 ### Wohin es sich verbindet
 
-| Wohin                                             | Wofür                                                                                               | Was es verrät                               |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| dein CustosHome                                   | Zustände, Versionen und Werte, ohne Änderung alle 5 Minuten                                         | den API-Schlüssel                           |
-| dasselbe CustosHome, für MQTT                     | Störungen, Zustände und Updates, bei jeder Änderung und alle 5 Minuten, nur wenn du es einschaltest | wer bei deinem Broker lesen darf, sieht sie |
-| die Registry eines Images (Docker Hub, ghcr.io …) | welche Version die neueste ist, täglich, wenn nicht geändert                                        | Namen der Images, die du nutzt              |
-| `api.github.com`                                  | das neueste Release einer bekannten App, täglich, wenn nicht geändert                               | Namen der Apps, die du nutzt                |
-| dein Anbieter für die Anmeldung                   | nur wenn du ihn unter **Anmeldeschutz** einrichtest                                                 | wer sich wann anmeldet                      |
+| Wohin                                             | Wofür                                                                                                                     | Was es verrät                               |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| dein CustosHome                                   | Zustände, Versionen und Werte, ohne Änderung alle 5 Minuten                                                               | den API-Schlüssel                           |
+| dasselbe CustosHome, für MQTT                     | Störungen, Zustände und Updates, bei jeder Änderung und alle 5 Minuten, nur wenn du es einschaltest                       | wer bei deinem Broker lesen darf, sieht sie |
+| die Registry eines Images (Docker Hub, ghcr.io …) | welche Version die neueste ist, täglich, wenn nicht geändert                                                              | Namen der Images, die du nutzt              |
+| `api.github.com`                                  | das neueste Release einer bekannten App, täglich, wenn nicht geändert                                                     | Namen der Apps, die du nutzt                |
+| GitHub, endoflife.date und npm                    | neuere Versionen von DomusVigil und seinen Bestandteilen, nur wenn jemand unter **Werkbank → Versionen** den Knopf drückt | nach welchen Bestandteilen gefragt wird     |
+| dein Anbieter für die Anmeldung                   | nur wenn du ihn unter **Anmeldeschutz** einrichtest                                                                       | wer sich wann anmeldet                      |
 
 Registry und `api.github.com` kennen auch die Adresse deines Anschlusses. Abschalten kannst du sie unter **Werkbank → Einstellungen → Versionsprüfung**; dann kennt DomusVigil eine neuere Version nur, wo das System selbst sie meldet.
 
