@@ -558,6 +558,6 @@ body {
 
 /* As wide before its choices are there as afterwards. */
 .app-service-choice {
-  width: 17rem;
+  width: 16.5rem;
   max-width: 100%;
 }
