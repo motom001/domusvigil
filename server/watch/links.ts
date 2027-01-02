@@ -39,7 +39,9 @@ const GITHUB: Readonly<Record<string, string>> = {
   reported_advisories: "/security/advisories",
   code_quality: "/security",
   pulls: "/pulls",
+  old_pulls: `/pulls?q=${encodeURIComponent("is:pr is:open sort:created-asc")}`,
   issues: "/issues",
+  new_issues_24h: `/issues?q=${encodeURIComponent("is:issue is:open sort:created-desc")}`,
   new_issues: `/issues?q=${encodeURIComponent("is:issue sort:created-desc")}`,
 };
 

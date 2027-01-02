@@ -470,7 +470,8 @@ export function assess(known: Known): Pick<HomeState, "at" | "services" | "failu
           const detail = affectedDetail(a, sensor.source);
           return { id, name, ...(detail ? { detail } : {}), ...(page ? { link: page } : {}) };
         })
-        .sort((a, b) => byName(a.name, b.name));
+        // GitHub's come with the most severe or the oldest first.
+        .sort((a, b) => (sensor.source.package === "github" ? 0 : byName(a.name, b.name)));
       // A value that should not fall counts what is there, and names what is missing.
       const counts = typeof sensor.value === "number" && sensor.normal?.min === undefined;
       const more = counts && affected.length ? Number(sensor.value) - affected.length : 0;
