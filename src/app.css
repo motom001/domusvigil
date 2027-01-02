@@ -555,3 +555,9 @@ body {
 .app-table td:last-child > .ba-button {
   float: inline-end;
 }
+
+/* As wide before its choices are there as afterwards. */
+.app-service-choice {
+  width: 17rem;
+  max-width: 100%;
+}

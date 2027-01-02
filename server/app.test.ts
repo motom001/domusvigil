@@ -4,6 +4,7 @@ import { memoryStore, setPasswordTestParameters } from "@basis-app/server";
 import { unboundRoutes, unknownAreasInRules } from "@basis-app/workbench/server";
 import { APP } from "../shared/app.ts";
 import { areas } from "../shared/areas.ts";
+import { MANUAL, SITE } from "../shared/manual.ts";
 import type { HomeState, UpdatePlan } from "../shared/watch.ts";
 import { WORK } from "../shared/work.ts";
 import { createApp } from "./app.ts";
@@ -66,6 +67,20 @@ describe("the server", () => {
       out: () => {},
     });
     await setUp();
+  });
+
+  it("leads every area to a page of the manual that exists, in the language of the page", async () => {
+    const to = async (path: string) => (await call(path))?.headers.get("location");
+    expect(await to("/manual/de/")).toBe(`${SITE}handbuch/`);
+    expect(await to("/manual/en/mqtt")).toBe(`${SITE}en/manual/mqtt.html`);
+    expect(await to("/manual/de/accounts")).toBe(`${SITE}handbuch/konten.html`);
+    const pages = new Set(MANUAL.map(({ id }) => id));
+    for (const { path, help } of areas.all()) {
+      // An area without a page of its own leads to the start of the manual.
+      if (["region", "languages", "designs"].includes(path))
+        expect(await to(`/manual/en/${help}`), path).toBe(`${SITE}en/manual/`);
+      else expect(pages.has(help ?? ""), path).toBe(true);
+    }
   });
 
   it("shows nothing before sign-in", async () => {

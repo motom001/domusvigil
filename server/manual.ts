@@ -4,7 +4,10 @@ import { manualFolder } from "@basis-app/workbench/server";
 import { MANUAL, SITE } from "../shared/manual.ts";
 
 const address = new Map(
-  MANUAL.flatMap(({ de, en }) => [de, en]).map(({ file, out }) => [basename(file), out]),
+  MANUAL.flatMap(({ source, path }) => [
+    [`${basename(source)}.de.md`, path.de],
+    [`${basename(source)}.md`, path.en],
+  ]),
 );
 const part = (folder: string, leaveOut: readonly string[] = []) =>
   manualFolder({
@@ -12,8 +15,9 @@ const part = (folder: string, leaveOut: readonly string[] = []) =>
     leaveOut,
     path: (file) => address.get(file) ?? "",
   });
+// README.md is the list of pages for GitHub; on the website the start page takes its place.
 // The pages about running it lie beside the manual; the personas are for whoever builds the app.
-const parts = [part("manual/"), part("", ["personas.md"])];
+const parts = [part("manual/", ["README.md"]), part("", ["personas.md"])];
 
 export const manual = {
   href: SITE,

@@ -1,13 +1,10 @@
-/** The words of the start page and of the frame around the manual, always in both languages. */
+/** The words of the start page and of the start page of the manual, always in both languages. */
 const custoshome = "https://github.com/motom001/custoshome";
 
 export const texts = {
   de: {
     description:
       "DomusVigil wacht über Internet, Server und Smart Home bei dir zu Hause: was läuft, was gestört ist, was veraltet ist und was du tun kannst.",
-    skip: "Zum Inhalt",
-    nav: { start: "Start", manual: "Handbuch", github: "GitHub" },
-    language: "Sprache",
     question: "Ist zu Hause alles in Ordnung?",
     lead: "DomusVigil wacht über Internet, Server und Smart Home bei dir zu Hause. Es antwortet in einem Satz und sagt zu jeder Störung, was du tun kannst.",
     tryButton: "Ausprobieren",
@@ -97,24 +94,12 @@ export const texts = {
     stateTitle: "Noch jung",
     state:
       "DomusVigil gibt es seit Ende 2026, und es wächst noch. Sich selbst, CustosHome und deinen Reverse Proxy aktualisiert es nicht. Nachrichten aufs Handy kommen über MQTT und Home Assistant.",
-    manual: "Handbuch",
-    pages: "Seiten des Handbuchs",
-    onPage: "Auf dieser Seite",
-    before: "Zurück",
-    after: "Weiter",
-    edit: "Diese Seite auf GitHub verbessern",
-    footer: {
-      line: "Die Eule, die auf dein Zuhause aufpasst.",
-      project: "Projekt",
-      source: "Quellcode",
-      changes: "Änderungen",
-      issues: "Fehler melden",
-      family: "Verwandte Projekte",
-      legal: "Rechtliches",
-      notice: ["Impressum", "https://basis-app.de/impressum.html"],
-      privacy: ["Datenschutz", "https://basis-app.de/datenschutz.html"],
-      licence: "Lizenz: Apache-2.0",
+    manual: {
+      title: "Handbuch für DomusVigil",
+      lead: "Vom ersten Ausprobieren bis zur Nachricht aufs Handy.",
+      example: "Update, Passkey",
     },
+    links: { changes: "Änderungen", issues: "Fehler melden" },
     lost: [
       "Hier ist es dunkel",
       "Diese Seite gibt es nicht. Selbst die Eule sieht nichts.",
@@ -124,9 +109,6 @@ export const texts = {
   en: {
     description:
       "DomusVigil watches over the internet, servers and smart home at your place: what runs, what is broken, what is out of date and what you can do.",
-    skip: "To the content",
-    nav: { start: "Home", manual: "Manual", github: "GitHub" },
-    language: "Language",
     question: "Is everything all right at home?",
     lead: "DomusVigil watches over the internet, servers and smart home at your place. It answers in one sentence and tells you what you can do about every fault.",
     tryButton: "Try it",
@@ -219,24 +201,12 @@ export const texts = {
     stateTitle: "Still young",
     state:
       "DomusVigil has been around since the end of 2026 and is still growing. It does not update itself, CustosHome or your reverse proxy. Messages reach your phone through MQTT and Home Assistant.",
-    manual: "Manual",
-    pages: "Pages of the manual",
-    onPage: "On this page",
-    before: "Back",
-    after: "Next",
-    edit: "Improve this page on GitHub",
-    footer: {
-      line: "The owl that looks after your home.",
-      project: "Project",
-      source: "Source code",
-      changes: "Changes",
-      issues: "Report a bug",
-      family: "Related projects",
-      legal: "Legal",
-      notice: ["Legal notice", "https://basis-app.de/en/legal-notice.html"],
-      privacy: ["Privacy", "https://basis-app.de/en/privacy.html"],
-      licence: "Licence: Apache-2.0",
+    manual: {
+      title: "Manual of DomusVigil",
+      lead: "From the first try to the message on your phone.",
+      example: "update, passkey",
     },
+    links: { changes: "Changes", issues: "Report a bug" },
     lost: [
       "It is dark here",
       "This page does not exist. Even the owl sees nothing.",

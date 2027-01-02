@@ -6,6 +6,17 @@ Every issue and every feature of DomusVigil starts from one of these personas: w
 
 Sam, Lea, the AI assistant and Dana appear in [CustosHome](https://github.com/motom001/custoshome/blob/main/docs/personas.md) too. This page says what they need from DomusVigil. Sam is the main persona: when wishes collide, Sam's come first.
 
+## Usual use
+
+How much DomusVigil watches and who uses it, so that everybody builds and checks for the same size. With the large case it still answers within about a second on an ordinary home server.
+
+|                                                      | Ordinary | Large |
+| ---------------------------------------------------- | -------- | ----- |
+| Entries CustosHome names (containers, devices, apps) | 40       | 250   |
+| Values with a limit or a normal state                | 60       | 600   |
+| People with an account                               | 3        | 8     |
+| Open at the same time                                | 2        | 5     |
+
 ## Sam, who runs the home · `persona:sam`
 
 Sam looks after a small server with containers, the network and Home Assistant on the side, and runs a few self-made apps as well. Sam opens DomusVigil when something seems wrong, and once in a while to see what is out of date. Sam is the admin and chooses in the Workbench what is watched.

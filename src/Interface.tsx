@@ -52,12 +52,7 @@ export function InterfacePage({
 
   return (
     <div className="app-form">
-      <PageHead
-        title={t("workbench.area.interface.name")}
-        narrow={narrow}
-        texts={texts}
-        help={false}
-      >
+      <PageHead title={t("workbench.area.interface.name")} narrow={narrow} texts={texts}>
         {t("interface.lead")}
       </PageHead>
       {error && <Notice tone="bad">{t("monitoring.wrong")}</Notice>}
