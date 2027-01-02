@@ -91,7 +91,7 @@ export const texts = {
       "Auf Knopfdruck aktualisiert DomusVigil einen Container oder löscht Images, die keiner nutzt, wenn CustosHome es erlaubt. Alles läuft bei dir, ohne Cloud. Ins Internet geht DomusVigil nur, um nach neuen Versionen zu fragen, wann du willst, und das lässt sich abschalten.",
     startTitle: "Schau dir ein kaputtes Zuhause an, ohne deins kaputt zu machen",
     start:
-      "Ein Befehl startet DomusVigil mit einem ausgedachten Zuhause. Das Passwort steht danach im Terminal, die Seite unter <code>http://localhost:3000</code>.",
+      "Ein Befehl startet DomusVigil mit einem ausgedachten Zuhause. Öffne danach <code>http://localhost:3000</code> und denk dir ein Konto aus.",
     startLinks: ["Schritt für Schritt mit Rundgang", "Auf dem eigenen Server betreiben"],
     code: "Befehl",
     stateTitle: "Noch jung",
@@ -213,7 +213,7 @@ export const texts = {
       "At the press of a button DomusVigil updates a container or removes images nobody uses, if CustosHome allows it. Everything runs at your place, without a cloud. DomusVigil goes to the internet only to ask for new versions, when you want, and you can switch that off.",
     startTitle: "See a broken home without breaking yours",
     start:
-      "One command starts DomusVigil with a made-up home. The password then stands in the terminal, the page at <code>http://localhost:3000</code>.",
+      "One command starts DomusVigil with a made-up home. Then open <code>http://localhost:3000</code> and make up an account.",
     startLinks: ["Step by step, with a tour", "Run it on your own server"],
     code: "Command",
     stateTitle: "Still young",

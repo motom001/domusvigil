@@ -1,6 +1,9 @@
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { memoryStore, setPasswordTestParameters } from "@basis-app/server";
+import { unboundRoutes, unknownAreasInRules } from "@basis-app/workbench/server";
 import { APP } from "../shared/app.ts";
+import { areas } from "../shared/areas.ts";
 import type { HomeState, UpdatePlan } from "../shared/watch.ts";
 import { WORK } from "../shared/work.ts";
 import { createApp } from "./app.ts";
@@ -30,6 +33,8 @@ describe("the server", () => {
       body: JSON.stringify(body),
     });
   const json = async <T>(answer: ReturnType<typeof call>) => (await answer)?.json() as Promise<T>;
+  const setUp = () =>
+    send("/api/setup", "POST", { name: "Admin", email: "admin@example.org", password: PASSWORD });
   const signIn = async (email = "admin@example.org") => {
     const response = await call("/signin", {
       method: "POST",
@@ -51,6 +56,7 @@ describe("the server", () => {
       store,
       key: randomBytes(32),
       publicUrl: ORIGIN,
+      dataDir: ".",
       demo: true,
       version: "0.2.1-next.202701010055",
       fetch: async (input) => {
@@ -59,7 +65,7 @@ describe("the server", () => {
       },
       out: () => {},
     });
-    await app.firstAccount("admin@example.org", PASSWORD);
+    await setUp();
   });
 
   it("shows nothing before sign-in", async () => {
@@ -68,6 +74,44 @@ describe("the server", () => {
     expect(page?.headers.get("location")).toBe("/signin?next=%2Fworkbench%2Flog");
     expect((await call("/api/watch/state"))?.status).toBe(401);
     expect(await (await call("/signin"))?.text()).toContain(APP.name);
+  });
+
+  it("leads to the setup until there is an account, and closes it then", async () => {
+    store = memoryStore();
+    app = createApp({
+      store,
+      key: randomBytes(32),
+      publicUrl: ORIGIN,
+      dataDir: ".",
+      demo: true,
+      out: () => {},
+    });
+    const open = (path: string) => call(path, { headers: { accept: "text/html" } });
+    expect(await app.waiting()).toBe(true);
+    expect((await open("/status"))?.headers.get("location")).toBe("/setup");
+    const made = await setUp();
+    expect(made?.status).toBe(201);
+    expect(made?.headers.get("set-cookie")).toBeTruthy();
+    expect(await app.waiting()).toBe(false);
+    expect((await open("/setup"))?.headers.get("location")).toBe(WORK);
+    expect((await setUp())?.status).not.toBe(201);
+  });
+
+  it("binds every route of its own to an area", () => {
+    const source = readFileSync(new URL("./watch/routes.ts", import.meta.url), "utf8");
+    const own = new Set([...source.matchAll(/area === "([a-z-]+)"/gu)].map(([, name]) => name));
+    expect(own.size).toBeGreaterThan(10);
+    const single = ["connection", "mqtt", "interface", "check", "checks", "lookups"];
+    const routes = [...own].flatMap((name = "") =>
+      ["GET", "PUT", "POST", "DELETE"].map((method) => ({
+        method,
+        path: `/api/watch/${name}${single.includes(name) ? "" : "/x"}`,
+      })),
+    );
+    // Plans are only read, and a version is only skipped.
+    const never = /^(?:PUT|POST|DELETE) .*-plans|^(?:GET|POST|DELETE) .*\/versions\//u;
+    expect(unboundRoutes(app.rules, routes).filter((one) => !never.test(one))).toEqual([]);
+    expect(unknownAreasInRules(areas, app.rules)).toEqual([]);
   });
 
   it("signs in and shows the Workbench with every area", async () => {
@@ -281,6 +325,11 @@ describe("the server", () => {
     await signIn();
     const connect = (body: unknown) => send("/api/watch/connection", "PUT", body);
     expect((await connect({ url: "nowhere", key: "made-up" }))?.status).toBe(422);
+    // Where a cloud server hands out its own keys; an address on the same machine is fine.
+    for (const url of ["http://169.254.169.254", "http://2852039166/", "http://[fe80::1]:3000"])
+      expect((await connect({ url, key: "made-up" }))?.status, url).toBe(422);
+    expect((await connect({ url: "http://127.0.0.1:8080", key: "made-up" }))?.status).toBe(200);
+    asked = [];
     const kept = await connect({ url: "https://home.example.org/", key: "made-up-key" });
     expect(await kept?.json()).toEqual({ url: "https://home.example.org", hasKey: true });
     expect(asked).toContain("https://home.example.org/rest/v1/service/items/list");
@@ -390,8 +439,15 @@ describe("the server", () => {
       expect(
         (await send(`/api/watch/${path}`, path === "check" ? "POST" : "PUT", {}))?.status,
       ).toBe(403);
-    for (const path of ["log", "errors", "versions", "designs"])
+    for (const path of ["overview", "log", "logging", "errors", "health", "versions", "designs"])
       expect((await call(`/api/workbench/${path}`))?.status, path).toBe(403);
+    expect((await call("/api/maintenance"))?.status).toBe(403);
+    for (const path of ["/workbench", "/workbench/log"])
+      expect((await call(path))?.headers.get("location"), path).toBe(WORK);
+    // Everyone may say what went wrong.
+    expect((await send("/api/reports", "POST", { text: "The page stays empty" }))?.status).toBe(
+      201,
+    );
   });
 
   it("removes unused images only for those who manage, and only images", async () => {

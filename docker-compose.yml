@@ -1,7 +1,8 @@
 # DomusVigil with Docker: one container, nothing has to be set. Made-up example values only.
 #
 #   docker compose up -d
-#   docker compose logs domusvigil     # the first account and its password, shown only on the first start
+#
+# Then open the address at once: whoever opens DomusVigil first sets it up and becomes its admin.
 #
 # How to run it safely, and every setting: docs/deploy.md
 
@@ -15,7 +16,6 @@ services:
     environment:
       # The address people open, as your reverse proxy serves it.
       DOMUSVIGIL_PUBLIC_URL: https://domusvigil.example.org
-      # DOMUSVIGIL_ADMIN_EMAIL: admin@example.org
       # A made-up home until CustosHome is connected:
       # DOMUSVIGIL_DEMO: "1"
     volumes:

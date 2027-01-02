@@ -22,16 +22,15 @@ npm install
 npm run dev
 ```
 
-The terminal shows the address and the first account (`admin@example.org` with a password that is shown only once). The home it shows is made up. To start over, delete the folder `.data`.
+The terminal shows the address. Open it and set the app up with a made-up account. The home it shows is made up. To start over, delete the folder `.data`.
 
 ## Run it
 
 ```sh
 docker compose up -d
-docker compose logs domusvigil
 ```
 
-The log shows the first account and its password once. Then connect CustosHome in the Workbench. All steps, and how to run it safely: [Run DomusVigil with Docker](docs/deploy.md). Without Docker:
+Open the address at once and set DomusVigil up: whoever opens it first becomes its admin. Then connect CustosHome in the Workbench. All steps, and how to run it safely: [Run DomusVigil with Docker](docs/deploy.md). Without Docker:
 
 ```sh
 npm run build
@@ -40,14 +39,14 @@ npm start
 
 Every setting is optional and comes from the environment, with `DOMUSVIGIL_` in front (`DOMUSVIGIL_PORT=8080 npm start`):
 
-| Setting       | Default                 | What it is                                             |
-| ------------- | ----------------------- | ------------------------------------------------------ |
-| `PORT`        | `3000`                  | The port                                               |
-| `DATA_DIR`    | `.data`                 | Database and server key; back up both together         |
-| `PUBLIC_URL`  | `http://localhost:PORT` | The address people use, such as your reverse proxy     |
-| `ADMIN_EMAIL` | `admin@example.org`     | The first account, made on the first start             |
-| `TRUST_PROXY` | `auto`                  | Whose `X-Forwarded-For` counts                         |
-| `DEMO`        | off                     | `1` shows a made-up home until CustosHome is connected |
+| Setting       | Default                 | What it is                                                                            |
+| ------------- | ----------------------- | ------------------------------------------------------------------------------------- |
+| `PORT`        | `3000`                  | The port                                                                              |
+| `DATA_DIR`    | `.data`                 | Database and server key; back up both together                                        |
+| `PUBLIC_URL`  | `http://localhost:PORT` | The address people use, such as your reverse proxy                                    |
+| `LOG_LEVEL`   | `info`                  | How much the log tells, until an admin chooses it under Logging; `debug` for 24 hours |
+| `TRUST_PROXY` | `auto`                  | Whose `X-Forwarded-For` counts                                                        |
+| `DEMO`        | off                     | `1` shows a made-up home until CustosHome is connected                                |
 
 ## Messages on your phone with Home Assistant
 

@@ -8,14 +8,16 @@ DomusVigil runs as one container. It needs no Docker socket and no access to you
 
 1. Copy [`docker-compose.yml`](../docker-compose.yml) to your server and enter your own address as `DOMUSVIGIL_PUBLIC_URL`.
 2. Point a host name of your reverse proxy at `127.0.0.1:3000` of that server, with https. If your reverse proxy runs in a container of its own or on another machine, it cannot reach that address: put both into one Docker network, or change the line under `ports`.
-3. Start it, and read the first account and its password in the log. The password is shown only this once:
+3. Start it:
 
    ```sh
    docker compose up -d
-   docker compose logs domusvigil
    ```
 
-4. Sign in and change the password under **My account**; a passkey is better still.
+4. Open your address **at once** and set DomusVigil up: language, your name, e-mail address and a password. Whoever opens a fresh DomusVigil first becomes its admin; after that the setup is closed for good.
+5. Add a passkey under **My account**.
+
+![The setup assistant of a fresh DomusVigil](manual/images/setup-en.webp)
 
 ## Connect CustosHome
 
@@ -75,7 +77,7 @@ The registry and `api.github.com` know the address of your connection as well. T
 
 ## Data folder and backup
 
-The volume `domusvigil-data` holds the database and `server.key`. Back up **both together** while the container is stopped; without `server.key` the stored key for CustosHome cannot be read, and you enter it again.
+The volume `domusvigil-data` holds the database, `server.key`, the reported errors and, if you choose so under **Workbench → Logging**, the log. Back it up **as a whole** while the container is stopped; without `server.key` the stored key for CustosHome cannot be read, and you enter it again.
 
 Instead of the volume you may mount a folder of the host, for example `/volume1/docker/domusvigil:/data`. If it belongs to a normal user, DomusVigil runs as that user; if it belongs to root, the start hands it to the user `node` (1000:1000). If it cannot be written, the page of DomusVigil says what to do.
 

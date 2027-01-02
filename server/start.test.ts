@@ -3,12 +3,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setPasswordTestParameters } from "@basis-app/server";
 
-describe("what the log says about signing in", () => {
+const ORIGIN = "http://localhost:3000";
+
+describe("the start", () => {
   const folder = mkdtempSync(join(tmpdir(), "domusvigil-start-"));
   beforeAll(() => {
     setPasswordTestParameters({ m: 64, t: 1, p: 1 });
     vi.stubEnv("DOMUSVIGIL_DATA_DIR", folder);
-    vi.stubEnv("DOMUSVIGIL_ADMIN_EMAIL", "admin@example.org");
   });
   afterAll(() => {
     setPasswordTestParameters(null);
@@ -16,14 +17,25 @@ describe("what the log says about signing in", () => {
     rmSync(folder, { recursive: true, force: true });
   });
 
-  it("names the first account once, and later none, since it may have changed", async () => {
+  it("asks to set it up as long as nobody has, and keeps the account over a restart", async () => {
     const { startApp } = await import("./start.ts");
-    const start = async () => {
-      const { app, signIn } = await startApp({ demo: true });
-      app.monitor.stop();
-      return signIn;
-    };
-    expect(await start()).toMatch(/^admin@example\.org \/ \S+ \(shown only now\)$/u);
-    expect(await start()).toBe("with your account");
+    const first = await startApp({ demo: true });
+    expect(first.hint).toContain("set it up");
+    await first.app.handler(
+      new Request(`${ORIGIN}/api/setup`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: ORIGIN },
+        body: JSON.stringify({
+          name: "Sam",
+          email: "sam@example.org",
+          password: "a made-up password 42",
+        }),
+      }),
+      { address: "127.0.0.1", origin: ORIGIN, https: false },
+    );
+    await first.stop();
+    const second = await startApp({ demo: true });
+    await second.stop();
+    expect(second.hint).toBe("Set up already.");
   });
 });

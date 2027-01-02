@@ -430,6 +430,11 @@ body {
 }
 
 .app-switch a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+  box-sizing: border-box;
   margin-bottom: -1px;
   padding: 8px 12px;
   border-bottom: 2px solid transparent;

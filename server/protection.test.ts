@@ -85,11 +85,12 @@ describe("sign-in protection", () => {
       store: memoryStore(),
       key: randomBytes(32),
       publicUrl: ORIGIN,
+      dataDir: folder,
       rescueFile,
       demo: true,
       out: () => {},
     });
-    await app.firstAccount(ADMIN, PASSWORD);
+    await call("/api/setup", "POST", { name: "Admin", email: ADMIN, password: PASSWORD });
     await signIn();
   });
 

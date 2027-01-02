@@ -5,7 +5,7 @@
 import { useMemo, useState } from "react";
 import { EntryList, ListEntry, ListHead, Notice, SideNav, useLive } from "@basis-app/ui";
 import { PHONE_UP_TO, PageHead, WorkArea, useNarrow, type Texts } from "@basis-app/workbench";
-import { STORAGE_PREFIX } from "../shared/app.ts";
+import { APP, STORAGE_PREFIX } from "../shared/app.ts";
 import {
   GROUPS,
   type HomeState,
@@ -114,6 +114,7 @@ export function StatusPage({
     texts,
     person,
     storagePrefix: STORAGE_PREFIX,
+    support: APP.sponsor,
     usualColumns: () => ({ left: 270 }),
   };
   const nav = state && (

@@ -6,6 +6,7 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { APP } from "../shared/app.ts";
+import { MANUAL, SITE as HERE } from "../shared/manual.ts";
 import { TEXTS } from "../shared/texts.ts";
 import { ROOMS, eyes, house, sky } from "./house.mjs";
 import { GITHUB, escape, render } from "./markdown.mjs";
@@ -13,29 +14,10 @@ import { texts } from "./texts.mjs";
 
 const root = join(import.meta.dirname, "..");
 const dist = join(import.meta.dirname, "dist");
-const SITE = (process.env.SITE_URL || "https://motom001.github.io/domusvigil/").replace(
-  /\/*$/u,
-  "/",
-);
+const SITE = (process.env.SITE_URL || HERE).replace(/\/*$/u, "/");
 const LANGUAGES = ["de", "en"];
 const read = (path) => readFileSync(join(root, path), "utf8");
 
-/** The manual in reading order: source without its ending, address in German and English. */
-const MANUAL = [
-  ["docs/manual/README", "index", "index"],
-  ["docs/manual/try", "ausprobieren", "try"],
-  ["docs/deploy", "betreiben", "run"],
-  ["docs/manual/status", "lage", "status"],
-  ["docs/manual/faults", "stoerungen", "faults"],
-  ["docs/manual/versions", "neue-versionen", "versions"],
-  ["docs/manual/monitoring", "ueberwachung", "monitoring"],
-  ["docs/manual/mqtt", "mqtt", "mqtt"],
-  ["docs/manual/accounts", "konten", "accounts"],
-  ["docs/manual/problems", "probleme", "problems"],
-].map(([source, de, en]) => ({
-  de: { file: `${source}.de.md`, out: `handbuch/${de}.html` },
-  en: { file: `${source}.md`, out: `en/manual/${en}.html` },
-}));
 const HOME = { de: "index.html", en: "en/index.html" };
 
 const written = new Map();

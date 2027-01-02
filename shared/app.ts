@@ -9,6 +9,8 @@ export const APP = {
   colourInk: "#ffffff",
   colourDark: "#b97a97",
   colourDarkInk: "#111111",
+  /** Where "Support the project" leads, at the bottom left of both places and in "About". */
+  sponsor: "https://github.com/sponsors/motom001",
 } as const;
 
 /** For reading: "0.2.1" for the build "0.2.1-next.202701010055"; Workbench → Versions names the whole build. */

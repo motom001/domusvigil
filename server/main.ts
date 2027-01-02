@@ -34,16 +34,12 @@ try {
     // Running requests get their answer first, for at most three seconds.
     await early.close();
     const started = await starting.catch(() => null); // a failed start has said so already
-    started?.app.rescue?.stop();
-    await started?.app.monitor.stop();
-    await started?.store.close();
+    await started?.stop();
   });
-  const { app, signIn } = await starting;
+  const { app, hint } = await starting;
   const page = siteFiles({ folder: fileURLToPath(new URL("../dist", import.meta.url)) });
   early.serve(nodeListener(chain(app.handler, page), { trust, onError: (e) => console.error(e) }));
-  console.log(
-    `${APP.name} is ready after ${process.uptime().toFixed(1)} s: ${publicUrl}\nSign in: ${signIn}`,
-  );
+  console.log(`${APP.name} is ready after ${process.uptime().toFixed(1)} s: ${publicUrl}\n${hint}`);
 } catch (e) {
   startup.fail(e);
   // The start page tells why for a while, then whatever runs the app may start it again.
