@@ -19,6 +19,7 @@ import {
   SignInGuard,
   accountRoutes,
   chain,
+  fromThisSite,
   oidcRoutes,
   pageRoutes,
   passkeyRoutes,
@@ -383,6 +384,9 @@ export function createApp({
   };
 
   const handler: Handler = async (request, info: RequestInfo) => {
+    // Changes come only from pages of this app. The listener of `main.ts` asks the same; asked here, it holds
+    // for every way the app is served.
+    if (!fromThisSite(request, info)) return json({ error: "other-site" }, 403);
     people.set(request, sessionOf(sessions, request, info));
     const { pathname } = new URL(request.url);
     // Other programs come with a key instead of a session.

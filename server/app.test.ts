@@ -81,6 +81,42 @@ describe("the server", () => {
     expect((await call("/api/accounts"))?.status).toBe(200);
   });
 
+  it("takes changes only from its own pages", async () => {
+    await signIn();
+    const { key } = await json<{ key: string }>(send("/api/watch/interface", "POST", {}));
+    const made = await store.settings.get("watch.interface-key");
+    const from = (headers: Record<string, string>, path: string, method: string) =>
+      call(path, { method, headers, body: method === "DELETE" ? null : "{}" });
+    for (const headers of [
+      { origin: "http://app.invalid:8080" },
+      { origin: "http://other.app.invalid" },
+      { origin: "null" },
+      { "sec-fetch-site": "same-site" },
+      { "sec-fetch-site": "cross-site" },
+    ] as Record<string, string>[])
+      for (const [method, path] of [
+        ["POST", "/api/watch/interface"],
+        ["DELETE", "/api/watch/interface"],
+        ["POST", "/api/watch/check"],
+        ["PUT", "/api/watch/connection"],
+        ["POST", "/api/watch/updates/x"],
+        ["POST", "/api/watch/cleanups/x"],
+        ["POST", "/api/accounts"],
+        ["POST", "/signout"],
+      ] as const)
+        expect((await from(headers, path, method))?.status, `${method} ${path}`).toBe(403);
+    expect(await store.settings.get("watch.interface-key")).toEqual(made);
+    // Its own pages, reading, and other programs with their key go on as before.
+    const own = { "sec-fetch-site": "same-origin" };
+    expect((await from(own, "/api/watch/check", "POST"))?.status).toBe(200);
+    const read = await call("/api/watch/state", { headers: { "sec-fetch-site": "cross-site" } });
+    expect(read?.status).toBe(200);
+    const program = await call("/rest/v1/services", {
+      headers: { authorization: `Bearer ${key}`, origin: "http://other.invalid" },
+    });
+    expect(program?.status).toBe(200);
+  });
+
   it("writes down who asked for a check, and shows who signed in", async () => {
     await signIn();
     expect((await send("/api/watch/check", "POST", {}))?.status).toBe(200);
